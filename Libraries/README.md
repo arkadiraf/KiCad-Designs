@@ -16,7 +16,8 @@ the symbol points at it instead of duplicating it.
 | Library | Part | Symbol pins | Footprint | Used by |
 |---|---|---|---|---|
 | `KD_Power` | **BQ25606** 1S 3 A charger | 25 | stock `Package_DFN_QFN:Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias` | Drone_1S frame |
-| `KD_Power` | **TPS22997** 10 A load switch | 10 | `KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm` | Drone_1S frame (×4) |
+| `KD_Power` | **TPS22997** 10 A load switch, power good | 10 | `KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm` | - (replaced by the TPS22998) |
+| `KD_Power` | **TPS22998** 10 A load switch (no PG) | 10 | `KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm` | Drone_1S frame (×4) |
 | `KD_Power` | **TPS22810DBV** 2 A load switch with UVLO | 6 | stock `Package_TO_SOT_SMD:SOT-23-6` | Drone_1S frame |
 | `KD_Power` | **TPS61235P** 5.1 V boost | 9 | `KD_Power:Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm` | Drone_1S frame (optional) |
 | `KD_Sensors` | **BMI088** IMU | 16 | `KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm` | Drone_1S FC |
@@ -51,6 +52,7 @@ are listed in [sources/SOURCES.md](sources/SOURCES.md).
 |---|---|---|---|
 | BQ25606 | **TI datasheet SLUSCK6C (rev C)**, plus381-robotics, Y2K-x/psxpress, oliver-nederal/OpenRide-PCB, Decktrix-Lab | KiCad stock RGE0024H = TI land pattern RGE0024H (pad pitch and positions; KiCad pads longer outward) | **confirmed** against the datasheet |
 | TPS22997 | **TI datasheet SLVSGT0**, girishji/tmr-keyboard, emaneric/EN_Designs, teehee567/Aevia | **TI RYZ0010A land pattern (MPQF651A)** = footprint | **confirmed** against the datasheet and package drawing |
+| TPS22998 | **TI datasheet SLVSG05A** table 5-1 (1 VBIAS, 2-4 VIN, 5 GND, 6-8 VOUT, 9 CT, 10 ON) | same RYZ0010A package and land pattern as the TPS22997 (MPQF651A) | **confirmed** against the datasheet |
 | TPS22810DBV | **TI datasheet SLVSDH0C (rev C)**, official KiCad 9 `Power_Management:TPS22810DBV` | stock SOT-23-6 = TI DBV0006A land pattern (pitch, pin order) | **confirmed** against the datasheet |
 | TPS61235P | **TI datasheet SLVSCK4A**, Redherring32/Xbox-Portable, k5utd/Cobalt-Cowboy, unsurv/unsurv-offline | **TI RWL0009A land pattern** = footprint after adding the SW-pad tab (0.975 × 0.3 mm) | **confirmed** against the datasheet |
 | BMI088 | **Bosch BST-BMI088-DS001 rev 1.9** (4 GNDA, 6 GNDIO; pin 2 NC to GND), Crazyflie Bolt 1.1, murexrobotics, bit-bots | **Bosch landing pattern 8.2**: 0.25 × 0.675 mm pads at ±1.2625 / ±2.0125 (replaces the ArduPilot 0.35 × 0.59 pads) | **confirmed** |

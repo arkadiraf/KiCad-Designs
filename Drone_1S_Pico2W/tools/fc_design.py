@@ -26,7 +26,7 @@ PROJECT = "Drone_1S_FC"
 # ---------------------------------------------------------------------------
 PINMAP = {
     0: "SPARE",
-    1: "MOTOR_PG",          # J2.6: wired-AND of the four TPS22997 PG outputs (frame), 47k pull-up R7
+    1: "MOTOR_PG",          # J2.7; the frame's TPS22998s have no PG (frame J6.7 open), so 47k R7 holds it high: spare input
     2: "ON4",               # J2.5
     3: "IMU_INT_GYR",       # BMI088 INT3 (gyro data ready)
     4: "SPI0_MISO",         # BMI088 SDO1 + SDO2
@@ -49,7 +49,7 @@ PINMAP = {
     21: "I2C_SCL",          # BMP390 + Flow deck left 5, 4.7k pull-up R2
     22: "BOOST_EN",         # J1.6 (100k pull-down on the frame)
     26: "FLOW_CS",          # Flow deck left 8 = IO_3 (PMW3901 CS)
-    27: "CHG_PG",           # J1.7 (BQ25606 PG, open drain, pulled up on the frame side)
+    27: "CHG_PG",           # J1.7 (BQ25606 /PG, open drain, low = good input; no pull-up on the frame: Pico internal pull-up)
     28: "IMU_CS_GYR",       # BMI088 CSB2 (its escape via is on the +y side, next to this pin row)
 }
 PICO_GP_PIN = {0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 12, 10: 14, 11: 15, 12: 16, 13: 17, 14: 19,

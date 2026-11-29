@@ -1,6 +1,6 @@
 (footprint "Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm" (version 20221018) (generator pcbnew)
   (layer "F.Cu")
-  (descr "TI RYZ0010A WQFN-HR-10, 2.0 x 1.5 mm, 0.5 mm pitch (TPS22997). Pads as teehee / girish open-source footprints; TO CHECK against TI MPQF651A land pattern")
+  (descr "TI RYZ0010A WQFN-HR-10, 2.0 x 1.5 mm, 0.5 mm pitch (TPS22997 / TPS22998). Pads as teehee / girish open-source footprints; TO CHECK against TI MPQF651A land pattern")
   (tags "WQFN-HR TPS22997 RYZ")
   (attr smd)
   (fp_text reference "REF**" (at 0 -1.85 0) (layer "F.SilkS")

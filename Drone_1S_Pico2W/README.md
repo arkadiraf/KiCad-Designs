@@ -15,7 +15,7 @@ The design intent comes from
 
 | Board | Folder | Size | Thickness | Carries |
 |---|---|---|---|---|
-| **Frame** (power board) | [Frame/](Frame/) | 117 × 117 mm, the quad frame itself | **2.0 mm** | 18650 tab pads, USB-C + BQ25606 charger, TPS22810 Pico rail switch + SPDT slide switch, 4 × TPS22997 motor switches, TPS61235P 5.1 V boost (optional), 4 × DYS XSD7A ESCs on pin headers, Pi Zero 5.1 V output, 2 × 10 header to the FC |
+| **Frame** (power board) | [Frame/](Frame/) | 117 × 117 mm, the quad frame itself | **2.0 mm** | 18650 tab pads, USB-C + BQ25606 charger, TPS22810 Pico rail switch + SPDT slide switch, 4 × TPS22998 motor switches, TPS61235P 5.1 V boost (optional), 4 × DYS XSD7A ESCs on pin headers, Pi Zero 5.1 V output, 2 × 10 header to the FC |
 | **FC** (flight controller module) | [FC/](FC/) | 55.3 × 41.5 mm bbox, minimum outline | 1.6 mm | **Top:** Pico 2 W only (castellated SMD, faces the frame). **Bottom:** BMI088 IMU (SPI0), BMP388 baro (I2C0), support ICs, and the Crazyflie deck connectors for the Flow deck v2 (SPI1 + I2C0), which plugs in from below as it does under a Crazyflie. Also JST-SH 4 to the Pi Zero and the 2 × 10 header to the frame |
 
 ## Status: stage 1, bare boards (V01; 28 Nov update: orderable B2B connectors, printed-spacer stack, B3U-1000PM-B)
@@ -40,8 +40,8 @@ summed, no spares) and *Stock* (sample-book values). J5/J6 also appear in the FC
 | Stage | Content | State |
 |---|---|---|
 | 1 | Outlines, holes, fixed pads, placement guides, design rules | **done** |
-| 2 | Pin map and netlist: FC in `tools/fc_design.py`, 2 × 10 header pinout in `design.py` (shared by both boards) | **FC done** (frame: next) |
-| 3 | Symbols/footprints, schematics | **FC done** (`FC/Drone_1S_FC.kicad_sch`, NETLIST OK); frame next |
+| 2 | Pin map and netlist: FC in `tools/fc_design.py`, frame in `tools/frame_design.py`, 2 × 10 header pinout in `design.py` (shared by both boards) | **done** (frame 29 Nov: ESC pad order to confirm) |
+| 3 | Symbols/footprints, schematics | **done**: `FC/Drone_1S_FC.kicad_sch`, `Frame/Drone_1S_Frame.kicad_sch` (NETLIST OK, ERC 0) |
 | 3b | 3D review of components and placement (OpenSCAD) | in review (scad not yet updated for the 7 mm stack) |
 | 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov 2026, see "FC routing" below); frame next |
 
@@ -240,7 +240,7 @@ cross-checked from open designs and STEP models):
   long edges. Pico signals have to leave their pads inward or outward on top before they via down.
 
 
-### Frame components (stage 2: parts pulled, not yet placed)
+### Frame components (placed 28 Nov; netlist 29 Nov, see "Frame netlist" below)
 
 Custom parts come from the shared repository libraries in [../Libraries](../Libraries/README.md)
 (`KD_Power`, `KD_Sensors`, `KD_Modules`, `KD_Connectors`), so other designs can reuse them. Everything
@@ -269,12 +269,12 @@ doc. Items marked TO CHECK need the TI datasheet.
 | U2 | TPS22810DBV | `SOT-23-6` | Pico VSYS switch, 2.54 V UVLO |
 | SW1 | SPDT slide (Nidec CUS-12TB, 563-1102-1-ND; PCM12 land pattern) | `SW_SPDT_PCM12` | power switch on EN/UVLO (signal only) |
 | C8 C9 | 1uF 10V | `C_0603_1608Metric` | TPS22810 VIN / VOUT |
-| R8 R9 R10 | 150k / 100k / 1.27M (DNP option) | `R_0603_1608Metric` | 3.22 / 2.65 V UVLO divider option, NOT fitted: the internal 2.54 / 2.41 V lockout is used (28 Nov) |
+| R8 | 0R (150k option) | `R_0603_1608Metric` | SW1 common -> EN/UVLO; EN must never float, so R8 is fitted in both options |
+| R9 R10 | 100k / 1.27M (DNP option) | `R_0603_1608Metric` | UVLO divider bottom (EN -> GND) and hysteresis (EN -> VOUT): with R8 = 150k, 3.22 V on / 2.65 V off. NOT fitted: internal 2.54 / 2.41 V lockout (28 Nov) |
 | U3 U4 U5 U6 | TPS22998 (was TPS22997, out of stock) | `Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm` | per-ESC high-side switch, ~7.5 A |
-| C10 C11 C12 C13 | 10uF 10V | `C_0805_2012Metric` | TPS22997 VIN, at the pins |
+| C10 C11 C12 C13 | 10uF 25V | `C_0805_2012Metric` | TPS22998 VIN, at the pins |
 | R15 R16 R17 R18 | 0R CT strap to GND (TPS22998: slowest rise ~2.5 ms) | `R_0603_1608Metric` | limits inrush into the ESC capacitors |
 | R11 R12 R13 R14 | 100k | `R_0603_1608Metric` | ON pull-downs: Pico off = motors off |
-| ~~R15-R18~~ | - | - | removed (28 Nov): the four PG outputs tie into MOTOR_PG, pull-up R7 on the FC |
 | D2 | Schottky MBR120VLSFT1G | `D_SOD-123F` | TPS22810 VOUT -> VSYS, blocks back-feed from the Pico's USB (28 Nov) |
 | U7 | TPS61235P | `Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm` | 5.1 V boost, true disconnect |
 | L2 | 1uH (TO CHECK vs datasheet) | `L_Coilcraft_XAL4020-XXX` | boost inductor |
@@ -284,8 +284,28 @@ doc. Items marked TO CHECK need the TI datasheet.
 | R20 | current limit ~2.5 A, TO CHECK | `R_0603_1608Metric` | boost output current limit set resistor |
 
 Already on the board: BT1 tab pads, J1–J4 ESC headers, J5/J6 FC sockets, J7 Pi USB (JST-SH 4), J8 Pi
-5.1 V (JST-PH 2), mounting holes. Placement on the frame is the next step, reviewed through renders
-before any routing.
+5.1 V (JST-PH 2), mounting holes.
+
+### Frame netlist (stage 2/3, 29 Nov 2026)
+
+`tools/frame_design.py` holds the frame netlist (44 nets, 229 connections), from `FRAME_BOM` plus the connectors
+placed by `gen_pcb.py`. `Frame/Drone_1S_Frame.kicad_sch` is generated from it: **NETLIST OK, ERC 0**. Every netlist pin
+exists as a pad on the placed board. The netlist is not applied to the PCB yet (routing is the next stage).
+
+| Block | Nets |
+|---|---|
+| USB-C J10 | VBUS (A4/A9/B4/B9), CC1 / CC2 -> R1 / R2 5.1k to GND, D+ / D- (both rows) -> CHG_DP / CHG_DM -> BQ25606 D+ / D-, SBU open, shield to GND |
+| BQ25606 U1 | VBUS + VAC; PMID (C2, C23); SW_CHG -> L1 -> SYS; BTST C7 to SW_CHG; REGN (C6, R5); /CE, OTG to GND; VSET open; ICHG R3, ILIM R4; TS = R5 / R6 / TH1; STAT sinks D1 (anode from SYS through R7); /PG -> CHG_PG (J5.7) |
+| Logic rail | SYS -> SW1 pin 1 (ON), SW1 pin 3 = GND (OFF), common PWR_SW -> R8 -> UVLO (U2 EN); U2 VIN = SYS, VOUT + QOD = VSYS_SW (C9, R10 option), CT open; D2 VSYS_SW -> VSYS (J5.9/10) |
+| Motor switches | Uk VBIAS + VIN = BAT, VOUT = ESCk_V, CT = ESCk_CT -> 0R to GND, ON = ONk (J6) with 100k to GND; C10-C13 on BAT |
+| ESC seats J1-J4 | pad 1 = GND (XSD7A big −), 2 = GND (small −), 3 = DSHOTk (S), 4 = ESCk_V (big +), 5-7 motor phases (no net). The XSD7A hangs with its pads facing up to the frame (user-verified 29 Nov): [docs/frame_esc_pads.png](docs/frame_esc_pads.png) |
+| Boost U7 | VIN = BAT (L2 from BAT to SW_BST), EN = BOOST_EN (J5.6, R19 100k down), VOUT + FB = 5V1 (C20-C22, J8.1), CC = BOOST_CC (R20 51k + C24), INACT / PGND / AGND to GND |
+| Cell, FC, Pi | BT1 pad 1 (front) = BAT, pad 2 (rear) = GND; J5 / J6 pin k = FC J1 / J2 pin k (`B2B_J1` / `B2B_J2`), J6.7 MOTOR_PG open; J7 = GND, USB_DM, USB_DP, GND (MP to GND); J8 = 5V1, GND |
+
+* **PG:** the TPS22998 has no power good, so MOTOR_PG stays open on the frame and the FC's 47k R7 holds it high (no FC
+  change). CHG_PG has no pull-up on the frame (no 3V3 there): the firmware enables the Pico's internal pull-up on GP27.
+* **UVLO option wiring changed (29 Nov):** with R8-R10 all DNP, as listed before, EN/UVLO would float (SLVSDH0C 9.3.3
+  forbids it). R8 now sits between the switch and EN and is fitted as 0R.
 
 ## Validation against uploaded documents
 
@@ -350,8 +370,8 @@ pours on both layers with stitching vias (one per standoff arm); vias 0.6 / 0.3 
 | USB, SWD, BOOTSEL | TP3 D+, TP2 D-; SWCLK / SWDIO pads; TP6 | J2.9 / J2.10; J9; SW1 |
 
 **Board-to-board** (`B2B_J1` / `B2B_J2`, pin 1 at the front): J1 = DSHOT1-4, GND, BOOST_EN, CHG_PG, GND, VSYS,
-VSYS; J2 = ON1, ON2, ON3, GND, GND, ON4, MOTOR_PG, GND, USB_DP, USB_DM. The frame ties its four TPS22997 PG outputs
-into MOTOR_PG (user, 28 Nov: the Pico lacked a GPIO for four PG lines).
+VSYS; J2 = ON1, ON2, ON3, GND, GND, ON4, MOTOR_PG, GND, USB_DP, USB_DM. MOTOR_PG was meant for the four TPS22997 PG outputs; the
+TPS22998 that replaced them has no PG, so the frame leaves it open and R7 holds it high (29 Nov).
 
 **What changed for routing:** BMI088 rotated 180 (signal row toward the Pico SPI pins; firmware axis remap); INT2 /
 INT4 open (Bosch "DNC"); sensor supply through L1 1 uH + C3 4.7 uF (3V3_SENS, Bolt); DShot resistors on the bottom
@@ -437,12 +457,12 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
     time to land (user 28 Nov)
     (datasheet: 2.00–2.62 V rising, 125 mV hysteresis). An SPDT slide switch ties EN/UVLO to VIN (on) or GND
     (off, < 1 µA shutdown) and only carries the signal. QOD tied to VOUT, CT left open. Option: the
-    R8/R9/R10 divider (150 k / 100 k / 1.27 M) moves the thresholds to 3.22 V on / 2.65 V off (checked); the switch then feeds the
-    divider top instead of EN.
-  * **B, motors:** one TPS22997 per ESC, high side, about 7.5 A each.
+    R8/R9/R10 divider (150 k / 100 k / 1.27 M) moves the thresholds to 3.22 V on / 2.65 V off (checked). R8 sits between the
+    switch and EN in both options: 0R by default, 150 k for the divider (R9 / R10 fitted).
+  * **B, motors:** one TPS22998 per ESC (TPS22997 out of stock), high side, about 7.5 A each.
     * ON comes from a Pico GPIO, with a 100 k pull-down: Pico off means motors off.
-    * PG is open-drain with a 47 k pull-up to 3V3, read by the Pico.
-    * CT 3.3 nF (≥ 30 V rating) → about 2 ms rise at 4.2 V (SLVSGT0 eq. 1). QOD tied to VOUT. VBIAS on BAT.
+    * No power good on the TPS22998; a faulted ESC is found by switching the ON lines one at a time.
+    * CT strapped to GND with a 0R (slowest rise, ~2.5 ms at 3.3 V, SLVSG05A); internal quick output discharge. VBIAS on BAT.
 * **Charger:** BQ25606 from USB-C (checked against the TI datasheet SLUSCK6C, `Materials/bom_datasheets/`).
   * 5.1 k pull-downs on CC.
   * R_ICHG 240 Ω → 2.82 A (677 A·Ω / 240 Ω; E24 from the sample book, 28 Nov - 226 Ω would give 3.0 A). R_ILIM 150 Ω → 3.19 A, used only when the adapter reads as
@@ -475,13 +495,12 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
 * [ ] Reverse-polarity protection on the ESC power leads.
 * [x] Internal 2.54 V lockout chosen (28 Nov); the DNP divider option is now 150 k / 100 k / 1.27 M = 3.22 / 2.65 V.
 * [ ] Worst-case thresholds against datasheet min/max.
-* [ ] Check the TPS22997 WQFN-HR land pattern for hand assembly.
+* [ ] Check the TPS22998 WQFN-HR (RYZ) land pattern for hand assembly.
 
 ### Open items from stage 1
 
-* [ ] ESC header pin functions: the XSD7A's power end (from its silkscreen) has big pads − and +
-      at the corners and small round signal pads −, S between them. Map them to J1–J4 pads 1–4
-      while placing the frame, once the ESC orientation under the arm is fixed.
+* [x] ESC header pin functions (29 Nov, verified by the user on [docs/frame_esc_pads.png](docs/frame_esc_pads.png)): the
+      XSD7A hangs with its pads facing up to the frame; pad 1 − big, 2 − small, 3 S, 4 + big (`frame_design.ESC_PADS`).
 * [x] Header/socket pair and stack from real datasheets (28 Nov): Würth 62001011121 + Sullins NPPN101BFLD-RC
       on 7.0 mm printed spacers with M2 × 20 through-bolts.
 * [ ] OpenSCAD: draw the 7.0 mm printed spacer, update the stack (M2 × 20 bolt, nyloc nut, no standoff) and
@@ -507,7 +526,7 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
       sockets). Flow deck v2 pin use is verified from its schematic (see "Validation" below).
 * [x] The Pico 2 W antenna faces up at the frame: no antenna keep-out on the frame - the stack gap is enough
       distance (user, 28 Nov 2026).
-* [ ] Battery tab polarity (BT1 pad 1 is at the front).
+* [x] Battery tab polarity: BT1 pad 1 (front) = +, pad 2 (rear, by the charger) = − (`frame_design.BT1_PADS`, 29 Nov).
 * [ ] Datasheets still to collect: see [Materials/MISSING_DATASHEETS.md](Materials/MISSING_DATASHEETS.md) (18 items, by priority).
 
 ## Regenerate
@@ -527,6 +546,8 @@ python3 dxf_import.py                 # outline + hole summary from the DXF
 /usr/bin/python3 check_mating.py      # FC J1/J2 + holes == frame J5/J6 + holes, prints MATING OK
 /usr/bin/python3 export_scad.py       # -> OpenScad-Designs/Drones/1S_PiZero/1S_PiZero_electronics.scad
 python3 render.py                     # docs/*.png
+# Frame (stages 2-3): schematic + netlist check (+ ERC with kicad-cli 8+)
+python3 gen_schematic.py frame && kicad-cli sch export netlist -o ../build/frame_net.net ../Frame/Drone_1S_Frame.kicad_sch && python3 check_netlist.py ../build/frame_net.net frame
 # FC (stages 2-4): schematic, netlist check, place + hand routes, router, finish, fab
 python3 gen_schematic.py && kicad-cli sch export netlist -o ../build/fc_net.net ../FC/Drone_1S_FC.kicad_sch && python3 check_netlist.py ../build/fc_net.net
 <kicad python> gen_pcb.py fc geom && python3 router.py && <kicad python> gen_pcb.py fc finish

@@ -246,6 +246,8 @@ B2B_PIN_X = [9.0 - B2B["pitch"] * k for k in range(B2B["pins"])]   # scad x of p
 # 2026-11-28 (user): the four TPS22997 PG outputs are tied together on the frame (open drain, wired-AND) into one
 # MOTOR_PG line (47k pull-up R7 on the FC): it frees the GPIOs the Pico 2 W lacks (27 needed, 26 free). Firmware finds
 # a faulted ESC by switching the ON lines one at a time. Pin k of J1 (+y) / J2 (-y), k = 1 at the front (x = 9).
+# 2026-11-29: the TPS22998 (replacing the out-of-stock TPS22997) has no PG, so the frame leaves J6.7 open; the FC keeps
+# MOTOR_PG and its pull-up (no FC change). CHG_PG (BQ25606 /PG, open drain) needs the Pico's internal pull-up on GP27.
 # The order follows the Pico pins they come from, so the FC side routes without crossings where it can.
 B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
 B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]   # USB on the end pins: straight in from the rear
@@ -366,8 +368,13 @@ FRAME_BOM = [
     # (EN signal only, uA), -20..+70 C. Actuator side faces the frame edge.
     ("SW1", "SPDT slide (Nidec CUS-12TB)", "Switch:SW_SPDT", "Button_Switch_SMD:SW_SPDT_PCM12", "power switch on EN/UVLO (signal only)"),
     ("C8 C9", "1uF 16V", "Device:C", _C, "TPS22810 VIN / VOUT"),
-    ("R8 R9 R10", "150k / 100k / 1.27M (DNP option)", "Device:R", _R,
-     "external 3.22 / 2.65 V UVLO divider (E24 150k) - NOT fitted: the internal 2.54 / 2.41 V lockout is the choice (user 2026-11-28)"),
+    # UVLO option wiring (2026-11-29, frame netlist): SW1 common -> R8 -> EN/UVLO, R9 EN -> GND, R10 EN -> VOUT
+    # (hysteresis). Default R8 = 0R, R9 / R10 not fitted: EN follows the switch, internal 2.54 / 2.41 V lockout. The
+    # datasheet (SLVSDH0C 9.3.3) forbids a floating EN, so R8 must be fitted in both options. Divider option: R8 150k,
+    # R9 100k, R10 1.27M -> 1.23 V x (150k + 100k||1.27M) / (100k||1.27M) = 3.22 V on; off at 2.65 V (VOUT = VIN).
+    ("R8", "0R (150k divider option)", "Device:R", _R, "SW1 common -> EN/UVLO; 0R = internal lockout, 150k = divider top"),
+    ("R9 R10", "100k / 1.27M (DNP option)", "Device:R", _R,
+     "UVLO divider bottom (EN -> GND) and hysteresis (EN -> VOUT) - NOT fitted: internal 2.54 / 2.41 V lockout (user 2026-11-28)"),
     # Back-feed Schottky (user 2026-11-28, as PicoBalancer D2): TPS22810 VOUT -> D2 -> VSYS (to the FC). With the Pico's
     # own micro-USB plugged in on the bench, VBUS -> the Pico's Schottky -> VSYS would otherwise back-feed the
     # TPS22810 output. Costs ~0.3 V at the Pico (its buck-boost runs down to 1.8 V); GPIO29 reads VSYS after D2.
@@ -376,10 +383,9 @@ FRAME_BOM = [
     # --- motor switches: 4 x TPS22998 (2026-11-28, user: TPS22997RYZR out of stock) ---
     # TPS22998 (SLVSG05A) in the same RYZ0010A package, but pin 4 = VIN (TPS22997: PG) and pin 6 = VOUT (TPS22997: QOD):
     # 1 VBIAS, 2-4 VIN, 5 GND, 6-8 VOUT, 9 CT, 10 ON. No power good; fixed 50 Ohm QOD; ON VIH 0.9 V typ (1.035 max),
-    # VIL 0.7 V; RON 7 mOhm max at VBIAS 3.3 V (0.39 W at 7.5 A); TSD 150 C typ. KD_Power needs a TPS22998 symbol
-    # (or the TPS22997 one with pins 4 / 6 renamed) before the frame netlist.
-    ("U3 U4 U5 U6", "TPS22998", "KD_Power:TPS22997", "KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm",
-     "per-ESC high-side switch, ~7.5 A (TPS22998: symbol to update, pins 4 VIN / 6 VOUT)"),
+    # VIL 0.7 V; RON 7 mOhm max at VBIAS 3.3 V (0.39 W at 7.5 A); TSD 150 C typ. Symbol KD_Power:TPS22998 (2026-11-29).
+    ("U3 U4 U5 U6", "TPS22998", "KD_Power:TPS22998", "KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm",
+     "per-ESC high-side switch, ~7.5 A"),
     ("C10 C11 C12 C13", "10uF 25V", "Device:C", _C08, "TPS22998 VIN, at the pins"),
     # CT is a tri-state strap on the TPS22998: GND = slowest (tRISE 2.48 ms at VIN 3.3 V, 3.70 ms at 5 V), VBIAS
     # = 1.23 ms at 3.3 V, open = 0.15 ms. R15-R18 0R to GND (the old CT-capacitor pads): fitted = slow soft start.

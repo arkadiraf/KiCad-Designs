@@ -5,7 +5,7 @@
 
 Output (next to this tools/ folder):
 
-    KD_Power.kicad_sym       BQ25606, TPS22997, TPS22810DBV, TPS61235P
+    KD_Power.kicad_sym       BQ25606, TPS22997, TPS22998, TPS22810DBV, TPS61235P
     KD_Sensors.kicad_sym     BMI088, BMP388
     KD_Modules.kicad_sym     RPi_Pico_2_W
     KD_Power.pretty/         Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm,
@@ -145,6 +145,19 @@ def sym_tps22997():
         "load switch high side power good",
         left=[("VIN", 2, PI), ("VIN", 3, PI), ("VBIAS", 1, PI), None, ("ON", 10, IN), ("CT", 9, PA)],
         right=[("VOUT", 7, PO), ("VOUT", 8, PO), ("QOD", 6, PA), None, ("PG", 4, OC)],
+        bottom=[("GND", 5, PI)])
+
+
+def sym_tps22998():
+    # CONFIRMED against TI SLVSG05A (Dec 2021) table 5-1: same RYZ0010A package as the TPS22997, but no power good and
+    # no QOD pin: 1 VBIAS, 2-4 VIN, 5 GND, 6-8 VOUT, 9 CT (tri-state strap: GND / open / VBIAS), 10 ON.
+    return symbol(
+        "TPS22998", "U", "KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm", TI + "tps22998.pdf",
+        "Load switch 0.2-5.5 V, 10 A, 4 mOhm, VBIAS 2.2-5.5 V, strap-selected rise time (CT), quick output discharge, "
+        "WQFN-HR-10 2x1.5 mm",
+        "load switch high side",
+        left=[("VIN", 2, PI), ("VIN", 3, PI), ("VIN", 4, PI), ("VBIAS", 1, PI), None, ("ON", 10, IN), ("CT", 9, PA)],
+        right=[("VOUT", 6, PO), ("VOUT", 7, PA), ("VOUT", 8, PA)],   # 2nd / 3rd VOUT passive (ERC), as the BQ25606
         bottom=[("GND", 5, PI)])
 
 
@@ -303,7 +316,7 @@ def fp_ryz():
          circle(-1.15, -1.3, 0.1, "F.SilkS", 0.1, True),                     # pin-1 dot
          rect(-1.2, -1.45, 1.2, 1.45, "F.CrtYd", 0.05)]
     return footprint("Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm",
-                     "TI RYZ0010A WQFN-HR-10, 2.0 x 1.5 mm, 0.5 mm pitch (TPS22997). Pads as teehee / girish "
+                     "TI RYZ0010A WQFN-HR-10, 2.0 x 1.5 mm, 0.5 mm pitch (TPS22997 / TPS22998). Pads as teehee / girish "
                      "open-source footprints; TO CHECK against TI MPQF651A land pattern",
                      "WQFN-HR TPS22997 RYZ", "smd", g, pads)
 
@@ -730,7 +743,7 @@ FOOTPRINTS = {
     "KD_Switches": [("SW_Slide_SPDT_3pin_P2.54mm_Vertical", fp_slide_switch_3pin)],
 }
 SYMBOLS = {
-    "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22810, sym_tps61235p, sym_mp6550],
+    "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550],
     "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp388, sym_bno086],
     "KD_Modules": [sym_pico2w, sym_pico_w_socket],
 }

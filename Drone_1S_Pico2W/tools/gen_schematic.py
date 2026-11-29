@@ -17,8 +17,8 @@ import importlib
 
 from design import SHARED_LIBS, uid
 
-# board: gen_schematic.py [fc|deck]  (fc_design.py / deck_design.py)
-_M = importlib.import_module({"fc": "fc_design", "deck": "deck_design"}[(sys.argv[1:] or ["fc"])[0]])
+# board: gen_schematic.py [fc|deck|frame]  (fc_design.py / deck_design.py / frame_design.py)
+_M = importlib.import_module({"fc": "fc_design", "deck": "deck_design", "frame": "frame_design"}[(sys.argv[1:] or ["fc"])[0]])
 BOM, DATE, DNP, NO_CONNECT, PINMAP, PROJECT, REVISION, VALUES, build_nets = (
     _M.BOM, _M.DATE, _M.DNP, _M.NO_CONNECT, _M.PINMAP, _M.PROJECT, _M.REVISION, _M.VALUES, _M.build_nets)
 SCH = _M.SCH
