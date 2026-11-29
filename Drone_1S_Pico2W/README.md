@@ -22,6 +22,9 @@ The design intent comes from
 
 **Design document (PDF, 27 Nov 2026):** [docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf](docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf),
 exported from the shared design doc. It has the design status, renders, the parts list and the to-do list.
+**Production files (29 Nov 2026):** [fabrication/README.md](fabrication/README.md): the FC and the Qwiic deck are ready for
+OSH Park (Gerber zips, stencils, hand-assembly order, drill files checked against the boards); the frame follows after
+routing.
 **Orderable BOM:** [fabrication/BOM.md](fabrication/BOM.md) and
 [fabrication/BOM_DigiKey.csv](fabrication/BOM_DigiKey.csv) (upload to the Digi-Key BOM Manager; MPNs are not
 yet checked for stock).
@@ -389,6 +392,14 @@ positions CSV, assembly / copper / schematic PDFs. The same Gerbers suit OSH Par
 later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm not confirmed - check their site). Not yet done: the frame board's netlist and routing, renders in the
 OpenSCAD model.
 
+## Renders (29 Nov 2026)
+
+`tools/render.py` (kicad-cli 3D renderer + PDF plots; the frame is placed, not routed yet):
+
+![FC iso](docs/fc_v01_iso.png) ![Qwiic deck iso](docs/qwiic_deck_iso.png)
+![Frame iso](docs/frame_iso.png)
+![Frame top](docs/frame_place_top.png) ![Frame bottom](docs/frame_place_bottom.png)
+
 ## Silkscreen for hand assembly (29 Nov 2026)
 
 All three boards carry a hand-assembly silkscreen (`silk_pass()` in `tools/gen_pcb.py`, ported from PicoBalancer;
@@ -517,6 +528,9 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
 * [x] ESC header pin functions (29 Nov, checked by the user on the bottom view
       [docs/frame_esc_pads_bottom.png](docs/frame_esc_pads_bottom.png), reversing the first reading): pad 1 (square) + big,
       2 S, 3 − small, 4 − big (`frame_design.ESC_PADS`); the silkscreen prints `+ S - -` beside each seat, both sides.
+* [x] ESC seat row spacing (29 Nov, measured on all four seats, [docs/frame_esc_seat_spacing.png](docs/frame_esc_seat_spacing.png)):
+      pin centres 17.44 mm, hole edges 16.44 mm, copper edges 15.74 mm (15.39 mm at the square pad 1). Kept as is
+      (user: "current design is excellent"); the smaller-pad option (1.4 mm, 16.04 mm copper edges) was not taken.
 * [x] Header/socket pair and stack from real datasheets (28 Nov): Würth 62001011121 + Sullins NPPN101BFLD-RC
       on 7.0 mm printed spacers with M2 × 20 through-bolts.
 * [ ] OpenSCAD: draw the 7.0 mm printed spacer, update the stack (M2 × 20 bolt, nyloc nut, no standoff) and
