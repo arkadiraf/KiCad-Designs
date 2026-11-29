@@ -3,12 +3,13 @@
 
 Pad positions come from the placed frame board (dump them first with KiCad's python):
     "<kicad python>" -c "..."   -> build/esc_pads.json   (see README "Frame netlist")
-View: from ABOVE, through the frame (front up). The ESC hangs under the arm with its pads facing up, so it is seen
-from its component side, as in the product photo (Materials/extracted/esc/dys_xsd7a_top.jpg).
+View: from ABOVE, through the frame (front up), or with "bottom" from BELOW (docs/frame_esc_pads_bottom.png), the view
+the pad order was checked on (user, 2026-11-29).
 """
 import json
 import math
 import os
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -23,8 +24,11 @@ D = json.load(open(os.path.join(ROOT, "build", "esc_pads.json")))
 NAMES = ["FL", "FR", "RR", "RL"]
 
 
-def P(x, y):            # scad (x forward, y left), seen from above -> plot (right, up)
-    return -y, x
+BOTTOM = "bottom" in sys.argv     # view from BELOW (board turned over left-right), as when fitting the ESCs
+
+
+def P(x, y):            # scad (x forward, y left) -> plot (right, up); from below the y axis is mirrored
+    return (y, x) if BOTTOM else (-y, x)
 
 
 def esc_rect(k):
@@ -84,17 +88,18 @@ def draw(ax, zoom=None):
 
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(16, 8.5), gridspec_kw=dict(width_ratios=[1, 1.15]))
 draw(a1)
-a1.set_title("Frame from ABOVE (front up): ESC seats J1-J4, pad numbers\n"
-             "ESCs hang under the arms, pads / components facing up to the frame", fontsize=10)
+a1.set_title(("Frame seen from BELOW (turned over left-right, front up)" if BOTTOM else "Frame from ABOVE (front up)") +
+             ": ESC seats J1-J4, pad numbers\n"
+             "ESCs hang under the arms; label = the XSD7A pad each frame pin meets (user-checked 2026-11-29)", fontsize=10)
 a1.annotate("FRONT", P(55, 0), P(45, 0), ha="center", fontsize=9, arrowprops=dict(arrowstyle="->"))
 # zoom on J1 (front left): ESC power end at the inner row, motor phases at the outer row
 xs = [P(x, y)[0] for _, x, y in D["pads"]["J1"]]
 ys = [P(x, y)[1] for _, x, y in D["pads"]["J1"]]
 cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
 draw(a2, zoom=((cx - 18, cx + 16), (cy - 15, cy + 19)))
-a2.set_title("J1 (front-left arm), seen from above through the frame onto the XSD7A's pad side\n"
+a2.set_title("J1 (front-left arm), seen from " + ("BELOW\n" if BOTTOM else "ABOVE (through the frame)\n") +
              "blue = GND, orange = DShot, red = switched + (ESC1_V), grey = motor phases (no frame net)", fontsize=10)
 fig.subplots_adjust(left=0.02, right=0.98, top=0.9, bottom=0.02, wspace=0.05)
-out = os.path.join(ROOT, "docs", "frame_esc_pads.png")
+out = os.path.join(ROOT, "docs", "frame_esc_pads_bottom.png" if BOTTOM else "frame_esc_pads.png")
 fig.savefig(out, dpi=130)
 print("rendered", os.path.relpath(out, ROOT))

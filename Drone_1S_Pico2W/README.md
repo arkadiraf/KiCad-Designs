@@ -298,7 +298,7 @@ exists as a pad on the placed board. The netlist is not applied to the PCB yet (
 | BQ25606 U1 | VBUS + VAC; PMID (C2, C23); SW_CHG -> L1 -> SYS; BTST C7 to SW_CHG; REGN (C6, R5); /CE, OTG to GND; VSET open; ICHG R3, ILIM R4; TS = R5 / R6 / TH1; STAT sinks D1 (anode from SYS through R7); /PG -> CHG_PG (J5.7) |
 | Logic rail | SYS -> SW1 pin 1 (ON), SW1 pin 3 = GND (OFF), common PWR_SW -> R8 -> UVLO (U2 EN); U2 VIN = SYS, VOUT + QOD = VSYS_SW (C9, R10 option), CT open; D2 VSYS_SW -> VSYS (J5.9/10) |
 | Motor switches | Uk VBIAS + VIN = BAT, VOUT = ESCk_V, CT = ESCk_CT -> 0R to GND, ON = ONk (J6) with 100k to GND; C10-C13 on BAT |
-| ESC seats J1-J4 | pad 1 = GND (XSD7A big −), 2 = GND (small −), 3 = DSHOTk (S), 4 = ESCk_V (big +), 5-7 motor phases (no net). The XSD7A hangs with its pads facing up to the frame (user-verified 29 Nov): [docs/frame_esc_pads.png](docs/frame_esc_pads.png) |
+| ESC seats J1-J4 | pad 1 (square) = ESCk_V (XSD7A big +), 2 = DSHOTk (S), 3 = GND (small −), 4 = GND (big −), 5-7 motor phases (no net). Checked by the user on the bottom view (29 Nov): [docs/frame_esc_pads_bottom.png](docs/frame_esc_pads_bottom.png) |
 | Boost U7 | VIN = BAT (L2 from BAT to SW_BST), EN = BOOST_EN (J5.6, R19 100k down), VOUT + FB = 5V1 (C20-C22, J8.1), CC = BOOST_CC (R20 51k + C24), INACT / PGND / AGND to GND |
 | Cell, FC, Pi | BT1 pad 1 (front) = BAT, pad 2 (rear) = GND; J5 / J6 pin k = FC J1 / J2 pin k (`B2B_J1` / `B2B_J2`), J6.7 MOTOR_PG open; J7 = GND, USB_DM, USB_DP, GND (MP to GND); J8 = 5V1, GND |
 
@@ -388,6 +388,21 @@ pours, prunes stitching vias that land in cut-off pockets, refills with kicad-cl
 positions CSV, assembly / copper / schematic PDFs. The same Gerbers suit OSH Park's 0.8 mm "2 layer thin" option
 later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm not confirmed - check their site). Not yet done: the frame board's netlist and routing, renders in the
 OpenSCAD model.
+
+## Silkscreen for hand assembly (29 Nov 2026)
+
+All three boards carry a hand-assembly silkscreen (`silk_pass()` in `tools/gen_pcb.py`, ported from PicoBalancer;
+rules in `../AGENTS.md` section 5a): the value beside every R / C / L (DNP in brackets), the part name or reference of
+every IC and connector, a pin-1 dot outside pad 1 of every part with 3+ pads, a cathode bar on every diode / LED, block
+titles, and connector pin functions (`+ S - -` on the ESC seats both sides, cell `+` / `-`, J8 `5V1` / `GND`, J7 `GND D- D+ GND`,
+FC J9 `SWCLK GND SWDIO`, SW1 `ON` / `OFF`, charge LED `RED`, actuator toward pin 1 per the Nidec CUS drawing). Bottom-side text is mirrored. Labels that can't sit right at
+their part are left off and reported, never printed over pads.
+
+* Frame: to make room for values, R3-R6 moved to a column at x = -28.5 (beside the charger, over the FC's Pico band:
+  0603 only), R1 moved clear of SW1, R8-R10 spread to 2.0 mm, C24 / R20 / R19 moved into a row left of U7. The
+  TPS22998 blocks are labelled U3-U6 (no room for the part name at the arm roots).
+* FC: the four DShot resistors share one `4x 100R` label. FC and Qwiic deck copper, mask, drill and pour fills are
+  byte-identical to the committed boards (only the silkscreen layers changed); DRC 0 on both.
 
 ## Qwiic deck (Flow deck replacement, 28 Nov 2026)
 
@@ -499,8 +514,9 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
 
 ### Open items from stage 1
 
-* [x] ESC header pin functions (29 Nov, verified by the user on [docs/frame_esc_pads.png](docs/frame_esc_pads.png)): the
-      XSD7A hangs with its pads facing up to the frame; pad 1 − big, 2 − small, 3 S, 4 + big (`frame_design.ESC_PADS`).
+* [x] ESC header pin functions (29 Nov, checked by the user on the bottom view
+      [docs/frame_esc_pads_bottom.png](docs/frame_esc_pads_bottom.png), reversing the first reading): pad 1 (square) + big,
+      2 S, 3 − small, 4 − big (`frame_design.ESC_PADS`); the silkscreen prints `+ S - -` beside each seat, both sides.
 * [x] Header/socket pair and stack from real datasheets (28 Nov): Würth 62001011121 + Sullins NPPN101BFLD-RC
       on 7.0 mm printed spacers with M2 × 20 through-bolts.
 * [ ] OpenSCAD: draw the 7.0 mm printed spacer, update the stack (M2 × 20 bolt, nyloc nut, no standoff) and
@@ -546,6 +562,9 @@ python3 dxf_import.py                 # outline + hole summary from the DXF
 /usr/bin/python3 check_mating.py      # FC J1/J2 + holes == frame J5/J6 + holes, prints MATING OK
 /usr/bin/python3 export_scad.py       # -> OpenScad-Designs/Drones/1S_PiZero/1S_PiZero_electronics.scad
 python3 render.py                     # docs/*.png
+# Silkscreen (AGENTS.md 5a, PicoBalancer style): built into every gen_pcb.py run; for the ROUTED boards add it without
+# re-routing (router.py is not reproducible run to run), keeping copper and pour fills byte-identical:
+<kicad python> gen_pcb.py fc silk && <kicad python> gen_pcb.py deck silk      # then bash export_fab_fc.sh fc|deck
 # Frame (stages 2-3): schematic + netlist check (+ ERC with kicad-cli 8+)
 python3 gen_schematic.py frame && kicad-cli sch export netlist -o ../build/frame_net.net ../Frame/Drone_1S_Frame.kicad_sch && python3 check_netlist.py ../build/frame_net.net frame
 # FC (stages 2-4): schematic, netlist check, place + hand routes, router, finish, fab

@@ -54,7 +54,7 @@ Run steps 1–3 after any schematic or library change, and steps 4–8 after any
 `finish` always rebuilds from a fresh placement, so it is safe to re-run.
 
 **Acceptance gates before committing:** `NETLIST OK`; DRC **0 violations, 0 unconnected pads, 0
-footprint errors**; `FIRMWARE OK` when firmware exists; then look at the renders.
+footprint errors**; `FIRMWARE OK` when firmware exists; the silkscreen meets section 5a; then look at the renders.
 
 ## 4. Environment setup (cloud container, Ubuntu 24.04)
 
@@ -93,6 +93,9 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
   placement (`finish` calls `place()` first).
 * **`pcbnew.ImportSpecctraSES` needs the GUI board.** `gen_pcb.py` parses `.ses` itself if you use
   Freerouting outside the sandbox.
+* **Router output is not reproducible run to run:** re-running `router.py` gives different tracks. Once a board is
+  routed and checked, don't re-route it for a non-copper change (silkscreen, labels): load the committed board and
+  add to it, without refilling the pours (see `gen_pcb.py <board> silk` in Drone_1S_Pico2W).
 * **Router (`router.py`):** a 0.2 mm grid A* on two layers with 45° moves and vias. Clearance comes from
   a distance transform of foreign copper, plus a `G/2` margin (`G` is the grid pitch). Board-edge
   distance uses a full `G` margin and a 1 mm grid border, because points on the edge count as inside.
@@ -104,8 +107,39 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
   function table, not just the pinout card (e.g. RP2040 UART1 on GP20/GP21 isn't on the Pico card).
 * **Antenna / RF modules:** respect the datasheet keep-out. Cut a board notch rather than just
   leaving out copper, and keep copper out from under module test pads.
-* **Silkscreen markings:** mark diode direction with a symbol plus net names, derived from the real
-  pad positions (`diode_mark()`), and print capacitor values. Strokes ≥ 0.15 mm.
+* **Silkscreen markings:** see section 5a (a design requirement, not decoration).
+
+## 5a. Silkscreen for hand assembly (required)
+
+The user hand-assembles every board from the silkscreen, so a board is not ready for fabrication until
+anyone can place every part correctly from the silkscreen alone, without the schematic.
+
+1. **Every passive shows its value** (R, C, L, ferrite) next to its footprint, in short form: `5k1`, `240R`,
+   `0R`, `10u`, `100n`, `4u7`, `1uH`. Values come from the BOM in `design.py`, never typed into the
+   generator. A DNP part shows its value in brackets, e.g. `(100k)`, or `DNP`.
+2. **Every IC and module shows pin 1** with a solid dot (≥ 0.35 mm) just outside the package corner, clear
+   of the pads, so it stays visible after the part is placed. A stock footprint's small triangle or corner
+   tick doesn't count. Print the IC's reference or part name beside it (`U1 BQ25606`).
+3. **Every polarised part shows its direction**: diodes and LEDs with a diode symbol (bar at the cathode) plus
+   `K` or the cathode net name, from the real pad positions (`diode_mark()`); electrolytic or tantalum
+   capacitors with `+`.
+4. **Every connector shows pin 1 and its pin functions** where there's room: power polarity (`+` / `-`,
+   `BAT+`), signal names (`GND D- D+ GND`, `- - S +` on ESC seats), switch positions (`ON` / `OFF`),
+   cell tab polarity.
+5. **Board identity**: board name, revision (`V01`), `FRONT` / orientation arrow, and the side
+   (`TOP` / `BOTTOM`) when both sides carry parts.
+6. **Legibility**: text ≥ 0.8 mm high with ≥ 0.15 mm strokes (0.6 mm only where a value can't fit
+   otherwise), never over pads or exposed copper (silk is clipped by the mask), never under a part
+   where it disappears once fitted, read in the same direction across a block. Bottom-side text is
+   mirrored so it reads correctly from below.
+7. **Reference implementation**: `PicoBalancer/tools/gen_pcb.py` `silk_pass()`; the two-sided version is in
+   `Drone_1S_Pico2W/tools/gen_pcb.py` (labels placed automatically in the first free spot beside the part, pin-1
+   dots and cathode bars placed first, a label that doesn't fit is reported, never printed over pads). Make room by
+   moving parts, not by moving labels away from their part.
+8. **Check it**: render each side's silkscreen + mask openings (`kicad-cli pcb export pdf`, bottom
+   mirrored), and confirm that every BOM line has a value, every IC a pin-1 dot, every polarised part a
+   direction mark and every connector its pin functions. Report anything that couldn't fit and where its
+   value is shown instead (the assembly PDF).
 
 ## 6. Manufacturing defaults
 

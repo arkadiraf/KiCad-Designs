@@ -24,14 +24,13 @@ PROJECT = "Drone_1S_Frame"
 # ---------------------------------------------------------------------------
 # ESC headers J1-J4 (gen_pcb.py: inner row = pads 1-4, sorted counter-clockwise across the arm; outer row = 5-7).
 # The inner row takes the XSD7A power end (4 pads), the outer row its motor-phase end (3 pads, no frame net: the motor
-# leads solder to the ESC). Mounting (user, 2026-11-29): the ESC hangs under the arm with its exposed pads (component
-# side) facing UP, toward the frame, power pads toward the arm root. Seen from above through the frame, the ESC then reads
-# as its product photo with the power end toward the centre, and the pads run counter-clockwise, in pad order 1..4:
-# - (big), - (small, signal ground), S, + (big). Check with docs/frame_esc_pads.png (tools/render_esc.py).
+# leads solder to the ESC). Pad order (user, 2026-11-29, checked on the bottom-view render docs/frame_esc_pads_bottom.png,
+# tools/render_esc.py bottom; this REVERSES the first reading of the same day): counter-clockwise across the arm, pads
+# 1..4 = + (big), S, - (small, signal ground), - (big). Pad 1 (square) is the switched +.
 # Jk <-> motor k (FL, FR, RR, RL) <-> DSHOTk / ONk; the firmware maps PIO pins to motors.
 # ---------------------------------------------------------------------------
-ESC_PADS = {1: "GND", 2: "GND", 3: "DSHOT{k}", 4: "ESC{k}_V"}
-ESC_PAD_ROLE = {1: "- big", 2: "- small", 3: "S", 4: "+ big", 5: "motor", 6: "motor", 7: "motor"}   # XSD7A pad at each pin
+ESC_PADS = {1: "ESC{k}_V", 2: "DSHOT{k}", 3: "GND", 4: "GND"}
+ESC_PAD_ROLE = {1: "+ big", 2: "S", 3: "- small", 4: "- big", 5: "motor", 6: "motor", 7: "motor"}   # XSD7A pad at each pin
 
 # Battery tab pads: BT1 pad 1 at the front (x > 0) = cell +, pad 2 at the rear = cell - (the charger and USB-C sit at
 # the cell's ground end, user 2026-11-28).
@@ -183,8 +182,8 @@ SCH = dict(
     flags=("GND", "BAT", "VBUS", "VSYS"),
     notes=[
         ("Power flags: BAT enters on BT1, VBUS on J10, VSYS leaves through D2", 500.38, 312.42, 1.27),
-        ("ESC pads (J1-J4): 1 = power GND, 2 = signal GND, 3 = DShot, 4 = + (switched), 5-7 = motor phases (no net);" + chr(10) +
-         "    the XSD7A hangs with its pads / components facing UP to the frame (user 2026-11-29)." + chr(10) +
+        ("ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);" + chr(10) +
+         "    order checked by the user on the bottom-view render (2026-11-29)." + chr(10) +
          "MOTOR_PG (J6.7) is not connected: the TPS22998 has no power good; the FC's 47k pull-up holds it high." + chr(10) +
          "CHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP27." + chr(10) +
          "DNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off)." + chr(10) +

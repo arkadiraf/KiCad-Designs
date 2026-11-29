@@ -103,7 +103,7 @@
 		(tags "RPi Pico 2 W RP2350 castellated SMD module")
 		(property "Reference" "U1"
 			(at 0 -28 90)
-			(layer "F.SilkS")
+			(layer "F.Fab")
 			(uuid "3ea5cf17-ab91-49e8-bd4b-68476ff94a11")
 			(effects
 				(font
@@ -5983,6 +5983,83 @@
 			)
 		)
 	)
+	(gr_circle
+		(center 123.37 111.789999)
+		(end 123.52 111.789999)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "6f61938e-4559-480f-ae95-747e26dbacfd")
+	)
+	(gr_circle
+		(center 160.175 85)
+		(end 160.325 85)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "b3ef7e0d-d783-4896-a668-43cc9325349f")
+	)
+	(gr_circle
+		(center 160.175 115)
+		(end 160.325 115)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "c1f006ce-9bc7-43e3-869f-8ffb92ded2c5")
+	)
+	(gr_circle
+		(center 144.450857 101.375114)
+		(end 144.600857 101.375114)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "eecff866-1dac-42f4-b61e-68764e2beb59")
+	)
+	(gr_circle
+		(center 152.198807 98.149337)
+		(end 152.348807 98.149337)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "2c544090-3a8a-45fb-b53f-87e260ac2dfa")
+	)
+	(gr_circle
+		(center 159.920792 90.295214)
+		(end 160.070792 90.295214)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "169e770c-9fed-428d-bd73-4b19a8811ad6")
+	)
+	(gr_circle
+		(center 159.920792 112.295214)
+		(end 160.070792 112.295214)
+		(stroke
+			(width 0.3)
+			(type default)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "27f878bd-8737-452e-9449-c731262c30c8")
+	)
 	(gr_line
 		(start 144 113)
 		(end 156 113)
@@ -10464,6 +10541,64 @@
 			)
 		)
 	)
+	(gr_text "J1"
+		(at 138.32675 85 90)
+		(layer "F.SilkS")
+		(uuid "826186e9-1676-4e89-bc6e-bd98fe8f36b6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "J2"
+		(at 138.32675 115 90)
+		(layer "F.SilkS")
+		(uuid "fbb7be1e-8f26-455a-a9bd-d3aa4c4b55b6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "GND"
+		(at 129.804285 100 0)
+		(layer "B.SilkS")
+		(uuid "c6745ffc-85d9-40c0-bfb7-4e44a60d1d54")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "SWDIO"
+		(at 130.275714 99 0)
+		(layer "B.SilkS")
+		(uuid "e10346ed-2eec-4adc-8c78-e4023ec5a495")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "SWCLK"
+		(at 130.361428 101 0)
+		(layer "B.SilkS")
+		(uuid "24d917d5-2675-4312-86ca-603b0788a696")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "BOOT"
 		(at 125.4 108.7 0)
 		(layer "B.SilkS")
@@ -10488,13 +10623,169 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "4x 100R"
+		(at 166.146446 87.246446 0)
+		(layer "B.SilkS")
+		(uuid "690fe061-00a1-480a-9f75-2017513638da")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
 	(gr_text "Pico 2W Flight Controller V01"
-		(at 131.5 100 90)
+		(at 132.6 100 90)
 		(layer "B.SilkS")
 		(uuid "90fe3d49-bbd9-4060-b73f-5bac66b679ae")
 		(effects
 			(font
 				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "4.7k"
+		(at 144.86375 92.699999 90)
+		(layer "B.SilkS")
+		(uuid "011d76d1-ccf2-46a1-928d-5e35f109485a")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "47k"
+		(at 136 105.09675 0)
+		(layer "B.SilkS")
+		(uuid "e1c6da87-488e-47d8-a71d-e4d9de4bdb20")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "BMP390"
+		(at 139.299999 100.025 0)
+		(layer "B.SilkS")
+		(uuid "262fac9f-1ba9-4568-8d5e-6cf226f4b5dd")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "100n"
+		(at 140.189047 97.9 0)
+		(layer "B.SilkS")
+		(uuid "aa57e2a1-13c5-4f61-b208-fe0dfcb1e6eb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "4.7u"
+		(at 141.4 94.09675 0)
+		(layer "B.SilkS")
+		(uuid "93302bcf-8271-4546-b7bc-0f2f94d9b387")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "4.7k"
+		(at 147.4 96.10325 0)
+		(layer "B.SilkS")
+		(uuid "13d57e83-eba0-405c-bf46-81c923c60aea")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "BMI088"
+		(at 150 103.023249 0)
+		(layer "B.SilkS")
+		(uuid "3594ea84-67a0-4f78-b1a3-f2468cc9a287")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "100n"
+		(at 153.560952 96.55 0)
+		(layer "B.SilkS")
+		(uuid "3e7c4405-71c0-4a72-98ef-e6c7f671018b")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "SWD"
+		(at 125.199999 94.602381 90)
+		(layer "B.SilkS")
+		(uuid "3976c429-9e99-401a-bf97-ebedffc002d8")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "1uH"
+		(at 138.2 93.367619 90)
+		(layer "B.SilkS")
+		(uuid "2e2c261d-31c6-47fe-bb4f-92715d63d101")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "P1"
+		(at 150 93.27619 90)
+		(layer "B.SilkS")
+		(uuid "fbef2343-f4fc-4ca7-ad3b-d3f01a3e2829")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "P2"
+		(at 150 106.723809 90)
+		(layer "B.SilkS")
+		(uuid "3a637a6e-8157-49e5-b275-0689d58bdec5")
+		(effects
+			(font
+				(size 1 1)
 				(thickness 0.15)
 			)
 			(justify mirror)

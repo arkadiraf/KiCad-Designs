@@ -278,6 +278,391 @@ def new_fp(board, ref, value, pos, name):
 _FP_SHAPE = getattr(pcbnew, "FP_SHAPE", pcbnew.PCB_SHAPE)
 
 
+# ---------------------------------------------------------------------------
+# Silkscreen for hand assembly (AGENTS.md section 5a; ported from PicoBalancer/tools/gen_pcb.py silk_pass, extended
+# to parts on both sides):
+# * R / C / L: the short VALUE on silk beside the part (DNP in brackets); ICs: the part name; other parts: the
+#   reference or a label from `labels`. Each label goes to the first free spot around its part: no pad, other label,
+#   foreign silk or (if possible) other part's courtyard, inside the outline with 0.5 mm margin; 1.0 mm text, then 0.8.
+# * a 0.6 mm pin-1 dot outside pad 1 of every part with 3+ pads (stock triangles / ticks are too small to count);
+#   a cathode bar outside pad 1 of every diode / LED (pad 1 = K in Device:D / Device:LED footprints).
+# * bottom-side text is mirrored so it reads from below. Fixed titles / pin labels come in through `fixed`.
+# All coordinates here are KiCad board mm.
+# ---------------------------------------------------------------------------
+def short_value(ref, val, dnp=False):
+    import re
+    v = val.replace(",", " ").split()[0] if val.strip() else ref
+    if ref[:1] == "C":
+        m = re.fullmatch(r"([\d.]+)([pnu])F?", v)
+        if m:
+            num, unit = float(m.group(1)), m.group(2)
+            if unit == "u" and num < 1:
+                num, unit = num * 1000, "n"
+            v = f"{num:g}{unit}"
+    elif ref[:1] == "R" and re.fullmatch(r"[\d.]+", v):
+        v += "R"
+    return f"({v})" if dnp else v
+
+
+def _bbm(item):
+    b = item.GetBoundingBox()
+    return (pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))
+
+
+def _hit(a, b, m=0.0):
+    return not (a[2] + m <= b[0] or b[2] + m <= a[0] or a[3] + m <= b[1] or b[3] + m <= a[1])
+
+
+def _in_poly(poly, x, y):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _seg_d(px, py, a, b):
+    (x1, y1), (x2, y2) = a, b
+    dx, dy = x2 - x1, y2 - y1
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy or 1e-12)))
+    return math.hypot(px - x1 - t * dx, py - y1 - t * dy)
+
+
+def _box_inside(poly, box, margin):
+    pts = [(box[0], box[1]), (box[2], box[1]), (box[0], box[3]), (box[2], box[3]),
+           ((box[0] + box[2]) / 2, box[1]), ((box[0] + box[2]) / 2, box[3])]
+    if not all(_in_poly(poly, x, y) for x, y in pts):
+        return False
+    if any(box[0] < vx < box[2] and box[1] < vy < box[3] for vx, vy in poly):
+        return False                              # an outline corner pokes into the label
+    return all(min(_seg_d(x, y, a, b) for a, b in zip(poly, poly[1:] + poly[:1])) >= margin for x, y in pts[:4])
+
+
+def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(txt)
+    t.SetLayer(pcbnew.B_SilkS if side == "B" else pcbnew.F_SilkS)
+    t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+    t.SetTextThickness(mm(max(0.15, size * 0.15)))
+    t.SetBold(bold)
+    t.SetMirrored(side == "B")
+    t.SetKeepUpright(True)
+    t.SetTextAngleDegrees(ang)
+    t.SetPosition(V(x, y))
+    return t
+
+
+def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
+              pin_rows=()):
+    """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
+    to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
+    the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
+    labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs)."""
+    import re
+    labels = labels or {}
+    no_pin1 = set(no_pin1) | {r for r, *_ in pin_rows}     # a named pinout replaces the pin-1 dot
+    poly = [to_kicad(x, y) for x, y in outline_scad]
+    pads = {"F": [], "B": []}
+    silk = {"F": [], "B": []}
+    crt = {"F": [], "B": []}
+    placed = {"F": [], "B": []}
+    for fp in board.GetFootprints():
+        if fp.Reference().GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):       # stock reference -> Fab (assembly PDF)
+            fp.Reference().SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
+        if hasattr(fp, "BuildCourtyardCaches"):
+            fp.BuildCourtyardCaches()
+        ref = fp.GetReference()
+        for pd in fp.Pads():
+            for s, cu in (("F", pcbnew.F_Cu), ("B", pcbnew.B_Cu)):
+                if pd.IsOnLayer(cu):
+                    pads[s].append(_bbm(pd))
+        for g in fp.GraphicalItems():
+            if g.GetClass() == "PCB_TEXT" or "TEXT" in g.GetClass():
+                continue
+            if g.GetLayer() == pcbnew.F_SilkS:
+                silk["F"].append((ref, _bbm(g)))
+            elif g.GetLayer() == pcbnew.B_SilkS:
+                silk["B"].append((ref, _bbm(g)))
+        for s, lay in (("F", pcbnew.F_CrtYd), ("B", pcbnew.B_CrtYd)):
+            c = fp.GetCourtyard(lay)
+            if c.OutlineCount():
+                b = c.BBox()
+                crt[s].append((ref, (pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))))
+    for s, ref in body_keepouts:
+        fp = board.FindFootprintByReference(ref)
+        b = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        crt[s].append((ref, (pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))))
+    for d in board.Drawings():
+        if d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            placed["F" if d.GetLayer() == pcbnew.F_SilkS else "B"].append(_bbm(d))
+
+    dbg = os.environ.get("SILK_DEBUG", "").split(",")
+
+    def free(box, owner, s, use_crt=True, pad_m=0.2, lab_m=0.25):
+        why = None
+        if not _box_inside(poly, box, 0.5):
+            why = "edge"
+        elif any(_hit(box, p, pad_m) for p in pads[s]):
+            why = "pad"
+        elif any(_hit(box, l, lab_m) for l in placed[s] if l not in own_marks.get(owner, ())):
+            why = "label " + str([tuple(round(v, 1) for v in l) for l in placed[s] if _hit(box, l, lab_m)][:2])
+        elif any(o != owner and _hit(box, b, 0.15) for o, b in silk[s]):
+            why = "silk " + ",".join(sorted({o for o, b in silk[s] if o != owner and _hit(box, b, 0.15)}))
+        elif use_crt and any(o != owner and _hit(box, b) for o, b in crt[s]):
+            why = "crtyd " + ",".join(sorted({o for o, b in crt[s] if o != owner and _hit(box, b)}))
+        if owner in dbg or (owner is None and "None" in dbg):
+            print(f"    {owner} {tuple(round(v, 1) for v in box)}: {why or 'FREE'}")
+        return why is None
+
+    def put(t, s, cands, owner, use_crt=True, pad_m=0.2, lab_m=0.25):
+        for ang, x, y in cands:
+            t.SetTextAngleDegrees(ang)
+            t.SetPosition(V(x, y))
+            box = _bbm(t)
+            if free(box, owner, s, use_crt, pad_m, lab_m):
+                placed[s].append(box)
+                return True
+        return False
+
+    failed, n_lab, marked = [], 0, 0
+    own_marks = {}                                     # ref -> its pin-1 dot / cathode bar: its own label may touch them
+
+    def place_fixed(items):
+        nonlocal n_lab
+        for txts, s, sx, sy, size, bold, ang in items:
+            spots = list(zip(sx, sy)) if isinstance(sx, (list, tuple)) else [(sx, sy)]   # several spots, in order
+            for txt in ([txts] if isinstance(txts, str) else txts):     # a tuple = fallbacks, longest first
+                t = _silk_text(board, txt, 0, 0, s, size, bold, ang)
+                cands = []
+                for x0, y0 in (to_kicad(*q) for q in spots):
+                    cands += [(ang, x0, y0)] + [(ang, x0 + r * math.cos(a), y0 + r * math.sin(a))
+                                                for r in (0.5, 1.0, 1.5, 2.0, 3.0) for a in [k * math.pi / 4 for k in range(8)]]
+                if put(t, s, cands, None):
+                    board.Add(t)
+                    n_lab += 1
+                    break
+            else:
+                failed.append(f"title {txts!r}")
+
+    # 1. fixed titles: nearest free spot on a small spiral round the requested position
+    place_fixed(fixed)
+    # 2. pad labels (connector pin functions), right beside the pad, outward from the part centre
+    for ref, num, txt, s, size in pad_labels:
+        fp = board.FindFootprintByReference(ref)
+        pd = [p for p in fp.Pads() if p.GetNumber() == str(num)][0]
+        pb = _bbm(pd)
+        px, py = (pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2
+        others = [_bbm(p) for p in fp.Pads() if p.GetNumber() != str(num)] or [_bbm(pd)]
+        fx = sum((b[0] + b[2]) / 2 for b in others) / len(others)       # outward = away from the part's other pads
+        fy = sum((b[1] + b[3]) / 2 for b in others) / len(others)
+        t = _silk_text(board, txt, px, py, s, size)
+        tb = _bbm(t)
+        half = max(tb[2] - tb[0], tb[3] - tb[1]) / 2
+        r0 = max(pb[2] - pb[0], pb[3] - pb[1]) / 2 + half + 0.3
+        ux, uy = px - fx, py - fy
+        n = math.hypot(ux, uy) or 1.0
+        dirs = [(ux / n, uy / n), (-uy / n, ux / n), (uy / n, -ux / n), (-ux / n, -uy / n)]
+        cands = [(0, px + dx * (r0 + e), py + dy * (r0 + e)) for e in (0.0, 0.3, 0.6) for dx, dy in dirs]
+        if put(t, s, cands, ref, use_crt=False, pad_m=0.15):
+            board.Add(t)
+            n_lab += 1
+        else:
+            failed.append(f"{ref}.{num} {txt!r}")
+    # 3. pin-1 dots and cathode bars first (they must sit at pad 1), then the part labels round them
+    for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
+        ref = fp.GetReference()
+        s = "B" if fp.IsFlipped() else "F"
+        p1 = [pd for pd in fp.Pads() if pd.GetNumber() in ("1", "A1")]
+        if ref.startswith("H") or not p1 or ref in no_pin1:
+            continue
+        silk_layer = pcbnew.B_SilkS if s == "B" else pcbnew.F_SilkS
+        pb = _bbm(p1[0])
+        px, py = (pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2
+        others = [_bbm(p) for p in fp.Pads() if p.GetNumber() not in ("1", "A1", "")] or [_bbm(p1[0])]
+        fx = sum((b[0] + b[2]) / 2 for b in others) / len(others)       # part centre = centroid of its other pads
+        fy = sum((b[1] + b[3]) / 2 for b in others) / len(others)       # (a header's origin IS pad 1)
+        dx, dy = px - fx, py - fy
+        hw, hh = (pb[2] - pb[0]) / 2, (pb[3] - pb[1]) / 2
+        if ref[:1] == "D" and len(fp.Pads()) == 2:     # cathode bar beyond pad 1, across the diode axis
+            n = math.hypot(dx, dy) or 1.0
+            ux, uy = dx / n, dy / n
+            k = min(hw / abs(ux) if abs(ux) > 1e-6 else 1e9, hh / abs(uy) if abs(uy) > 1e-6 else 1e9)
+            cx, cy = px + ux * (k + 0.45), py + uy * (k + 0.45)
+            Lb = max(hw, hh) + 0.25
+            sh = pcbnew.PCB_SHAPE(board)
+            sh.SetShape(pcbnew.SHAPE_T_SEGMENT)
+            sh.SetStart(V(cx - uy * Lb, cy + ux * Lb))
+            sh.SetEnd(V(cx + uy * Lb, cy - ux * Lb))
+            sh.SetWidth(mm(0.3))
+            sh.SetLayer(silk_layer)
+            board.Add(sh)
+            placed[s].append(_bbm(sh))
+            own_marks.setdefault(ref, []).append(_bbm(sh))
+            marked += 1
+            continue
+        if len(fp.Pads()) < 3:
+            continue
+        dirs = []                                       # outward from the part centre through pad 1, then along each axis
+        for vx, vy in ((dx, dy), (dx, 0.0), (0.0, dy)):
+            n = math.hypot(vx, vy)
+            if n > 1e-6:
+                dirs.append((vx / n, vy / n))
+        if dirs:                                        # last resort: beside pad 1, across the pad row
+            dirs += [(-dirs[0][1], dirs[0][0]), (dirs[0][1], -dirs[0][0])]
+        done = False
+        for ux, uy in dirs:
+            k = min(hw / abs(ux) if abs(ux) > 1e-6 else 1e9, hh / abs(uy) if abs(uy) > 1e-6 else 1e9)
+            for extra in (0.5, 0.75, 1.0, 1.4):
+                cx, cy = px + ux * (k + extra), py + uy * (k + extra)
+                dot = (cx - 0.3, cy - 0.3, cx + 0.3, cy + 0.3)
+                if not any(_hit(dot, p, 0.15) for p in pads[s]) and not any(_hit(dot, l, 0.1) for l in placed[s])                         and _box_inside(poly, dot, 0.3):
+                    c = pcbnew.PCB_SHAPE(board)
+                    c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+                    c.SetCenter(V(cx, cy))
+                    c.SetEnd(V(cx + 0.15, cy))
+                    c.SetWidth(mm(0.3))
+                    c.SetFilled(True)
+                    c.SetLayer(silk_layer)
+                    board.Add(c)
+                    placed[s].append(dot)
+                    own_marks.setdefault(ref, []).append(dot)
+                    marked += 1
+                    done = True
+                    break
+            if done:
+                break
+        if not done:
+            failed.append(ref + " pin1")
+    # connector pinouts: each pin's name beside its pad, reading away from the connector, outside its body
+    # (pin_rows: (ref, {pad: name or (name, short)}, side)); 1.0 / 0.8 mm text on 2 mm pitch, 0.6 mm on 1 mm pitch
+    for ref, names, s in pin_rows:
+        fp = board.FindFootprintByReference(ref)
+        pp = {p.GetNumber(): p for p in fp.Pads()}
+        row = [_bbm(pp[str(n)]) for n in names]
+        cx = sum((b[0] + b[2]) / 2 for b in row) / len(row)
+        cy = sum((b[1] + b[3]) / 2 for b in row) / len(row)
+        (ax, ay), (bx, by) = [((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for b in (row[0], row[-1])]
+        rl = math.hypot(bx - ax, by - ay) or 1.0
+        nx, ny = -(by - ay) / rl, (bx - ax) / rl                 # normal to the pad row
+        pitch = rl / max(len(row) - 1, 1)
+        sizes = (1.0, 0.8) if pitch > 1.6 else (0.6,)
+        body = fp.GetCourtyard(pcbnew.B_CrtYd if s == "B" else pcbnew.F_CrtYd).BBox()
+        bcx = pcbnew.ToMM(body.Centre().x) - cx
+        bcy = pcbnew.ToMM(body.Centre().y) - cy
+        sides = [(-nx, -ny), (nx, ny)] if bcx * nx + bcy * ny > 0 else [(nx, ny), (-nx, -ny)]   # away from the body first
+        done = False
+        for ux, uy in sides:
+            for size in sizes:
+                for alt in (0, 1):
+                    trial, ok = [], True
+                    for n, nm in names.items():
+                        txt = nm if isinstance(nm, str) else nm[min(alt, len(nm) - 1)]
+                        b = _bbm(pp[str(n)])
+                        px, py = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+                        ang = (math.degrees(math.atan2(-uy, ux)) + 360) % 180   # text reads along the normal
+                        t = _silk_text(board, txt, px, py, s, size, ang=ang)
+                        tb = _bbm(t)
+                        L = max(tb[2] - tb[0], tb[3] - tb[1])
+                        r0 = abs(ux) * (b[2] - b[0]) / 2 + abs(uy) * (b[3] - b[1]) / 2 + 0.3 + L / 2
+                        cands = []
+                        # clear of the connector body (courtyard), then as close as the pads allow
+                        bx0, by0 = pcbnew.ToMM(body.GetX()), pcbnew.ToMM(body.GetY())
+                        bx1, by1 = pcbnew.ToMM(body.GetRight()), pcbnew.ToMM(body.GetBottom())
+                        reach = abs(ux) * ((bx1 - px) if ux > 0 else (px - bx0)) + abs(uy) * ((by1 - py) if uy > 0 else (py - by0))
+                        for r in sorted({r0, reach + 0.2 + L / 2, reach + 0.6 + L / 2}):
+                            cands.append((ang, px + ux * r, py + uy * r))
+                        if put(t, s, cands, None, use_crt=True, pad_m=0.15, lab_m=-0.25):   # bbox incl. line gap
+                            trial.append(t)
+                        else:
+                            ok = False
+                            break
+                    if ok:
+                        for t in trial:
+                            board.Add(t)
+                        n_lab += len(trial)
+                        done = True
+                        break
+                    for t in trial:                           # undo a partial row
+                        placed[s].remove(_bbm(t))
+                if done:
+                    break
+            if done:
+                break
+        if not done and abs(bx - ax) >= abs(by - ay):
+            # no room for a name per pin: one line parallel to the row, names in the pins' left-to-right order as read
+            # (bottom text is mirrored: it reads toward -x in board coordinates), just outside the connector body
+            seq = [nm if isinstance(nm, str) else nm[-1] for nm in names.values()]
+            read_x = -1 if s == "B" else 1
+            if (bx - ax) * read_x < 0:
+                seq.reverse()
+            txt = " ".join(seq)
+            for size in (0.8, 0.6):
+                t = _silk_text(board, txt, cx, cy, s, size)
+                tb = _bbm(t)
+                hh = (tb[3] - tb[1]) / 2
+                by0, by1 = pcbnew.ToMM(body.GetY()), pcbnew.ToMM(body.GetBottom())
+                cands = [(0, cx, y) for y in (by0 - 0.2 - hh, by1 + 0.2 + hh, by0 - 0.6 - hh, by1 + 0.6 + hh)]
+                cands += [(0, cx + dxo, y) for y in (by0 - 0.2 - hh, by1 + 0.2 + hh) for dxo in (-1.5, 1.5, -3, 3)]
+                if put(t, s, cands, None, use_crt=True, pad_m=0.15):
+                    board.Add(t)
+                    n_lab += 1
+                    done = True
+                    break
+        if not done:
+            failed.append(f"{ref} pinout")
+    for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
+        ref = fp.GetReference()
+        s = "B" if fp.IsFlipped() else "F"
+        if ref.startswith("H"):
+            continue
+        txt = labels.get(ref)
+        if txt is None:
+            if re.match(r"[RCL]\d", ref):
+                txt = short_value(ref, fp.GetValue(), ref in dnp)
+            elif ref[:1] == "U":
+                txt = fp.GetValue().split()[0]
+            else:
+                txt = ref
+        texts = [txt, ref] if ref[:1] == "U" and txt and txt != ref else [txt]   # IC: part name, else the reference
+        for txt in texts:
+            if not txt:
+                break
+            b = fp.GetBoundingBox(False, False)
+            cx0, cy0, cx1, cy1 = (pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))
+            mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
+            ok = False
+            # values and IC names sit right at their part; references (connectors, an IC's fallback) may sit farther
+            near = (0.3, 0.6) if re.match(r"[RCLD]\d", ref) or txt != ref else (0.3, 0.8, 1.5)
+            for size, use_crt in ((1.0, True), (0.8, True), (0.8, False), (0.6, False)):
+                t = _silk_text(board, txt, mx, my, s, size)
+                t.SetTextAngleDegrees(0)
+                tb = _bbm(t)
+                w, h = tb[2] - tb[0], tb[3] - tb[1]
+                vertical = round(fp.GetOrientationDegrees()) % 180 == 90
+                cands = []
+                for g in near:
+                    horiz = [(0, mx, cy0 - g - h / 2), (0, mx, cy1 + g + h / 2), (0, cx0 - g - w / 2, my),
+                             (0, cx1 + g + w / 2, my), (0, cx0 - g - w / 2, cy0 - g - h / 2),
+                             (0, cx1 + g + w / 2, cy0 - g - h / 2), (0, cx0 - g - w / 2, cy1 + g + h / 2),
+                             (0, cx1 + g + w / 2, cy1 + g + h / 2)]
+                    rot = [(90, mx, cy0 - g - w / 2), (90, mx, cy1 + g + w / 2), (90, cx0 - g - h / 2, my),
+                           (90, cx1 + g + h / 2, my)]
+                    cands += (rot + horiz) if vertical else (horiz + rot)
+                if put(t, s, cands, ref, use_crt):
+                    ok = True
+                    break
+            if ok:
+                board.Add(t)
+                n_lab += 1
+                break
+        else:
+            if texts[0]:
+                failed.append(ref)                  # left off rather than printed over pads: reported for a manual fix
+    place_fixed(late)                                 # 4. block names that must not push a value out
+    print(f"  silk: {n_lab} labels, {marked} pin-1 / cathode marks; not placed cleanly: {failed or 'none'}")
+    return failed
+
+
 def _local(item):
     if hasattr(item, "SetLocalCoord"):
         item.SetLocalCoord()
@@ -386,13 +771,13 @@ def isolated_gnd_vias(board):
     return out
 
 
-def finish(board, path, name):
+def finish(board, path, name, refill=True):
     os.makedirs(BUILD, exist_ok=True)
     pcbnew.SaveBoard(path, board)
     board = pcbnew.LoadBoard(path)
     rpt = os.path.join(BUILD, f"{name}_drc.txt")
     if os.path.isfile(KICAD_CLI):      # KiCad 8+: WriteDRCReport() needs the GUI, so use kicad-cli
-        refill = ["--refill-zones", "--save-board"] if list(board.Zones()) else []   # pours filled by KiCad itself
+        refill = ["--refill-zones", "--save-board"] if refill and list(board.Zones()) else []   # pours filled by KiCad
         subprocess.run([KICAD_CLI, "pcb", "drc", "--format", "report", "--units", "mm", *refill, "-o", rpt, path],
                        check=True, capture_output=True)
     else:                              # KiCad 7 in the container
@@ -406,7 +791,7 @@ def finish(board, path, name):
         r"\[unconnected_items\][^\n]*\n[^\n]*\n(?:\s+@[^\n]*\n)?\s+@\(([-\d.]+) mm, ([-\d.]+) mm\): Via \[GND\]", txt)]
     if list(board.Zones()):
         dang += isolated_gnd_vias(board)
-    if dang and os.path.isfile(KICAD_CLI) and list(board.Zones()):
+    if dang and refill and os.path.isfile(KICAD_CLI) and list(board.Zones()):
         # vias left on one layer (an escape the router finished on the other side, or a stitching via that landed in
         # an enclosed pour pocket) are removed, then the pours are refilled and DRC runs again
         n = 0
@@ -663,15 +1048,44 @@ def build_frame():
     text(board, "FRONT (camera, +x)", VS(18, 0), top, 1.2)
 
     # --- silkscreen ---
-    text(board, f"1S Pico2W drone frame r{REVISION}", VS(0, -13.5), pcbnew.F_SilkS, 1.2, 0.18)
-    text(board, "FRONT >", VS(30, -13.5), pcbnew.F_SilkS, 1.2, 0.18)
+    text(board, f"1S Pico2W drone frame V{REVISION.replace('.', '')}", VS(0, -12.0), pcbnew.F_SilkS, 1.2, 0.18)   # -12: room for the J7 pinout
+    text(board, "FRONT >", VS(30, -12.0), pcbnew.F_SilkS, 1.2, 0.18)
     for i, (mx, my) in enumerate(MOTORS):
         text(board, MOTOR_NAMES[i], VS(mx * 0.62, my * 0.62), pcbnew.F_SilkS, 1.0, 0.15,
              rot=-math.degrees(math.atan2(my, mx)) + (180 if mx < 0 else 0))
 
+    frame_silk(board)
     c = finish(board, pcb, name)
     print(f"  imported {len(holes)} holes from the DXF; the {len(dropped)} JST-PH holes carry J8 (Pi 5.1 V)")
     return c
+
+
+def frame_silk(board):
+    """Hand-assembly silkscreen of the frame (AGENTS.md 5a). Parts are on the bottom except BT1, TH1, J7, J8."""
+    import frame_design as fd
+    labels = {"BT1": "", "J10": "USB-C", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi USB", "J8": "Pi 5V1",
+              "SW1": "PWR", "TH1": "NTC", "R10": "(1.27M)", **{f"J{k}": "" for k in range(1, 5)},
+              **{u: "" for u, *_ in FRAME_MOTOR_BLOCKS.values()}}
+    esc = {n: fd.ESC_PAD_ROLE[n].split()[0] for n in range(1, 5)}   # XSD7A pad at J1-J4 pads 1-4: "+", "S", "-", "-"
+    pad_labels = [(f"J{k}", n, txt, s, 1.0) for k in range(1, 5) for n, txt in esc.items() for s in ("F", "B")]
+    pad_labels += [("BT1", 1, "+", "F", 2.5), ("BT1", 2, "-", "F", 2.5),          # cell tabs: pad 1 front = +
+                   ("SW1", 1, "ON", "B", 0.8), ("SW1", 3, "OFF", "B", 0.8)]       # actuator toward pin 1 (SYS) = ON (Nidec CUS)
+    fixed = [("CHARGER", "B", -35.0, -13.0, 1.2, True, 0), ("PICO SWITCH", "B", -17.0, 6.0, 1.0, True, 0),
+             ("BOOST 5V1", "B", 15.5, 6.5, 1.0, True, 0),
+             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, -3.0, 1.2, True, 0), ("< FRONT", "B", 0.0, 3.0, 1.2, False, 0)]
+    late = []
+    for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre
+        p = board.FindFootprintByReference(u).GetPosition()
+        ux, uy = pcbnew.ToMM(p.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(p.y)
+        r = math.hypot(ux, uy)
+        ex, ey, vx, vy = ux / r, uy / r, -uy / r, ux / r      # along / across the arm
+        spots = [(ux - 4.2 * ex, uy - 4.2 * ey), (ux + 5.5 * vx, uy + 5.5 * vy), (ux - 5.5 * vx, uy - 5.5 * vy)]
+        late.append(((f"{u} TPS22998", u), "B", [q[0] for q in spots], [q[1] for q in spots], 0.8, False, 0))
+    return silk_pass(board, frame_outline_pts(), labels=labels, dnp=fd.DNP, fixed=fixed, pad_labels=pad_labels,
+                     no_pin1={"BT1", "J10", "SW1", *[f"J{k}" for k in range(1, 5)]},
+                     body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late,
+                     pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
+                               ("J7", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])    # J7 = GND, USB_DM, USB_DP, GND
 
 
 # ---------------------------------------------------------------------------
@@ -820,9 +1234,10 @@ def build_fc():
     seg(board, VS(6, -13), VS(4, -11.5), top, 0.3)
     seg(board, VS(6, -13), VS(4, -14.5), top, 0.3)
     text(board, FC["silk_name"], VS(0, -12.9), pcbnew.F_SilkS, 0.8, 0.15)  # strip between the Pico and J2 (J1 side: DShot resistors)
-    text(board, FC["silk_name"], VS(-18.5, 0), pcbnew.B_SilkS, 0.8, 0.15, rot=90)
+    text(board, FC["silk_name"], VS(*FC_NAME_BOTTOM), pcbnew.B_SilkS, 0.8, 0.15, rot=90)
     text(board, "< FRONT", VS(17.5, -10.0), pcbnew.B_SilkS, 0.8, 0.15)    # reads from below: front is to the left
     fc_electrical(board)
+    silk_pass(board, fc_outline_pts(), **FC_SILK)
     return finish(board, pcb, name)
 
 
@@ -911,6 +1326,7 @@ def build_deck():
         if "finish" in sys.argv:
             print(f"  GND stitching vias: {stitch_vias(board, spacing=3.5)}")
             gnd_pours(board)
+    silk_pass(board, deck_outline_pts(), labels={"J3": ""})
     return finish(board, pcb, name)
 
 
@@ -1145,7 +1561,50 @@ def fc_electrical(board):
         gnd_pours(board)
 
 
+FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: room for the J9 SWD pinout, 2026-11-29)
+# FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
+FC_SILK = dict(labels={"U1": "", "SW1": "", "J9": "SWD", "R3": "", "R4": "", "R5": "", "R6": ""}, dnp=fc_design.DNP,
+               no_pin1={"SW1"}, fixed=[("4x 100R", "B", 16.5, 12.4, 0.8, False, 0)],
+               pin_rows=[("J9", {1: ("SWCLK", "CLK"), 2: "GND", 3: ("SWDIO", "DIO")}, "B")])   # fc_design: J9 = SWCLK, GND, SWDIO
+
+
+def silk_only(which):
+    """Add the hand-assembly silkscreen to a ROUTED board without re-routing it (router.py is not reproducible run to
+    run, so a re-route would change copper that was already checked): load the board as committed, drop any silk the
+    pass made before, run silk_pass, refill + DRC. Copper, pads and zones are not touched."""
+    global OUTLINE
+    import deck_design as dd
+    d, name, outline, kw = {"fc": ("FC", fc_design.PROJECT, fc_outline_pts,
+                                   dict(FC_SILK)),
+                            "deck": ("QwiicDeck", dd.PROJECT, deck_outline_pts, dict(labels={"J3": ""}))}[which]
+    path = os.path.join(ROOT, d, f"{name}.kicad_pcb")
+    if "silkclear" not in sys.argv:                # clear in a child process: after Remove() this process's SWIG
+        subprocess.run([sys.executable, __file__, which, "silk", "silkclear"], check=True)   # objects go untyped
+        board = pcbnew.LoadBoard(path)
+        n0 = len(list(board.Drawings()))
+        silk_pass(board, outline(), **kw)
+        print(f"  {which}: {len(list(board.Drawings())) - n0} silk items added")
+        return finish(board, path, name, refill=False)   # keep the committed pour fills: copper stays byte-identical
+    board = pcbnew.LoadBoard(path)
+    keep = {FC["silk_name"], "< FRONT", "BOOT", "QWIIC DECK V01", "FRONT >", "QWIIC"}   # titles drawn by build_fc / build_deck
+    for it in list(board.Drawings()):
+        if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS) and not (it.GetClass() == "PCB_TEXT" and it.GetText() in keep):
+            board.Remove(it)
+        elif which == "fc" and it.GetLayer() == pcbnew.B_SilkS and it.GetText() == FC["silk_name"]:
+            it.SetPosition(VS(*FC_NAME_BOTTOM))
+    pcbnew.SaveBoard(path, board)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
+    if "silk" in sys.argv:                       # gen_pcb.py fc|deck silk  (one board per process: SWIG state, AGENTS.md 5)
+        boards = [a for a in sys.argv[1:] if a in ("fc", "deck")]
+        if len(boards) > 1:
+            sys.exit(max(subprocess.run([sys.executable, __file__, w, "silk"]).returncode for w in boards))
+        c = silk_only(boards[0])
+        ok = all(v == 0 for v in c.values()) and len(c) == 3
+        print("DRC OK" if ok else "DRC FAILED")
+        sys.exit(0 if ok else 1)
     which = [a for a in sys.argv[1:] if a in ("frame", "fc", "deck")] or ["frame", "fc"]
     ok = True
     for w in which:
