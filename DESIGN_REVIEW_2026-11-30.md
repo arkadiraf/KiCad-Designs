@@ -147,3 +147,31 @@ Findings:
 | 9 | Alvik: hand-assembly silkscreen | **To do (v1.8)** | [ ] Pico W pin-1 dot (inside the pad row), board name + TOP on top; header pin 1 + pin names (TX, RX, VIN, GND, 3V3, VBUS) on the bottom |
 | 10 | Alvik: JP2 (3V3) and power-pin direction | **Keep as designed** | [ ] README bring-up measurement before first use (VIN ≤ 5.5 V, VUSB and 3V3 ≈ 0 V with no controller) |
 | 11 | Generators under KiCad 10 | **To do** | [ ] Test `gen_pcb.py` / silk steps with KiCad 10's Python before the next board change |
+
+## 6. PicoBalancer – detailed review (30 Nov)
+
+Verified:
+* **Pin functions** (RP2040 and RP2350 alike): SPI1 MISO GP12 / CS GP13 / SCK GP14 / MOSI GP11 are SPI1 RX / CSn / SCK /
+  TX; encoders on consecutive pins GP6/7 and GP16/17 (PIO quadrature); motor inputs GP8/9 (PWM4 A/B) and GP20/21 (PWM2
+  A/B; GP4/5 share PWM2 but are inputs); ADC GP26/27 ISENSE, GP28 VBAT_SENSE (VSW / 2, ≤ 2.1 V).
+* **MP6550 current limit:** ISET 100 µA/A, trip at VISEN 0.5 V → 4.3 k = 1.16 A (README value); VISEN 0.43 V/A to the ADC.
+* **Encoders:** J7/J8 pads 1-6 = GND, B, A, VCC (3V3, Pololu 4761 range 2.7-18 V), M2, M1 = Pololu pinout and wire colours
+  (green, white, yellow, blue, black, red); silk `GND B A VCC M2 M1` matches.
+* **Pico socket footprint:** rows 17.78 mm, 1.0 mm drills, pin 1 top-left with USB up.
+* **Footprints and circuits** (section 2/3): BNO086, MP6550, TPS61235P, USB4235, Keystone 1042, 1812L, AS12AP; BQ25606,
+  TPS22810 UVLO, per-cell reverse-polarity FETs.
+* **Fab outputs:** Gerbers re-exported with `export_fab.sh`'s options are identical to `production_oshpark/` and to the zip
+  (the zip has Windows CRLF line endings, same content).
+* **CHG_STAT (GP4):** the README already specifies GP4's internal pull-up (decision 6 = the design intent).
+
+Findings:
+1. **Stale silkscreen values** (the PCB was routed before the 28 Nov E24 change; schematic, BOM and footprint values are
+   right, the silkscreen and its Gerber are not): R12 `49.9k` → 51k, R15 `226` → 240, R17 `5.23k` → 5.1k, R18 `30.9k` → 30k,
+   R21 `156k` → 150k. Hand assembly from the silkscreen would fit the wrong values.
+2. **R24 (D2 bypass, DNP) is printed `0R`**, not `(0R)` / DNP. Fitted, it lets the Pico's USB 5 V back-feed the cells
+   through the TPS22810 output.
+3. **PPTC margin:** worst case ~2.2 A per cell (boost at its CC limit from a 3.0 V pack, both motors stalled) vs the
+   1812L260 hold of 2.6 A at 25 °C / 2.15 A at 50 °C; unequal sharing between mismatched cells moves one cell closer to
+   its hold current. Expect a possible nuisance trip only in a hot, stalled, near-empty case.
+4. Minor: IC silk shows references (U2-U7) rather than part names (AGENTS.md §5a item 2); the root README still lists
+   PicoBalancer as "Stage 0".
