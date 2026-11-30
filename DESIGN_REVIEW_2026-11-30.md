@@ -136,9 +136,9 @@ Findings:
 
 | # | Item | Decision | To do |
 |---|---|---|---|
-| 1 | RP2350-E9 vs the 100 k pull-downs (frame ON1-4 R11-R14, BOOST_EN R19; Balancer MOTOR_EN R10, BOOST_EN R11) | **Errata, check on the real system** (the Pico 2 W module's RP2350 stepping is unknown) | [ ] Bring-up test: motors enabled, force a watchdog reset, measure each ON / BOOST_EN / MOTOR_EN pin while the Pico restarts. Off is guaranteed below 0.595 V (TPS22998 ON VIL min) and 0.4 V (TPS61235P EN, MP6550 nSLEEP). If a pin sits above 0.4 V, hand-solder **2.2 k** over the 100 k (≈ 2.15 k: ~0.26 V at ~120 µA pad leakage; 4.7 k gives ≈ 4.5 k / ~0.5 V, marginal; leakage figure from memory, the measurement decides). Firmware drives these pins low first thing at boot. |
+| 1 | RP2350-E9 vs the 100 k pull-downs (frame ON1-4 R11-R14, BOOST_EN R19; Balancer MOTOR_EN R10, BOOST_EN R11) | **Errata, check on the real system.** Checked 1 Dec against the RP2350 datasheet (RP-008373-DS-4, App. D.5.1): E9 affects **RP2350 A2 only** (fixed by A3; A4 is current), and **not** the pull-downs right after a power-on or RUN reset (pads come up with ISO = 1, IE = 0). It needs the pad as an input with IE set and the voltage in the undefined region, where ~120 µA holds it near 2.2 V; a pull-down of **≤ 8.2 k** overcomes it and the pad then stays low | [ ] Firmware: drive ON1-4 / BOOST_EN / MOTOR_EN as outputs (low = off), never as inputs with IE set; read CHIP_ID.REVISION (A2 = affected) at boot. [ ] Bring-up: measure the lines through a watchdog reset with motors enabled. Fallback if an A2 part misbehaves: hand-solder **4.7 k** over the 100 k (≈ 4.5 k ≤ 8.2 k, per the erratum workaround; replaces the 2.2 k estimate, which used the leakage figure from memory) |
 | 2 | Frame J10 (USB4105) hole clearance 0.19 mm < 0.26 mm rule | **Approved**: the GCT land pattern stays | [ ] Rule exception for J10 in the frame DRC, then export the frame fab outputs |
-| 3 | Frame charge current 2.82 A into one 18650 | **Keep 2.82 A**: Molicel cells (P28A: 4 A standard charge) | — |
+| 3 | Frame charge current 2.82 A into one 18650 | **Keep 2.82 A**: Molicel INR18650-P28A datasheet (1 Dec): standard charge **2.8 A**, maximum **6.0 A**, 4.2 V, charge 0-60 °C, max discharge 35 A (the earlier "4 A standard" was a memory error) | — |
 | 4 | FC P1 / P2 Samtec TMM SMD pads (4.70 mm vs 4.83 mm foot span) | **To do** | [ ] Get Samtec's TMM-1XX-XX-X-S-SM land pattern; lengthen the pads before the next FC order |
 | 5 | PicoBalancer: U7 (Pico switch) input on BAT | **To do: move U7 VIN to the BQ25606 SYS** (boost and motors stay on BAT) | [ ] Netlist change in `PicoBalancer/tools/design.py`, re-route U7's input, re-check |
 | 6 | PicoBalancer CHG_STAT (GP4) marginal high level | **Firmware**: enable GP4's internal pull-up | [ ] Firmware |
@@ -162,6 +162,7 @@ Findings:
 | 24 | Frame J8 (Pi 5.1 V): JST PH 2 A vs the boost's 2.44 A limit | **Accept (a).** Pi typical draw 0.5-1 A. **Prefer soldering the Pi's power wires directly to the J8 pads** instead of fitting the PH connector | [ ] Note in the fabrication / assembly README |
 | 25 | Design doc parts list showed the 16 V capacitor | **Fixed** in the design doc (GRM21BR61E106KA73L, 25 V, 490-5523-1-ND) | — |
 | 26 | Frame: dangling DSHOT2 via | **To do**, with 23 | [ ] with 23 |
+| 27 | Pico_Alvik_Adapter: power-pin direction and 3V3 load on the real robot | **To do before ordering** the adapter: on the Alvik with the original Nano ESP32 fitted, measure VIN (pin 30), VUSB (pin 27) and 3V3 (pin 17) with the robot on / off and with / without USB on the Nano, and note which side drives each (confirms D1's direction, the VBUS link and JP2) | [ ] Measurement before the v1.8 order |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
@@ -270,15 +271,30 @@ encoder, Alvik and Nano ESP32 documents.
 
 | Priority | Document | Used for | Status |
 |---|---|---|---|
-| 1 | **GCT USB4105 product drawing** (dimensions + recommended PCB layout) | Frame J10 land pattern: the spec in the repo says "refer to drawing"; the SnapMagic footprint used before is not in the repo. Decision 2 (approve the stock footprint) rests on it | missing |
-| 1 | **Molicel P28A datasheet** | Decision 3 (keep 2.82 A charge): the 4 A standard-charge figure was from memory | missing |
-| 1 | **RP2350 datasheet (errata section)** | Decision 1 (RP2350-E9 pull-down test and the 2.2 k fallback): the leakage figure was from memory | missing |
-| 2 | **RP2040 datasheet (GPIO function table)** | Pin functions not on the Pico pinout card: UART1 on GP20/21 (Alvik), SPI1 / PWM slices (PicoBalancer, FC); checked from memory | missing |
+| 1 | **GCT USB4105 product drawing** (dimensions + recommended PCB layout) | Frame J10 land pattern: the spec in the repo says "refer to drawing"; the SnapMagic footprint used before is not in the repo. Decision 2 (approve the stock footprint) rests on it | **received 1 Dec** (section 11) |
+| 1 | **Molicel P28A datasheet** | Decision 3 (keep 2.82 A charge): the 4 A standard-charge figure was from memory | **received 1 Dec** (section 11) |
+| 1 | **RP2350 datasheet (errata section)** | Decision 1 (RP2350-E9 pull-down test and the 2.2 k fallback): the leakage figure was from memory | **received 1 Dec** (section 11) |
+| 2 | **RP2040 datasheet (GPIO function table)** | Pin functions not on the Pico pinout card: UART1 on GP20/21 (Alvik), SPI1 / PWM slices (PicoBalancer, FC); checked from memory | **received 1 Dec** (section 11) |
 | 2 | **Samtec TMM-1XX-XX-X-S-SM recommended PCB layout** | FC P1 / P2 pads (decision 4); the file in the repo is the catalog page | incomplete |
-| 2 | **Samsung CL31B226KPHNFNE datasheet / DC-bias curve** | Boost output (Frame C20-C22, Balancer C16-C18): ≥ 20 µF effective at 5.1 V | missing |
+| 2 | **Samsung CL31B226KPHNFNE datasheet / DC-bias curve** | Boost output (Frame C20-C22, Balancer C16-C18): ≥ 20 µF effective at 5.1 V | **received 1 Dec** (section 11) |
 | 3 | **JST PH catalog with a readable text layer** (or the B2B-PH-K drawing) | J8 2 A rating (decision 24) was taken from JST's published figure, the PDF's text does not extract | incomplete |
 | 3 | **DYS XSD7A pad drawing** | ESC pad functions: from vendor photos only (user-checked on the bottom-view render) | photos only |
-| 3 | **Sullins PRPC040SAAN-RC drawing** | ESC seat height (3D model only; no pads involved) | missing |
-| 3 | **TDK MLZ1608N1R0LT000 datasheet** | FC L1 rating / DCR (a few mA load, as the Bolt) | missing |
+| 3 | **Sullins PRPC040SAAN-RC drawing** | ESC seat height (3D model only; no pads involved) | **received 1 Dec** (section 11) |
+| 3 | **TDK MLZ1608N1R0LT000 datasheet** | FC L1 rating / DCR (a few mA load, as the Bolt) | **received 1 Dec** (section 11) |
 | 3 | Pololu 4765 / 4762 cable pages | Wire colours (taken from the 4761 encoder page, which lists them) | not needed |
 | 3 | Arduino Alvik: VIN / VUSB direction | Not in the Alvik datasheet; covered by the README bring-up measurement (decision 10) | not published |
+
+## 11. Documents received 1 Dec (user upload) and what they confirm
+
+| Document | Filed as | Result |
+|---|---|---|
+| GCT USB4105 drawing (rev B4) | `Drone_1S_Pico2W/Materials/bom_datasheets/USB4105_GCT_drawing_revB4.pdf` | **Frame J10 footprint = GCT recommended PCB layout**: pads 1.15 mm long, 4 × 0.60 + 8 × 0.30 wide at 6.40 / 4.80 / 3.50 mm spans, 3.68 mm from the edge; pegs 2 × Ø0.65 at 5.78 mm, 2.60 mm from the edge; shell slots 0.6 × 1.7 (pad 1.0 × 2.1) and 0.6 × 1.4 (pad 1.0 × 1.8) at 8.64 mm, 4.18 mm apart. The 0.19 mm peg-to-pad gap is GCT's own: decision 2 stands. Ratings: VBUS 5 A, GND 6.25 A |
+| Molicel INR18650-P28A | `.../INR18650P28A_Molicel_datasheet.pdf` | Decision 3 confirmed with corrected figures (2.8 A standard, 6.0 A max charge; 35 A discharge; 18.6 × 65.2 mm) |
+| RP2350 datasheet RP-008373-DS-4 | excerpt `Libraries/sources/rp_excerpts/RP2350_..._excerpt_GPIO-functions_pads_E9.pdf` (pp. 18-19, 706-707, 1358-1360) | E9: A2 only, not after reset, ≤ 8.2 k workaround (decision 1 updated). FC pin functions: GP4/5/6/7 SPI0 RX/CSn/SCK/TX, GP10/11/12 SPI1 SCK/TX/RX, GP20/21 I2C0 SDA/SCL: all match |
+| RP2040 datasheet RP-008371-DS-2 | excerpt `Libraries/sources/rp_excerpts/RP2040_..._excerpt_GPIO-functions.pdf` (pp. 13-14) | Alvik: GP20/21 = UART1 TX/RX, GP6/7 = I2C1 SDA/SCL. PicoBalancer: GP11/12/13/14 = SPI1 TX/RX/CSn/SCK, GP8/9 = PWM4 A/B, GP20/21 = PWM2 A/B. All match |
+| Samtec MMS / TMM product spec rev A | `.../MMS-TMM_Samtec_product_spec_revA.pdf` | Ratings / tests only; it points to samtec.com for footprints: the TMM SM land pattern (decision 4) is **still missing** |
+| Samsung CL31B226KPHNNN | `.../CL31B226KPHNNN_Samsung_datasheet.pdf` (also in PicoBalancer) | DC bias ≈ −31 % at 5.1 V → ~15 µF each, 3 × = ~45 µF effective (≥ 20 µF for the TPS61235P; ~37 µF at the worst bias + temperature point). BOM part KPHNFNE differs only in packaging |
+| TDK MLZ1608 | `.../MLZ1608_TDK_datasheet.pdf` | MLZ1608N1R0LT000: 1.0 µH ±20 %, DCR 0.11 Ω, Isat 140 mA, Itemp 700 mA: fine for the few-mA sensor rail |
+| Sullins PRPC header drawing 11635 | `.../PRPC_Sullins_header_drawing_11635.pdf` | Covers PRPC040SAAN-RC (Digi-Key **S1011EC-40-ND**, "AA" termination): 0.64 mm posts, 2.50 mm insulator, 5.84 mm head, 3.05 mm tail, recommended hole Ø1.00 = the ESC seat footprint (1.0 mm drill, 1.7 mm pad). **3 A per contact**: each ESC's + runs through one pin (7.5 A, 9 A burst; GND has two); soldered at both ends, a 5 mm brass post is < 1 mΩ (~45 mW at 7.5 A), so the mated-contact rating does not apply. Seat height for the 3D model: 2.50 mm insulator |
+
+Still missing after this upload: Samtec TMM-1XX-XX-X-S-SM footprint drawing (decision 4), a JST PH drawing with readable text (decision 24), the DYS XSD7A pad drawing (photos only).

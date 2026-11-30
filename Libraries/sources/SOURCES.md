@@ -76,3 +76,10 @@ BMP388: 1 VDDIO, 2 SCK, 3 VSS, 4 SDI, 5 SDO, 6 CSB, 7 INT, 8 VSS, 9 VSS, 10 VDD.
   SMT footprint in Fig. 5 (`Materials/extracted/pico2w_smt_footprint.png`).
 * Bitcraze female deck connector drawing: `Drone_1S_Pico2W/Materials/extracted/bitcraze/` (see its
   SOURCES.md).
+
+## RP2040 / RP2350 datasheet excerpts (`rp_excerpts/`)
+
+Page excerpts of the Raspberry Pi datasheets (user upload, 1 Dec 2026), kept for the pin-function and errata checks:
+* `RP2040_datasheet_RP-008371-DS-2_excerpt_GPIO-functions.pdf`: pp. 13-14, GPIO function table (F1-F9).
+* `RP2350_datasheet_RP-008373-DS-4_excerpt_GPIO-functions_pads_E9.pdf`: pp. 18-19 (GPIO function table), 706-707
+  (PADS_BANK0 GPIO register: ISO = 1, IE = 0, PDE = 1 at reset), 1358-1360 (erratum RP2350-E9: A2 only, fixed by A3).
