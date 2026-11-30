@@ -13,7 +13,10 @@ as the main controller of the **Arduino Alvik** robot (AKX00066).
 * The micro-USB connector of the Pico sits at the same end as the Nano's USB-C,
   so it stays reachable through the Alvik's rear opening.
 
-Designed in KiCad (files saved in KiCad 7 format; they open in KiCad 7, 8 and 9).
+Designed in KiCad: the `.kicad_pcb` is KiCad 10 format (v1.7), the schematic KiCad 7 format.
+
+**Review (30 Nov 2026):** pin map, footprints and fab outputs verified; open points are a series resistor on TX
+(the Nano has 499 Ω) and the hand-assembly silkscreen. Details: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md), section 4.
 
 ![Board render](fabrication/docs/Pico_Alvik_Adapter_render.png)
 

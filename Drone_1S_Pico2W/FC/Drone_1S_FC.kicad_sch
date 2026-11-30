@@ -4062,9 +4062,9 @@
     (effects (font (size 1.27 1.27)) (justify left top))
     (uuid 253e16e2-4540-577a-a094-99c45655ade1)
   )
-  (text "MOTOR_PG: the frame ties the four TPS22997 PG outputs together (wired-AND); 47k pull-up R7 here.\n3V3_SENS: BMI088 + BMP390 supply through L1 / C3 against motor noise (Crazyflie Bolt 1.1).\nVBUS (Pico pin 40) is unused: the Pico runs from VSYS; USB D+/D- go to the frame (Pi Zero host).\nDNP: J9 (SWD).  Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf" (at 20 395 0)
+  (text "MOTOR_PG: open on the frame (its TPS22998 switches have no PG); 47k pull-up R7 holds it high (spare input).\n3V3_SENS: BMI088 + BMP390 supply through L1 / C3 against motor noise (Crazyflie Bolt 1.1).\nVBUS (Pico pin 40) is unused: the Pico runs from VSYS; USB D+/D- go to the frame (Pi Zero host).\nDNP: J9 (SWD).  Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf" (at 20 395 0)
     (effects (font (size 1.5 1.5)) (justify left top))
-    (uuid f88be8ae-df46-5ff4-8a7d-5617b8069178)
+    (uuid 90818490-ce32-5387-8f6b-e1039263901a)
   )
 
   (sheet_instances

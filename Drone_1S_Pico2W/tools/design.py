@@ -7,11 +7,11 @@ layers. Nets, schematic and parts come in later stages (see ../README.md).
 
 Boards
 ------
-* Frame  (Drone_1S_Frame): the 140 mm quad frame, 2.0 mm FR4. Outline and holes
+* Frame  (Drone_1S_Frame): the 140 mm quad frame, 4-layer FR4 (1.6 mm prototype, 2.0 or 2.5 mm production). Outline and holes
   come from the OpenSCAD design (OpenScad-Designs/Drones/1S_PiZero), exported as
   ../Materials/extracted/1S_PiZero_PCB_outline.dxf (part="pcb_outline").
   Later it carries USB-C + BQ25606 charger, TPS22810 Pico rail switch,
-  4x TPS22997 motor switches, TPS61235P 5.1 V boost, the 18650 tab pads and
+  4x TPS22998 motor switches, TPS61235P 5.1 V boost, the 18650 tab pads and
   the 4 ESCs on pin headers.
 * FC     (Drone_1S_FC): the flight-controller module under the frame, in the
   place of the Crazyflie Bolt of the OpenSCAD design: Pico 2 W, BMI088, BMP388,
@@ -291,7 +291,7 @@ _C12 = "Capacitor_SMD:C_1206_3216Metric"   # passives rule: see the repository R
 # (J5/J6 |x| < 10.8, |y| 13.4..17.6; standoffs at (+-24, +-17.5)); parts over the FC <= 3.1 mm (Pico ~2.7 mm tall,
 # its micro-USB 3.73 mm at x -28..-22: nothing tall there). User 2026-11-28: ALL parts on the BOTTOM; the top carries
 # only the cell (tab pads) and the NTC. The Pico antenna needs no keep-out on the frame (distance is enough, user).
-# The four TPS22997 blocks are placed by gen_pcb.py at their arm roots (FRAME_MOTOR_BLOCKS).
+# The four TPS22998 blocks are placed by gen_pcb.py at their arm roots (FRAME_MOTOR_BLOCKS).
 # ---------------------------------------------------------------------------
 # Rear USB + charger area (user 2026-11-28): USB-C at the REAR, next to the cell's ground tab (BT1 pad 2, x -33.6), and
 # the charger with it. The frame gets a tab behind its rear edge (x = -40): x -50..-40, |y| <= 10, outer corners

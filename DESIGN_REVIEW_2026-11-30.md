@@ -97,10 +97,37 @@ socket); 3D/mechanical fit; and thermal behavior.
 ### Cleanup (no electrical effect)
 7. FC: 4 dangling vias (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a 1.24 mm I2C_SCL stub. Frame: 1 dangling
    DSHOT2 via.
-8. The FC schematic note (`fc_design.py`, the "MOTOR_PG" text block) still says the frame wires the four **TPS22997**
-   PG outputs together; the frame now uses the TPS22998 and leaves J6.7 open.
+8. ~~The FC schematic note still described the TPS22997 PG wired-AND.~~ Fixed 30 Nov (FC schematic regenerated,
+   NETLIST OK; only the note changed).
 9. Before running **Update PCB from Schematic** in KiCad 10: it will rename every net to `/NET` and copy the schematic
    values into the footprint Value fields. That's harmless, but it touches every footprint and zone, so commit first.
 10. The generators use the KiCad 7 `pcbnew` API, and KiCad 7 can't load the KiCad 10 boards. Any "load the committed
     board and add to it" step (`gen_pcb.py ... silk`) now needs `kicad10 python3`; it hasn't been tested under
     KiCad 10.
+
+## 4. Pico_Alvik_Adapter – detailed review (30 Nov)
+
+* **Pin map**, checked three ways that agree: Arduino's `arduino-alvik-mpy` (`pinout_definitions.py`, `uart.py`), the Nano
+  ESP32 full pinout (D2-D4 = GPIO5-7, A4-A6 = GPIO11-13, TX/RX = GPIO43/44) and the Alvik block diagram (labels are the
+  STM32's: Nano pin 1 TX → STM32 RX). UART1 GP20/21 and I2C1 GP6/7 are valid RP2040 functions; `check_firmware.py`: FIRMWARE OK.
+* **Footprints:** Nano headers = TE C-146132 rev N2 recommended layout (1.27 × 3.56 pads, 6.22 overall, 2.67 stagger,
+  rows 15.24); pre-mirrored correctly for the bottom side (top view: D13 top-left, TX pin 1 bottom-right). Pico W pads =
+  datasheet Fig. 5.
+* **Pico W underside:** TP1-6 and the SWD pads each sit in an F.Cu keep-out (no GND pour under them).
+* **Fab outputs:** re-exporting the committed board with `export_fab.sh`'s options gives byte-identical copper, mask,
+  silkscreen and outline Gerbers (rev 1.7, KiCad 10.0.8).
+* **Power traces:** VBUS / VIN / VSYS / 3V3 0.50 mm, GND 0.40 mm + pours, one via per power net (fine at about 1 A).
+
+Findings:
+1. **No series resistor on TX.** The Nano ESP32 has 499 Ω on D1/TX; the adapter is direct. With the Pico on USB and the
+   Alvik switched off, UART TX idles high into an unpowered STM32 (whether that back-feeds depends on the STM32 pin being
+   5 V tolerant, not documented). Options: a 0603 pad (470 Ω / 0 Ω) in D1_TX in a v1.8, or firmware that keeps TX and
+   the other outputs as inputs until ROBOT_CHK shows the Alvik is on.
+2. **Silkscreen vs AGENTS.md §5a:** the top silkscreen is empty (no Pico W pin-1 dot, board name or `TOP`; the USB relief
+   pads do make the orientation unambiguous); the bottom has no header pin-1 mark or pin names (TX, RX, VIN, GND, 3V3,
+   VBUS). Only ~0.6 mm separates Pico pad 1 from the board edge, so a pin-1 dot would go inside the pad row.
+3. **Power-pin direction** (VIN = Alvik output, VUSB = Alvik input) is not in the Alvik datasheet; it rests on the user's
+   knowledge and the Nano schematic. The README bring-up measurement (VUSB, 3V3 ≈ 0 V with no controller) is the safeguard;
+   if the Alvik ever drove VUSB it would back-feed the Pico's VBUS and the USB host.
+4. Minor: a second via on the power nets if the Alvik's charge current exceeds ~1.5 A; board width (24 mm) and the extra
+   ~1.5 mm stack height need a physical check under the top cover.

@@ -901,7 +901,7 @@ def place_usb_rear(board, fp_val):
 
 
 def place_frame_parts(board):
-    """FRAME_BOM parts at FRAME_PLACE, and one TPS22997 block per ESC at its arm root."""
+    """FRAME_BOM parts at FRAME_PLACE, and one TPS22998 block per ESC at its arm root."""
     fpn = {}
     for refs, val, _sym, fp, _role in FRAME_BOM:
         for r in refs.split():

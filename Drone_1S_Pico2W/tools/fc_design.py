@@ -174,7 +174,7 @@ SCH = dict(
     flags=("GND", "VSYS", "3V3_SENS"),
     notes=[
         ("Power flags: GND and VSYS enter on J1 (from the frame); 3V3_SENS is fed through L1", 500.38, 312.42, 1.27),
-        ("MOTOR_PG: the frame ties the four TPS22997 PG outputs together (wired-AND); 47k pull-up R7 here." + chr(10) +
+        ("MOTOR_PG: open on the frame (its TPS22998 switches have no PG); 47k pull-up R7 holds it high (spare input)." + chr(10) +
          "3V3_SENS: BMI088 + BMP390 supply through L1 / C3 against motor noise (Crazyflie Bolt 1.1)." + chr(10) +
          "VBUS (Pico pin 40) is unused: the Pico runs from VSYS; USB D+/D- go to the frame (Pi Zero host)." + chr(10) +
          "DNP: J9 (SWD).  Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 20, 395, 1.5),

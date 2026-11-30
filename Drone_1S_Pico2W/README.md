@@ -15,10 +15,15 @@ The design intent comes from
 
 | Board | Folder | Size | Thickness | Carries |
 |---|---|---|---|---|
-| **Frame** (power board) | [Frame/](Frame/) | 117 × 117 mm, the quad frame itself | **2.0 mm** | 18650 tab pads, USB-C + BQ25606 charger, TPS22810 Pico rail switch + SPDT slide switch, 4 × TPS22998 motor switches, TPS61235P 5.1 V boost (optional), 4 × DYS XSD7A ESCs on pin headers, Pi Zero 5.1 V output, 2 × 10 header to the FC |
-| **FC** (flight controller module) | [FC/](FC/) | 55.3 × 41.5 mm bbox, minimum outline | 1.6 mm | **Top:** Pico 2 W only (castellated SMD, faces the frame). **Bottom:** BMI088 IMU (SPI0), BMP388 baro (I2C0), support ICs, and the Crazyflie deck connectors for the Flow deck v2 (SPI1 + I2C0), which plugs in from below as it does under a Crazyflie. Also JST-SH 4 to the Pi Zero and the 2 × 10 header to the frame |
+| **Frame** (power board) | [Frame/](Frame/) | 117 × 117 mm, the quad frame itself | **1.6 mm** prototype, 4 layers (production 2.0 or 2.5 mm after a resonance test, same copper) | 18650 tab pads, USB-C + BQ25606 charger, TPS22810 Pico rail switch + SPDT slide switch, 4 × TPS22998 motor switches, TPS61235P 5.1 V boost (optional), 4 × DYS XSD7A ESCs on pin headers, Pi Zero 5.1 V output, 2 × 10 header to the FC |
+| **FC** (flight controller module) | [FC/](FC/) | 55.3 × 41.5 mm bbox, minimum outline | 1.6 mm | **Top:** Pico 2 W only (castellated SMD, faces the frame). **Bottom:** BMI088 IMU (SPI0), BMP390 baro (I2C0), support parts, and the Crazyflie deck headers P1 / P2 for the Flow deck v2 (SPI1 + I2C0) or the Qwiic deck, which plug in from below as under a Crazyflie. Also the JST-SH 3 SWD footprint (J9, not fitted) and the two 1×10 2.00 mm headers to the frame |
 
-## Status: stage 1, bare boards (V01; 28 Nov update: orderable B2B connectors, printed-spacer stack, B3U-1000PM-B)
+## Status: V01, all three boards routed (30 Nov 2026)
+
+FC and Qwiic deck: routed, fab outputs ready. Frame: routed on 4 layers (30 Nov), fab outputs not yet exported.
+Design review of 30 Nov (KiCad 10.0.8 checks, footprints against datasheets, system connections):
+[../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md); the drone items are summarised in
+"Design review (30 Nov 2026)" below.
 
 **Design document (PDF, 27 Nov 2026):** [docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf](docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf),
 exported from the shared design doc. It has the design status, renders, the parts list and the to-do list.
@@ -46,7 +51,7 @@ summed, no spares) and *Stock* (sample-book values). J5/J6 also appear in the FC
 | 2 | Pin map and netlist: FC in `tools/fc_design.py`, frame in `tools/frame_design.py`, 2 × 10 header pinout in `design.py` (shared by both boards) | **done** (frame 29 Nov: ESC pad order to confirm) |
 | 3 | Symbols/footprints, schematics | **done**: `FC/Drone_1S_FC.kicad_sch`, `Frame/Drone_1S_Frame.kicad_sch` (NETLIST OK, ERC 0) |
 | 3b | 3D review of components and placement (OpenSCAD) | in review (scad not yet updated for the 7 mm stack) |
-| 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov 2026, see "FC routing" below); frame next |
+| 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov), **frame routed** (30 Nov, see "Frame routing" below); frame fab outputs next |
 
 ![frame](docs/frame_stage1.png)
 ![fc](docs/fc_stage1.png)
@@ -167,10 +172,10 @@ reference circuits:
 **Placement**, on the FC bottom, in the cavity between the deck rows under the Flow deck:
 * **U2 BMI088 at (0, 0):** the frame centre, near the CG and on the Flow deck axis. Its long side
   runs along x so the package axes line up with the drone's (axis remap in firmware).
-* **U3 BMP388 at (−6, 0):** under the deck board, so it is sheltered from prop wash and light, as
+* **U3 BMP390 at (−6, 0):** under the deck board, so it is sheltered from prop wash and light, as
   the design doc asks.
 * **C1, C2:** 100 nF 0603 next to each (repository passives rule, see the root README).
-* The parts are 1.0 mm (BMI088) and 0.75 mm (BMP388) tall, well under the 4.1 mm deck connector
+* The parts are 1.0 mm (BMI088) and 0.75 mm (BMP390) tall, well under the 4.1 mm deck connector
   stack.
 * The rear part of the Pico band (x −27…−12) stays free for support ICs (IMU supply filter, etc.).
 
@@ -179,15 +184,15 @@ cross-checked from open designs and STEP models):
 * **BMI088:** 4.5 × 3.0 × 1.0 mm, from Bosch's STEP model (via bit-bots). LGA-16 pads 0.35 × 0.59 mm,
   identical in ArduPilot (HKUST NxtPX4v2) and bit-bots. Pin numbers confirmed by the Crazyflie Bolt
   1.1 schematic (see "Validation" below). The pad-1 corner still needs the Bosch drawing.
-* **BMP388:** 2.0 × 2.0 × 0.75 mm, from its STEP model (LCSC via atopile). Pads as OpenAXES and the
-  KiCad generator footprint made from BST-BMP388-DS001.
+* **BMP390** (same LGA-10 as the BMP388): 2.0 × 2.0 × 0.75 mm. Pads = the BMP390 datasheet's bottom view (Fig. 26),
+  which matches OpenAXES and the KiCad generator footprint made from BST-BMP388-DS001 (checked 30 Nov).
 
 | Ref | Side | Part | Source |
 |---|---|---|---|
 | U1 | top | `RPi_Pico_2_W_SMD_Castellated` at x = −2.5, micro-USB at the rear edge, antenna forward over the **14 × 9 mm notch** | Pico 2 W datasheet Fig. 5 (SMT footprint) and §2.2.1 (keep-out). Fig. 5 has the same dimensions as the Pico W |
 | P1, P2 | bottom | **male** 1×10 2.00 mm SMD headers (`PinHeader_1x10_P2.00mm_Vertical_SMD_Pin1Left`), pins down into the Flow deck's female connectors; rows **22.0 mm apart**, centred, pin 1 at the front | Rows: Bitcraze deck template (c8f9a2e). The Flow deck carries the Bitcraze female deck connector (20.5 × 2.0 × 2.1 mm, datasheet in bitcraze/hardware) |
 | U2, C1 | bottom | BMI088 `Bosch_LGA-16_3x4.5mm_P0.5mm` + 100 nF | see above |
-| U3, C2 | bottom | BMP388 `Bosch_LGA-10_2x2mm_P0.5mm` + 100 nF | see above |
+| U3, C2 | bottom | BMP390 `Bosch_LGA-10_2x2mm_P0.5mm` + 100 nF | see above |
 | J1, J2 | top | 1×10 2.00 mm male headers to the frame (Würth 62001011121, 0.90 mm holes, see above) | |
 | J9 | bottom | SWD, JST-SH 3, not fitted (see below) | |
 | H1–H4 | ears | M2, on the shared cover holes | same holes as frame H_CV1–4 (`check_mating.py`) |
@@ -389,12 +394,90 @@ pours, prunes stitching vias that land in cut-off pockets, refills with kicad-cl
 **Fabrication** (`bash tools/export_fab_fc.sh`, `fabrication/fc/`): `Drone_1S_FC_OSHPark.zip` (Protel-named Gerbers +
 `.XLN` drill, inch; upload the zip, not the KiCad 10 file), top and bottom stencil zips (parts on both sides),
 positions CSV, assembly / copper / schematic PDFs. The same Gerbers suit OSH Park's 0.8 mm "2 layer thin" option
-later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm not confirmed - check their site). Not yet done: the frame board's netlist and routing, renders in the
-OpenSCAD model.
+later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm not confirmed - check their site). Not yet done: renders in the OpenSCAD model.
+
+## Frame routing (stages 2-4, 30 Nov 2026)
+
+![Frame top](docs/frame_v01_top.png) ![Frame bottom](docs/frame_v01_bottom.png)
+![Frame inner layers](docs/frame_inner.png)
+
+**Result:** 4 layers, routed and poured; all 247 pads have the schematic's net, 0 unconnected (KiCad 10.0.8
+`kicad-cli`, 30 Nov). DRC: **8 errors**, all hole clearance at the USB-C J10: the stock `USB4105-xx-A` footprint
+puts its NPTH pegs 0.194 mm (GND pads A1/A12/B1/B12) and 0.259 mm (VBUS pads A4/A9/B4/B9) from pads, under the
+board's 0.26 mm rule (set for OSH Park's 0.254 mm plated-hole-to-inner-copper rule). The land pattern is GCT's,
+so confirm with OSH Park or give J10 a rule exception. Warnings: one dangling DSHOT2 via, SW1 silk clipped at the
+board edge (its knob overhangs the rear edge on purpose). Frozen router output: `tools/frame_routes.json`.
+
+**Decisions (user, 29 Nov)**
+
+| Topic | Decision |
+|---|---|
+| Prototype | OSH Park 4-layer, **1.6 mm**, 1 oz outer / 0.5 oz inner. Production later at 2.0 or 2.5 mm, chosen by a resonance test; same copper |
+| Stackup | L1 (F.Cu) **BAT pour**, L2 (In1) **GND plane**, L3 (In2) **BAT plane**, L4 (B.Cu) parts + GND pour |
+| ESC seats | Kept as designed: pin centres 17.44 mm, copper edges 15.74 mm |
+| ESC pad order | pad 1 (square) = + (ESCk_V), 2 = S (DSHOTk), 3 / 4 = GND |
+| Landing gear | Placement frozen; the rear beam is redesigned around the charger later |
+| Bring-up extras | No test pads, no shunt footprint |
+| OSH Park rules | 5/5 mil, 10 mil drill, 4 mil ring, 15 mil edge; 0.254 mm plated hole to inner copper (rule 0.26 mm); 0.1 mm mask web |
+
+**How the routing is built** (`tools/gen_pcb.py`, "Frame electrical"; run `<kicad python> gen_pcb.py frame geom`,
+`python router.py frame`, `<kicad python> gen_pcb.py frame finish`; `inc` re-routes only the nets in `ROUTER_NETS`):
+
+1. Nets from `frame_design.build_nets()`.
+2. Motor-switch blocks (`frame_switch_layout`, the same for all four arms): B.Cu zone **ESCk_V** from the VOUT pins to
+   ESC pad 1 (7.5 A); B.Cu zone **BAT** over the VIN pins and C10 with 8 vias to the BAT layers; hand stubs for CT,
+   ON and GND.
+3. Charger and boost (`FRAME_AREAS`): solid zones SW_CHG, SYS, BAT, PMID, VBUS at the BQ25606 and SW_BST, 5V1 at the
+   TPS61235P, with the parts re-placed around the real pinout (`design.FRAME_PLACE` notes). No other-net via may land
+   under the cell's GND tab (x −35.1…−32.1, |y| ≤ 5).
+4. Plane vias (`plane_fanout`): one via beside every GND / BAT SMD pad (more on high-current pads), two-segment escapes
+   for fine-pitch pins, via grids in big pads (cell tabs, exposed pad); paste-only pads (the U1 exposed-pad vias) are
+   skipped. GND stitching vias; J10's shield is solid to the pour.
+5. Router input: zones are areas of their own net, so the router can join them; GND and BAT are planes (not routed).
+   Widths (`FRAME_WIDTHS`): 0.8 mm charger / boost paths, VBUS 0.45 mm, VSYS 0.5 mm, signals 0.2 mm; 0.05 mm grid.
+6. Hand routes: USB D+/D− breakouts and runs, PMID / GND / REGN stubs.
+7. Finish (`frame_zones`): BAT pour F.Cu, GND plane In1, BAT plane In2, GND pour B.Cu (priority 0); switch, charger and
+   boost zones on B.Cu (priority 2, solid pad connection).
+
+**Lessons**
+
+* Fine-pitch pins need a fine grid: the router inflates pads by half a cell, so at 0.1 mm a 0.2 mm track does not fit
+  beside a 0.5 mm-pitch QFN / USB-C pin; 0.05 mm works (about 4× the run time).
+* Place power parts from the pinout, not the symbol (the first charger placement put the inductor on the wrong side of
+  the SW pins; the IC is also mirrored on the bottom).
+* Vias go through every layer: a via in a bottom-side area can short to a top-side pad above it (BT1 pad 2 over the
+  charger).
+* Keep about 2.8 mm from a 4 mm QFN centre to a 0603 centre, or the courtyards collide.
+* Router output is not reproducible run to run: add non-copper changes without re-routing (`gen_pcb.py fc|deck silk`).
+
+**Still to do:** frame fab outputs for OSH Park 4-layer (`.G2L` / `.G3L` inner layers, stencil for the bottom), a
+render check of the high-current paths (cell tabs, BAT to the four switches, ESCk_V, charger SW / SYS, boost SW / 5V1),
+the J10 hole-clearance decision, and removing the dangling DSHOT2 via.
+
+## Design review (30 Nov 2026)
+
+Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). Re-run the checks with
+`bash ../tools/kicad10_checks.sh` (after `sudo bash ../tools/setup_kicad10.sh` in the cloud container).
+
+* **Connectivity:** FC 141, frame 247 and Qwiic deck 27 pads all carry the schematic's net. FC ↔ frame: all 20 pins
+  line up and agree (J2.7 MOTOR_PG open on the frame by design); FC ↔ deck: pin lines coincide, 3V3 / SDA / SCL / GND agree.
+* **Footprints matching the datasheets:** TPS61235P (RWL0009A incl. the SW tab), TPS22998 (RYZ0010A), BMI088
+  (Bosch Fig. 11, clockwise pin order), BMP390 (Fig. 26), Pico 2 W (Fig. 5; TP2 = D− on the pin 21-40 side, confirmed
+  on the photo), Sullins NPPN101BFLD (dwg 10489 layout D), CUS-12TB on the PCM12 pattern.
+* **Decisions open** (copper / BOM, not changed):
+  1. **RP2350-E9:** the 100 k pull-downs on ON1-4 (R11-R14) and BOOST_EN (R19) may not hold the lines low against a
+     latched Pico 2 W pad (the erratum asks for ≤ 8.2 k). Confirm for the RP2350 stepping bought; if it applies, fit
+     4.7-8.2 k on the same pads (silk values change).
+  2. **J10 hole clearance** (above).
+  3. **FC P1 / P2 Samtec TMM SM:** generic KiCad footprint; the foot span (4.83 mm) is 0.07 mm longer per side than the
+     pads (4.70 mm). Get Samtec's `TMM-1XX-XX-X-S-SM` land pattern and lengthen the pads if needed.
+  4. **Charge current:** 2.82 A (R3 240 Ω) into the one 18650. Check the cell's charge rating, or use 470 Ω (1.44 A).
+* **Clean-up:** FC: four dangling vias at the BMI088 escapes (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a
+  1.24 mm I2C_SCL stub (accepted warnings, see "FC routing").
 
 ## Renders (29 Nov 2026)
 
-`tools/render.py` (kicad-cli 3D renderer + PDF plots; the frame is placed, not routed yet):
+`tools/render.py` (kicad-cli 3D renderer + PDF plots; these frame renders are from before routing, see "Frame routing" for the routed board):
 
 ![FC iso](docs/fc_v01_iso.png) ![Qwiic deck iso](docs/qwiic_deck_iso.png)
 ![Frame iso](docs/frame_iso.png)
@@ -499,8 +582,8 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
     (REGN → TS) and RT2 30 kΩ (TS → GND), E24 from the sample book (datasheet example 5.23 k / 30.9 k): charging
     between about 2 and 61 °C, JEITA steps near 12 and 45 °C.
   * 1 µH inductor: Würth WE-MAPI 74438357010 (4.1 × 4.1 × 3.1 mm, Isat 6.2 A). Capacitors: VBUS 1 µF, PMID 2 × 10 µF, SYS 20 µF, BAT 10 µF, REGN 4.7 µF, BTST 47 nF.
-  * **Open:** the internal loop compensation wants ≤ 20 µF on SYS. The TPS22810 input (1 µF) and the boost
-    input (2 × 10 µF) also sit on SYS, about 41 µF in total.
+  * SYS capacitance: the internal loop compensation wants ≤ 20 µF on SYS. Resolved (28 Nov) by moving the boost
+    input to BAT: SYS now carries 2 × 10 µF + the TPS22810's 1 µF = 21 µF, accepted.
   * SYS feeds the TPS22810 only. The motors stay on BAT. PG goes to the header.
 * **Boost (optional):** TPS61235P, 5.1 V for the Pi Zero, enabled by a Pico GPIO (100 k pull-down). Input on BAT, not
   SYS (user 28 Nov, as PicoBalancer: the BQ25606 wants <= 20 uF on SYS).
@@ -509,8 +592,9 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
     2.5 A limit acts as a fault limit above the Pi's draw.
   * Pico ↔ Pi link: the doc had a JST-SH 4 UART with PI_STATUS. Superseded: the Pi talks to the
     Pico over USB (J7), with no PI_STATUS line.
-* **Header:** the frame ↔ FC header is 2 × 10, 2.54 mm. It carries VSYS, 4 × ON, 4 × PG,
-  4 × DShot, BOOST_EN, CHG_PG and GND.
+* **Header:** the frame ↔ FC link is two 1×10 2.00 mm rows (Würth 62001011121 on the FC into Sullins NPPN101BFLD-RC
+  on the frame): J1 = DSHOT1-4, GND, BOOST_EN, CHG_PG, GND, VSYS, VSYS; J2 = ON1-3, GND, GND, ON4, MOTOR_PG (open on
+  the frame), GND, USB_DP, USB_DM (`B2B_J1` / `B2B_J2` in `design.py`; the doc's 4 × PG went with the TPS22997).
 * **Firmware protection:**
   * The Pico reads the cell on GPIO29 (VSYS/3) and lands at 3.0–3.2 V resting.
   * The TPS22810 lockout is the hardware backstop.
@@ -521,7 +605,7 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
 * [ ] Reverse-polarity protection on the ESC power leads.
 * [x] Internal 2.54 V lockout chosen (28 Nov); the DNP divider option is now 150 k / 100 k / 1.27 M = 3.22 / 2.65 V.
 * [ ] Worst-case thresholds against datasheet min/max.
-* [ ] Check the TPS22998 WQFN-HR (RYZ) land pattern for hand assembly.
+* [x] TPS22998 WQFN-HR (RYZ) land pattern = TI RYZ0010A example board layout (MPQF651A), pin order = SLVSG05A Fig. 5-1 (30 Nov review).
 
 ### Open items from stage 1
 
@@ -550,14 +634,15 @@ MCU over Wi-Fi. No RP2350 port exists yet. Findings and the port plan are in
 * [ ] **Battery holder pocket for TH1** (user, 28 Nov 2026): the NTC is the only top-side part, lying along the
       cell's left side at x −30…−24, y 9.6…13.2, bead glued to the cell; the printed holder / cover rail needs a
       pocket there.
-* [ ] The 20-pin assignment of J1/J2 ↔ J5/J6. The doc's bus fits: VSYS, 4 × ON, 4 × PG, 4 × DShot,
-      BOOST_EN, CHG_PG, GND.
+* [x] The 20-pin assignment of J1/J2 ↔ J5/J6 (`B2B_J1` / `B2B_J2`): position and net of all 20 pins agree between
+      the boards (`tools/kicad10_mating.py`, 30 Nov); J2.7 MOTOR_PG is open on the frame by design.
 * [x] Deck connector gender and height (male SMD headers on the FC into the Flow deck's female
       sockets). Flow deck v2 pin use is verified from its schematic (see "Validation" below).
 * [x] The Pico 2 W antenna faces up at the frame: no antenna keep-out on the frame - the stack gap is enough
       distance (user, 28 Nov 2026).
 * [x] Battery tab polarity: BT1 pad 1 (front) = +, pad 2 (rear, by the charger) = − (`frame_design.BT1_PADS`, 29 Nov).
-* [ ] Datasheets still to collect: see [Materials/MISSING_DATASHEETS.md](Materials/MISSING_DATASHEETS.md) (18 items, by priority).
+* [ ] Datasheets still to collect: see [Materials/MISSING_DATASHEETS.md](Materials/MISSING_DATASHEETS.md) (the TI and Bosch
+      datasheets are in; Samtec TMM SM land pattern, Samsung DC-bias curve, Sullins header strip, JST housings remain).
 
 ## Regenerate
 
@@ -590,8 +675,10 @@ bash export_fab_fc.sh
 When the OpenSCAD frame changes, export `part="pcb_outline"` to DXF, copy it to
 `Materials/extracted/1S_PiZero_PCB_outline.dxf`, update `SCAD` in `design.py`, and regenerate.
 
-Current results: see the last `gen_pcb.py` run (both boards print footprint/pad counts). `BOM OK`. `MATING OK`. DRC **0 violations, 0 unconnected,
-0 footprint errors** on both boards (V01 28 Nov update, KiCad 10.0.8 on Windows, 28 Nov 2026; one accepted warning on the
-FC: SW1's boss hole in the Pico courtyard). `IMPORT OK`. The `.kicad_pcb` files are now KiCad 10 format
-(earlier: KiCad 7 format from the container). `render.py` was not re-run (needs cairosvg), so `docs/*.png`
-still show the first layout; `docs/fc_v01_top.png` / `fc_v01_bottom.png` are the current FC renders.
+Current results (30 Nov 2026, KiCad 10.0.8 `kicad-cli`, `../tools/kicad10_checks.sh`): FC DRC 0 errors (4 dangling-via,
+1 stub and 1 courtyard warning, accepted), Qwiic deck DRC clean, frame DRC 8 J10 hole-clearance errors + 3 warnings (see
+"Frame routing"); 0 unconnected on all three; pad-net parity with the schematics on all three; `MATING OK` (positions and
+nets); ERC: FC 1 warning (BMP390 SDO strap, by design), frame and deck clean. KiCad's own `--schematic-parity` lists many
+`net_conflict` warnings: cosmetic (the generators name nets without the `/` sheet prefix). All `.kicad_pcb` files are
+KiCad 10 format: run the pcbnew scripts with KiCad 10's Python (Windows: `C:/Program Files/KiCad/10.0/bin/python.exe`;
+cloud container: `kicad10 python3`, from `../tools/setup_kicad10.sh`).
