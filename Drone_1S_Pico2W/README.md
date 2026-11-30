@@ -472,6 +472,10 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
   3. **FC P1 / P2 Samtec TMM SM:** generic KiCad footprint; the foot span (4.83 mm) is 0.07 mm longer per side than the
      pads (4.70 mm). Get Samtec's `TMM-1XX-XX-X-S-SM` land pattern and lengthen the pads if needed.
   4. **Charge current:** 2.82 A (R3 240 Ω) into the one 18650. Check the cell's charge rating, or use 470 Ω (1.44 A).
+* **Decisions (user, 30 Nov):** 1 = errata: test on the real system (watchdog reset with motors enabled, measure ON1-4 /
+  BOOST_EN; above 0.4 V → hand-solder 2.2 k over the 100 k pull-downs); 2 = J10 land pattern approved (rule exception,
+  then frame fab outputs); 3 = keep 2.82 A (Molicel cells); 4 = Samtec TMM land pattern: to do. Details: review report
+  section 5.
 * **Clean-up:** FC: four dangling vias at the BMI088 escapes (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a
   1.24 mm I2C_SCL stub (accepted warnings, see "FC routing").
 

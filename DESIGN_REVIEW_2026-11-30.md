@@ -131,3 +131,19 @@ Findings:
    if the Alvik ever drove VUSB it would back-feed the Pico's VBUS and the USB host.
 4. Minor: a second via on the power nets if the Alvik's charge current exceeds ~1.5 A; board width (24 mm) and the extra
    ~1.5 mm stack height need a physical check under the top cover.
+
+## 5. Decisions (user, 30 Nov 2026)
+
+| # | Item | Decision | To do |
+|---|---|---|---|
+| 1 | RP2350-E9 vs the 100 k pull-downs (frame ON1-4 R11-R14, BOOST_EN R19; Balancer MOTOR_EN R10, BOOST_EN R11) | **Errata, check on the real system** (the Pico 2 W module's RP2350 stepping is unknown) | [ ] Bring-up test: motors enabled, force a watchdog reset, measure each ON / BOOST_EN / MOTOR_EN pin while the Pico restarts. Off is guaranteed below 0.595 V (TPS22998 ON VIL min) and 0.4 V (TPS61235P EN, MP6550 nSLEEP). If a pin sits above 0.4 V, hand-solder **2.2 k** over the 100 k (≈ 2.15 k: ~0.26 V at ~120 µA pad leakage; 4.7 k gives ≈ 4.5 k / ~0.5 V, marginal; leakage figure from memory, the measurement decides). Firmware drives these pins low first thing at boot. |
+| 2 | Frame J10 (USB4105) hole clearance 0.19 mm < 0.26 mm rule | **Approved**: the GCT land pattern stays | [ ] Rule exception for J10 in the frame DRC, then export the frame fab outputs |
+| 3 | Frame charge current 2.82 A into one 18650 | **Keep 2.82 A**: Molicel cells (P28A: 4 A standard charge) | — |
+| 4 | FC P1 / P2 Samtec TMM SMD pads (4.70 mm vs 4.83 mm foot span) | **To do** | [ ] Get Samtec's TMM-1XX-XX-X-S-SM land pattern; lengthen the pads before the next FC order |
+| 5 | PicoBalancer: U7 (Pico switch) input on BAT | **To do: move U7 VIN to the BQ25606 SYS** (boost and motors stay on BAT) | [ ] Netlist change in `PicoBalancer/tools/design.py`, re-route U7's input, re-check |
+| 6 | PicoBalancer CHG_STAT (GP4) marginal high level | **Firmware**: enable GP4's internal pull-up | [ ] Firmware |
+| 7 | Pico_Alvik_Adapter v1.7 ordered? | **Not ordered** | 8 and 9 go into a v1.8 |
+| 8 | Alvik: series resistor on TX (Nano has 499 Ω) | **To do (v1.8)** | [ ] 0603 pad in D1_TX (470 Ω, or 0 Ω) |
+| 9 | Alvik: hand-assembly silkscreen | **To do (v1.8)** | [ ] Pico W pin-1 dot (inside the pad row), board name + TOP on top; header pin 1 + pin names (TX, RX, VIN, GND, 3V3, VBUS) on the bottom |
+| 10 | Alvik: JP2 (3V3) and power-pin direction | **Keep as designed** | [ ] README bring-up measurement before first use (VIN ≤ 5.5 V, VUSB and 3V3 ≈ 0 V with no controller) |
+| 11 | Generators under KiCad 10 | **To do** | [ ] Test `gen_pcb.py` / silk steps with KiCad 10's Python before the next board change |
