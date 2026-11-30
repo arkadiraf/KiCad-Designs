@@ -151,6 +151,10 @@ Findings:
 | 13 | PicoBalancer: R24 (D2 bypass, DNP) printed `0R` | **Fix (a): print `DNP` / `(0R)`**, together with 12 | [ ] with 12 |
 | 14 | PicoBalancer: PPTC margin in a hot, stalled, near-empty case | **Accept (a).** Stall is detected and cut in software; the motors run from the 5.1 V boost (CC limit 2.44 A) | [ ] Firmware: stall detection on M1/M2_ISENSE (VISEN 0.43 V/A) |
 | 15 | PicoBalancer: IC silk shows references, not part names; root README lists PicoBalancer as "Stage 0" | **To do: fix**, together with 12 | [ ] with 12; root README table |
+| 16 | FC: one 100 nF for both BMI088 supply pins (VDD 1.4 mm, VDDIO 4.1 mm) | **To do (b): add a 100 nF at VDDIO** in the next FC revision | [ ] with decision 4 (Samtec pads) |
+| 17 | FC: no reset button (RUN unconnected) | **Accept (a)**: reset by power, `picotool reboot` from the Pi, or SWD | — |
+| 18 | FC: no FRONT arrow on the top side, no TOP / BOTTOM labels | **To do** | [ ] with decision 4 |
+| 19 | FC connectors: power pins not marked | **To do: mark GND and 3V3 (and VSYS) on the connectors' silkscreen**: J1 (GND pins 5 / 8, VSYS 9 / 10), J2 (GND 4 / 5 / 8), P1 (3V3 pin 1, GND pin 10), P2 (VSYS pin 9), both sides where the pins are visible | [ ] with decision 4 |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
