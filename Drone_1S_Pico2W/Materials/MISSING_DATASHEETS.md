@@ -11,7 +11,6 @@ Parts that still need a Digi-Key number: [../fabrication/BOM_to_source.md](../fa
 |---|---|---|---|
 | 3 | JST **SHR-04V-S-B / SHR-03V-S-B, SSH-003T-P0.2-H** | SH housing and contact pages (the SH catalog received covers the headers) | wire gauge, crimp tool |
 | 4 | JST **PHR-2, SPH-002T-P0.5S** | PH housing and contact pages | wire gauge (24–26 AWG for 2.5 A), crimp tool |
-| 5 | **DYS XSD7A** ESC | pad drawing (photos give the pad functions) | exact ESC pin map onto J1–J4 |
 | 6 | Hardware (spacers, screws, nuts, inserts) | the chosen parts' drawings | FC stack is now a 7.0 mm printed spacer + M2 × 20 bolt + nylon-insert nut; insert sizes vs the printed bosses |
 
 
@@ -32,7 +31,7 @@ Parts that still need a Digi-Key number: [../fabrication/BOM_to_source.md](../fa
 1 Dec (user upload; results in ../../DESIGN_REVIEW_2026-11-30.md section 11): GCT USB4105 drawing rev B4 (J10 = GCT
 layout), Molicel INR18650-P28A (2.8 A standard / 6.0 A max charge), RP2350 and RP2040 datasheet excerpts
 (`../../Libraries/sources/rp_excerpts/`: GPIO functions, pad reset values, RP2350-E9), Samtec MMS/TMM product spec (no
-footprint), Samsung CL31B226KPHNNN (≈ 45 µF effective at 5.1 V for 3 parts), TDK MLZ1608, Sullins PRPC drawing 11635, Samtec TMM-1XX-XX-XX-X-SM part drawing rev CM (pads approved by the user's caliper check), JST B2B-PH-K-S drawing (2 A).
+footprint), Samsung CL31B226KPHNNN (≈ 45 µF effective at 5.1 V for 3 parts), TDK MLZ1608, Sullins PRPC drawing 11635, Samtec TMM-1XX-XX-XX-X-SM part drawing rev CM (pads approved by the user's caliper check), JST B2B-PH-K-S drawing (2 A). DYS XSD7A ESC: no drawing; pads and seat spacing verified by the user visually and with a caliper (approved, test on the fabricated frame).
 
 
 BQ25606, TPS22810, TPS22997 + RYZ0010A drawing, TPS22998, MBR120VLSFT1G, Nidec CUS-12TB, TPS61235P, BMI088, BMP390, Pico 2 W (datasheet, photo), Pico 2,

@@ -163,6 +163,7 @@ Findings:
 | 25 | Design doc parts list showed the 16 V capacitor | **Fixed** in the design doc (GRM21BR61E106KA73L, 25 V, 490-5523-1-ND) | — |
 | 26 | Frame: dangling DSHOT2 via | **To do**, with 23 | [ ] with 23 |
 | 27 | Pico_Alvik_Adapter: power-pin direction and 3V3 load on the real robot | **To do before ordering** the adapter: on the Alvik with the original Nano ESP32 fitted, measure VIN (pin 30), VUSB (pin 27) and 3V3 (pin 17) with the robot on / off and with / without USB on the Nano, and note which side drives each (confirms D1's direction, the VBUS link and JP2) | [ ] Measurement before the v1.8 order |
+| 28 | Frame ESC seats J1-J4 (DYS XSD7A): no vendor pad drawing | **Approved (user, 1 Dec):** pad functions (`+ S - -`) and seat spacing verified visually and with a caliper on the real ESC | [ ] Test the ESC fit and pad order on the fabricated frame |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
@@ -299,4 +300,4 @@ encoder, Alvik and Nano ESP32 documents.
 
 Still missing after this upload: Samtec TMM-1XX-XX-X-S-SM footprint drawing (decision 4), a JST PH drawing with readable text (decision 24), the DYS XSD7A pad drawing (photos only).
 
-Also received 1 Dec: the Samtec TMM-1XX-XX-XX-X-SM part drawing rev CM (no recommended layout; decision 4 approved by the user's caliper check, inspect on the fabricated FC) and the JST B2B-PH-K-S drawing (2 A per contact confirmed, decision 24). **Remaining gap:** the DYS XSD7A pad drawing (vendor photos, user-checked).
+Also received 1 Dec: the Samtec TMM-1XX-XX-XX-X-SM part drawing rev CM (no recommended layout; decision 4 approved by the user's caliper check, inspect on the fabricated FC) and the JST B2B-PH-K-S drawing (2 A per contact confirmed, decision 24). **DYS XSD7A ESC pads (1 Dec, user):** no vendor drawing exists in the repo; the pad functions and seat spacing were verified by the user visually and with a caliper on the real ESC: **approved**, [ ] test the ESC fit and pad order on the fabricated frame. With this, every part's pinout and pads are backed by a document or a measurement.
