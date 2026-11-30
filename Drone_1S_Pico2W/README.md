@@ -25,7 +25,7 @@ Design review of 30 Nov (KiCad 10.0.8 checks, footprints against datasheets, sys
 [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md); the drone items are summarised in
 "Design review (30 Nov 2026)" below.
 
-**Design document (PDF, 27 Nov 2026):** [docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf](docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf),
+**Design document (PDF, 30 Nov 2026):** [docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf](docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf),
 exported from the shared design doc. It has the design status, renders, the parts list and the to-do list.
 **Production files (29 Nov 2026):** [fabrication/README.md](fabrication/README.md): the FC and the Qwiic deck are ready for
 OSH Park (Gerber zips, stencils, hand-assembly order, drill files checked against the boards); the frame follows after
