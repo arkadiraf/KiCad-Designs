@@ -147,6 +147,10 @@ Findings:
 | 9 | Alvik: hand-assembly silkscreen | **To do (v1.8)** | [ ] Pico W pin-1 dot (inside the pad row), board name + TOP on top; header pin 1 + pin names (TX, RX, VIN, GND, 3V3, VBUS) on the bottom |
 | 10 | Alvik: JP2 (3V3) and power-pin direction | **Keep as designed** | [ ] README bring-up measurement before first use (VIN ≤ 5.5 V, VUSB and 3V3 ≈ 0 V with no controller) |
 | 11 | Generators under KiCad 10 | **To do** | [ ] Test `gen_pcb.py` / silk steps with KiCad 10's Python before the next board change |
+| 12 | PicoBalancer: stale E24 silkscreen values (R12, R15, R17, R18, R21) | **To do (a): fix the silk, re-export the Gerbers** before ordering; no copper change | [ ] Edit the committed board's silk layer (no re-route), re-export `fabrication/` |
+| 13 | PicoBalancer: R24 (D2 bypass, DNP) printed `0R` | **Fix (a): print `DNP` / `(0R)`**, together with 12 | [ ] with 12 |
+| 14 | PicoBalancer: PPTC margin in a hot, stalled, near-empty case | **Accept (a).** Stall is detected and cut in software; the motors run from the 5.1 V boost (CC limit 2.44 A) | [ ] Firmware: stall detection on M1/M2_ISENSE (VISEN 0.43 V/A) |
+| 15 | PicoBalancer: IC silk shows references, not part names; root README lists PicoBalancer as "Stage 0" | **To do: fix**, together with 12 | [ ] with 12; root README table |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
