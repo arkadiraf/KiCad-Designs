@@ -1,0 +1,106 @@
+# Design review – 30 Nov 2026 (KiCad 10.0.8)
+
+Scope: all five boards (Pico_Alvik_Adapter, PicoBalancer, Drone_1S FC / Frame / QwiicDeck), with footprints checked
+against the datasheets in each project's `Materials/`, schematic connectivity, and how the boards connect to each
+other. Tooling: `tools/setup_kicad10.sh` and `tools/kicad10_checks.sh` (re-run them to reproduce every number below).
+
+## 1. Automated checks (KiCad 10.0.8)
+
+| Board | ERC | DRC (violations / unconnected) | Pad→net parity, names normalised |
+|---|---|---|---|
+| Pico_Alvik_Adapter | 2 warnings: embedded jumper symbols differ from the KiCad 10 library (benign) | **clean** | 78/78 pads match |
+| PicoBalancer | 2 warnings: embedded DMG2302U symbol differs from the library (pins G1 S2 D3 are correct) | **clean** | 338/338 match |
+| Drone_1S_FC | 1 warning: BMP390 SDO strapped to 3V3_SENS, which carries a PWR_FLAG (intended: I²C address 0x77) | 4 dangling vias, 1 dangling track stub, 1 NPTH in courtyard (warnings) | 141/141 match |
+| Drone_1S_Frame | clean | **8 hole-clearance errors** (J10 USB-C), 1 dangling via, 2 silk clipped at edge | 247/247 match |
+| Drone_1S_QwiicDeck | clean | **clean** | 27/27 match |
+
+* No board has unconnected pads. The only parts that exist on the PCB but not in the schematic are mounting holes.
+* KiCad's own `--schematic-parity` reports 27–211 warnings per board. **These are cosmetic**: the generators name nets
+  without the sheet prefix (`VSYS` vs `/VSYS`) and write the reference into each footprint's Value field. After the
+  names are normalised, every pad has the same net as the schematic (table above).
+* **Drone stack mating** (`tools/kicad10_mating.py`): FC J1/J2 ↔ Frame J5/J6 line up pin for pin, and all 20 nets
+  agree except J2.7 (MOTOR_PG on the FC, unconnected on the Frame). That's intentional: the TPS22998 has no PG, and
+  R7 47 k on the FC holds the pin high. FC P1/P2 ↔ Deck J1/J2: the pin lines coincide (y = 89.0 / 111.0); 3V3, SDA,
+  SCL and GND agree, and the deck leaves the other pins open.
+
+## 2. Footprints vs datasheets
+
+| Part (board) | Footprint | Checked against | Result |
+|---|---|---|---|
+| TPS61235P (Frame U7, Balancer U5) | KD_Power RWL VQFN-HR-9 | TI SLVSCK4A RWL0009A example board layout | **match**: all 9 pads incl. the SW tab (0.975 × 0.3, +0.15 mm) and pin order. INACT tied to AGND is allowed by the datasheet |
+| TPS22998 (Frame U3–U6) | KD_Power RYZ0010A | TI MPQF651A land pattern + SLVSG05A Fig. 5-1 | **match**: pads 0.575/0.825 × 0.25 at ±0.6625/±0.5375, pins 5/10 at ±0.9125; pin order matches |
+| MP6550 (Balancer U3/U4) | KD_Power QFN-12 2×2 | MPS MP6550 rev 1.0 recommended land pattern | **match**: 0.7 × 0.25 pads at ±1.0 mm, 0.5 mm pitch, pins 11/12 and 5/6 in the right order |
+| BMI088 (FC U2) | KD_Sensors LGA-16 | Bosch DS001 rev 1.9 Fig. 6 + Fig. 11 | **match**: 0.675 × 0.25 pads at ±1.2625 / ±2.0125; Bosch numbers pins *clockwise* in top view, and the footprint follows that |
+| BMP390 (FC U3) | KD_Sensors LGA-10 | Bosch BMP390 DS002 Fig. 23 + Fig. 26 | **match**: 0.275 × 0.25 pads at ±0.7625, pin 1 top-right counter-clockwise |
+| BNO086 (Balancer U2) | KD_Sensors LGA-28 | CEVA BNO08X v1.17 Fig. 7-1 / 7-2 | **match**: 0.675 × 0.25 / 0.25 × 0.575 pads, pin 1 corner and direction |
+| Pico 2 W (FC U1) | KD_Modules castellated | Pico 2 W datasheet Fig. 5 + bottom photo | **match**: 3.2 × 1.6 pads at ±9.69; SWD E/F/G; TP1–3 / TP6. TP2 (D−) on the pin 21–40 side, confirmed on the photo (side relative to the pin rows doesn't depend on mirroring) |
+| Pico W (Alvik U1) | PicoAlvik castellated | Pico W datasheet Fig. 5 | **match** (pads and USB relief pads A–D) |
+| Nano headers (Alvik J1, bottom) | PicoAlvik pre-mirrored | Nano ESP32 pinout | **match**: in top view D13 top-left, D12 top-right, TX = pin 1 bottom-right, rows 15.24 mm |
+| Sullins NPPN101BFLD (Frame J5/J6, Deck J1/J2) | KD_Connectors | Sullins dwg 10489 rev H, layout D | **match**: 0.90 × 2.00 pads, 5.20 overall, ±1.6 stagger. With an even pin count, C/D are 180° symmetric, so either fits |
+| GCT USB4235 (Balancer J5) | KD_Connectors | GCT drawing rev A sheet 2 | **match**: A1 upper-left / B12 lower-left, rows 1.745 mm apart (measured), pegs 7.50, shell 10.00 |
+| Keystone 1042 (Balancer BT1/2) | KD_Power | Keystone 1042 rev H mounting pad layout | **match**: pads ≥ 6.47 × 7.46, 86.80 overall, pegs 55.20 / 16.00, 2.39 hole; small peg at the + end |
+| Littelfuse 1812L260TH (Balancer F1/2) | KD_Power | 1812L datasheet p. 6 | **match**: 1.78 × 3.15 pads with a 3.45 mm **gap** |
+| Nidec CUS-12TB (Frame SW1) | stock SW_SPDT_PCM12 | CUS series catalog, CUS-12B outline | **compatible**: terminals −2.25 / +0.75 / +2.25, bosses 3.0 mm, side tabs; common = pin 2 |
+| NKK AS12AP (Balancer SW1) | KD_Switches 3-pin 2.54 | NKK AS series | **compatible** (2.54 pitch, 0.6 mm pins, 0.9 mm holes) |
+| DMP2008UFG (Balancer Q1/2) | stock PowerDI3333-8 | Diodes datasheet | match: S1–3, G4, drain pad 5 (= pins 5–8 + EP) |
+| **Samtec TMM-110-01-T-S-SM-P (FC P1/P2)** | stock PinHeader 2.00 SMD Pin1Left | Samtec TMM catalog page | **check**: foot span is 4.83 mm, but the pads stop at ±2.35 (4.70 mm), so each toe overhangs its pad by ~0.07 mm. The Samtec land-pattern drawing isn't in Materials. Get `TMM-1XX-XX-X-S-SM` footprint PDF and lengthen the pads if needed |
+
+**Not checked in this pass:** the stock JST SH/PH, USB4105, B3U and BQ25606 RGE0024H footprints (KiCad stock, plus the
+earlier confirmation in `Libraries/README.md`); the TE 6-146132 pad size (only the arrangement was checked); the Wurth
+62001011121 hole size (stock 0.9 mm drill); the custom mechanical footprints (ESC pads, battery tabs, wire pads, Pico
+socket); 3D/mechanical fit; and thermal behavior.
+
+## 3. Schematic / system findings
+
+### Check before ordering
+1. **RP2350-E9 GPIO erratum (Pico 2 W) vs 100 k pull-downs.** The ESC enables ON1–4 (Frame R11–R14) and BOOST_EN
+   (Frame R19, Balancer R11), and the Balancer's MOTOR_EN (R10), rely on 100 kΩ pull-downs to stay off while the Pico
+   is in reset or not yet configured. On RP2350 A2-stepping parts, a Bank-0 pad with its input buffer enabled can hold
+   at about 2 V against weak pull-downs; the erratum's workaround is ≤ 8.2 kΩ. That could leave motors or the boost
+   enabled after a watchdog reset. *The RP2350 chip datasheet isn't in Materials, so this is from memory: please confirm
+   against RP2350-E9 for the stepping you'll buy.* If it applies, fit 4.7–8.2 k instead of 100 k (same 0603 pads), or
+   accept it and rely on firmware.
+2. **Frame J10 (USB4105) hole clearance:** the stock footprint puts the NPTH pegs 0.194 mm (GND) / 0.259 mm (VBUS) from
+   pads, below the board's 0.26 mm rule (8 DRC errors). The land pattern comes from the part, so confirm with the fab
+   (JLC / OSH Park NPTH-to-copper) or set a rule exception for J10.
+3. **Samtec TMM SMD pads** (table above).
+
+### Design observations (decide / document)
+4. **PicoBalancer: every load is on BAT, not on the BQ25606 SYS output.** The boost (U5 VIN) and the Pico switch (U7
+   VIN) take BAT directly; SYS only feeds the STAT LED. The charger therefore sees the system load as charge current.
+   With USB in and the cells full, the load is still drawn from the cells and recharge cycles follow. Termination and
+   the safety timer are affected when the load exceeds ITERM, and the Pico can't run from USB with the cells removed
+   or flat. If you want power-path behavior for the logic, move U7 VIN to SYS and keep the boost / motors on BAT.
+   The Frame already does this: its logic rail TPS22810 runs from SYS.
+5. **Charge current 2.82 A** (R3/R15 = 240 Ω, KICHG 677) on both boards. That's fine for two parallel cells (≈1.4 A
+   each), but on the Frame it all goes into **one** 18650. Check the cell's max charge rate, or use 470 Ω (1.44 A).
+6. **Balancer CHG_STAT (GP4):** read from the LED cathode through R36 10 k. The high level is SYS − V<sub>F,LED</sub>,
+   about 2.0 V at SYS = 3.5 V, which is marginal against V<sub>IH</sub> 2.0 V. Enable GP4's internal pull-up in
+   firmware (the LED stays off, because its anode is at SYS ≥ 3.3 V).
+
+### Verified OK (highlights)
+* BQ25606 (Frame U1, Balancer U6) against SLUSCK6C: VAC = VBUS, D+/D− to the USB-C for BC1.2, OTG and /CE = GND, VSET
+  floating = 4.208 V, ILIM 150 Ω = 3.19 A, TS 5.1 k / 30 k for the 103AT (Balancer: 10 k in place of the DNP
+  thermistor), BTST 47 nF, REGN 4.7 µF, PMID 2 × 10 µF, 1 µH.
+* TPS22810 UVLO (Balancer): rising 3.23 V / falling 2.66 V from R21/R22/R23 + R34, which matches the documented
+  values (VENR 1.23 V, VENF 1.13 V).
+* Per-cell reverse-polarity circuit (Balancer Q1–Q4): a reversed cell leaves Qp off with its body diode
+  reverse-biased (2 × Vcell, inside 20 V BVDSS); an empty holder stays off through the 1 M; charge current flows
+  back through the enhanced channel.
+* BNO086 SPI strapping per CEVA §1.2.4: PS0/PS1 pulled up, BOOTN pulled up with TP1, ENV I²C pulled up, CLKSEL0 = GND
+  with the 32 kHz crystal and 22 pF caps (12.5 pF load).
+* MP6550 nSLEEP_LDO = GND (internal LDO unused, documented); nSLEEP_HB = MOTOR_EN with a pull-down.
+* USB-C sinks: 5.1 k Rd on CC1 and CC2 (Frame J10, Balancer J5).
+* Alvik adapter: the Alvik's VIN feeds Pico VSYS through D1 (PMEG6020ER, K = VSYS), VBUS is shared, and the 3V3 and
+  RST-RUN links are solder jumpers.
+
+### Cleanup (no electrical effect)
+7. FC: 4 dangling vias (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a 1.24 mm I2C_SCL stub. Frame: 1 dangling
+   DSHOT2 via.
+8. The FC schematic note (`fc_design.py`, the "MOTOR_PG" text block) still says the frame wires the four **TPS22997**
+   PG outputs together; the frame now uses the TPS22998 and leaves J6.7 open.
+9. Before running **Update PCB from Schematic** in KiCad 10: it will rename every net to `/NET` and copy the schematic
+   values into the footprint Value fields. That's harmless, but it touches every footprint and zone, so commit first.
+10. The generators use the KiCad 7 `pcbnew` API, and KiCad 7 can't load the KiCad 10 boards. Any "load the committed
+    board and add to it" step (`gen_pcb.py ... silk`) now needs `kicad10 python3`; it hasn't been tested under
+    KiCad 10.

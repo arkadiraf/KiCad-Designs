@@ -64,6 +64,16 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
 ```
 
 * Ubuntu 24.04 provides **KiCad 7.0.x**. The KiCad PPA is usually blocked by the network policy.
+* **The committed boards are KiCad 10 files** (the user edits in KiCad 10; `.kicad_pcb` version 20260206). KiCad 7
+  cannot open them. `sudo bash tools/setup_kicad10.sh` installs KiCad 10.0.8 from the official `kicad/kicad` image
+  (layers pulled from `mirror.gcr.io`, unpacked to `/opt/kicad10/rootfs`, no Docker needed) and a `kicad10` wrapper:
+  `kicad10 kicad-cli ...` / `kicad10 python3 script.py` run inside that rootfs with the repo copied to
+  `/work/KiCad-Designs` (outputs: write to `/work/out`, found at `/opt/kicad10/rootfs/work/out`). KiCad 10's
+  `kicad-cli` has **ERC and DRC** (`sch erc`, `pcb drc --schematic-parity`). Generators written for the KiCad 7
+  `pcbnew` API must be checked before running them under KiCad 10.
+* Schematic↔PCB parity: generated PCBs name nets without the sheet prefix (`VSYS` vs `/VSYS`) and put the reference in
+  the footprint Value field, so `--schematic-parity` reports many `net_conflict` / `footprint_symbol_mismatch`
+  warnings that are cosmetic. Compare pad→net with names normalised (strip a leading `/`) to see real mismatches.
 * `pcbnew` is importable only from the **system** interpreter: run PCB scripts with
   `/usr/bin/python3`, and router/render/check scripts with `python3`.
 * KiCad 7 `kicad-cli` has **no DRC/ERC**. DRC runs through `pcbnew.WriteDRCReport()` in `gen_pcb.py`.
