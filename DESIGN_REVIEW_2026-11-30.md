@@ -255,3 +255,30 @@ Findings:
    (typically about 0.5-1 A).
 3. Known: J10 hole clearance (decision 2: approved), one dangling DSHOT2 via, SW1 silk clipped at the edge (knob overhang,
    accepted). Fab outputs not exported yet.
+
+## 10. Document audit (30 Nov): are the sources for pinouts and pads in the repo?
+
+Every ordered part (the BOM / Digi-Key lists of all projects) was matched against the files in the `Materials/` folders
+(117 documents). Stock 0603 / 0805 passives and LEDs need none. **Present and used in this review:** every IC (BQ25606,
+TPS22810, TPS22998 + RYZ0010A drawing, TPS61235P, MP6550, BNO086, BMI088, BMP390, DMP2008UFG, DMG2302U, MBR120,
+PMEG6020ER), the modules (Pico W, Pico 2 W), connectors with land patterns (TE 6-146132, Sullins NPPN 10489, Sullins PPPC,
+GCT USB4235, Würth 62001011121, JST SH catalog, Keystone 1042 / 1042P, Bitcraze deck mechanics), switches (CUS-12, AS12AP,
+B3U), 1812L, FC-135, Würth inductor, 103AT, Murata GRM21BR61E106KA73L (in PicoBalancer/Materials), Pololu motor /
+encoder, Alvik and Nano ESP32 documents.
+
+**Missing or incomplete** (what each one blocks):
+
+| Priority | Document | Used for | Status |
+|---|---|---|---|
+| 1 | **GCT USB4105 product drawing** (dimensions + recommended PCB layout) | Frame J10 land pattern: the spec in the repo says "refer to drawing"; the SnapMagic footprint used before is not in the repo. Decision 2 (approve the stock footprint) rests on it | missing |
+| 1 | **Molicel P28A datasheet** | Decision 3 (keep 2.82 A charge): the 4 A standard-charge figure was from memory | missing |
+| 1 | **RP2350 datasheet (errata section)** | Decision 1 (RP2350-E9 pull-down test and the 2.2 k fallback): the leakage figure was from memory | missing |
+| 2 | **RP2040 datasheet (GPIO function table)** | Pin functions not on the Pico pinout card: UART1 on GP20/21 (Alvik), SPI1 / PWM slices (PicoBalancer, FC); checked from memory | missing |
+| 2 | **Samtec TMM-1XX-XX-X-S-SM recommended PCB layout** | FC P1 / P2 pads (decision 4); the file in the repo is the catalog page | incomplete |
+| 2 | **Samsung CL31B226KPHNFNE datasheet / DC-bias curve** | Boost output (Frame C20-C22, Balancer C16-C18): ≥ 20 µF effective at 5.1 V | missing |
+| 3 | **JST PH catalog with a readable text layer** (or the B2B-PH-K drawing) | J8 2 A rating (decision 24) was taken from JST's published figure, the PDF's text does not extract | incomplete |
+| 3 | **DYS XSD7A pad drawing** | ESC pad functions: from vendor photos only (user-checked on the bottom-view render) | photos only |
+| 3 | **Sullins PRPC040SAAN-RC drawing** | ESC seat height (3D model only; no pads involved) | missing |
+| 3 | **TDK MLZ1608N1R0LT000 datasheet** | FC L1 rating / DCR (a few mA load, as the Bolt) | missing |
+| 3 | Pololu 4765 / 4762 cable pages | Wire colours (taken from the 4761 encoder page, which lists them) | not needed |
+| 3 | Arduino Alvik: VIN / VUSB direction | Not in the Alvik datasheet; covered by the README bring-up measurement (decision 10) | not published |
