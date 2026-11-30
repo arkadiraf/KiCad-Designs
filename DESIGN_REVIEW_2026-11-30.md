@@ -155,6 +155,9 @@ Findings:
 | 17 | FC: no reset button (RUN unconnected) | **Accept (a)**: reset by power, `picotool reboot` from the Pi, or SWD | — |
 | 18 | FC: no FRONT arrow on the top side, no TOP / BOTTOM labels | **To do** | [ ] with decision 4 |
 | 19 | FC connectors: power pins not marked | **To do: mark GND and 3V3 (and VSYS) on the connectors' silkscreen**: J1 (GND pins 5 / 8, VSYS 9 / 10), J2 (GND 4 / 5 / 8), P1 (3V3 pin 1, GND pin 10), P2 (VSYS pin 9), both sides where the pins are visible | [ ] with decision 4 |
+| 20 | Qwiic deck: J3 pins not named | **To do (a): add GND / 3V3 / SDA / SCL** on the silkscreen in the next deck revision | [ ] next deck revision |
+| 21 | FC P1 / P2 post length (trimmed ~1.9 mm for the Flow deck vs full 3.20 mm for the Qwiic deck) | **(b): keep every FC's posts full length** until a Flow deck is actually used (trimming can't be undone) | [ ] assembly note in the fabrication README |
+| 22 | Qwiic deck: no TOP / BOTTOM labels | **To do: fix** with 20 | [ ] with 20 |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
