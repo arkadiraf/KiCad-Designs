@@ -206,3 +206,21 @@ Findings:
 2. **No reset button:** RUN is unconnected; reset is by power, `picotool reboot` from the Pi, or SWD (J9).
 3. Minor silk: no FRONT arrow on the top side and no TOP / BOTTOM labels (AGENTS.md §5a item 5).
 4. Known: FC P1/P2 Samtec pads (decision 4), dangling vias and the I2C_SCL stub (section 3, clean-up).
+
+## 8. Drone Qwiic deck – detailed review (30 Nov)
+
+Verified:
+* **Nets:** deck J1 (left) 1 = 3V3, 4 = SDA, 5 = SCL, 10 = GND, as the Crazyflie deck standard and the FC's P1; J3 = SparkFun
+  Qwiic 1 GND, 2 3.3V, 3 SDA, 4 SCL; C1 1 µF on 3V3; J2 mechanical only (all pads soldered, no nets). No pull-ups on the
+  deck (the FC has 4.7 k; Qwiic modules usually add their own, in parallel: fine).
+* **Mating:** J1 / J2 pin lines coincide with the FC's P1 / P2 (section 1), pin 1 at the front on both boards.
+* **Stack:** the deck carries only the sockets on its top (facing the FC's sensors); J3 and C1 are on its bottom. The FC's
+  P1 / P2 posts must stay at the full 3.20 mm for this deck (Sullins contact 2.5 mm deep), vs ~1.9 mm trimmed for the Flow deck.
+* **Fab outputs:** re-exported Gerbers = `fabrication/qwiic_deck/production_oshpark/` = the zip. DRC clean, ERC clean.
+* **Silkscreen:** board name, FRONT arrows on both sides, pin-1 dots on J1 / J2 / J3, `1u`, `QWIIC`.
+
+Findings:
+1. **J3 pins not named** on the silkscreen (GND, 3V3, SDA, SCL), the same point as decision 19 for the FC.
+2. **Post length is a per-FC build choice:** an FC whose P1 / P2 posts are trimmed for the Flow deck can no longer take the
+   Qwiic deck (and untrimmed posts are too long for the Flow deck's 2.1 mm Bitcraze sockets).
+3. Minor: no TOP / BOTTOM side labels.
