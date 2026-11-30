@@ -227,3 +227,27 @@ Findings:
 2. **Post length is a per-FC build choice:** an FC whose P1 / P2 posts are trimmed for the Flow deck can no longer take the
    Qwiic deck (and untrimmed posts are too long for the Flow deck's 2.1 mm Bitcraze sockets).
 3. Minor: no TOP / BOTTOM side labels.
+
+## 9. Drone frame – detailed review (30 Nov)
+
+Verified:
+* **Silkscreen values** = schematic for every R / C (DNP shown in brackets: `(100k)`, `(1.27M)`); block titles, ESC
+  `+ S - -`, cell `+` / `-`, J7 / J8 pin names, SW1 ON / OFF, charge LED RED, FRONT arrows, side label on the bottom.
+* **Capacitors:** the repo BOM and the 28 Nov cart use the 25 V GRM21BR61E106KA73L for the 10 µF parts (the design doc's
+  parts list still shows the older 16 V GRM21BR61C106KE15L).
+* **Motor-switch feed:** each TPS22998 has 8 BAT vias (0.6 / 0.3 mm) at VIN and its own B.Cu ESCk_V zone to ESC pad 1;
+  CT strapped to GND by 0 Ω; ON pull-downs 100 k (decision 1).
+* **Planes:** BAT pour on F.Cu (5432 mm²), GND plane In1 (6050 mm²), BAT plane In2 (5680 mm²), GND pour B.Cu (5399 mm²), all
+  filled; 357 GND and 59 BAT vias.
+* **Charger, Pico switch, boost:** see sections 2-3 (BQ25606, TPS22810, TPS61235P against their datasheets).
+
+Findings:
+1. **Cell − tab current path.** BT1 pad 2 (GND, 3 × 10 mm on F.Cu, inside the BAT pour) reaches the GND layers through
+   only **4 vias** (0.6 / 0.3 mm) inside the pad; no F.Cu GND copper links it to the other GND vias nearby (the charger
+   sits under it on the bottom, and the routing keeps other vias out of that spot). The whole motor return (30 A peak,
+   ~20 A sustained) passes through them: ~5-8 A per 0.3 mm via. The + tab has 16 vias plus the F.Cu BAT pour.
+2. **J8 (Pi 5.1 V) connector rating.** JST PH is rated 2 A per contact (24 AWG; JST's published rating, the catalog text did
+   not extract here); the boost's CC limit is 2.44 A (R20 51 k) and a Pi Zero 2 W can draw up to 2.5 A with peripherals
+   (typically about 0.5-1 A).
+3. Known: J10 hole clearance (decision 2: approved), one dangling DSHOT2 via, SW1 silk clipped at the edge (knob overhang,
+   accepted). Fab outputs not exported yet.
