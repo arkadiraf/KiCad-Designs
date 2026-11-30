@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """2-layer grid router (A*, 45-degree moves, vias) - copied from PicoBalancer/tools/router.py for the FC.
 
-Reads  build/fc_geometry.json  (gen_pcb.py fc geom: pads, keep-outs AND the hand-routed tracks / vias of routes_fc.py)
-Writes build/fc_routes.json    (consumed by gen_pcb.py fc finish)
+usage: router.py [fc|frame]   (default fc)
+Reads  build/<board>_geometry.json  (gen_pcb.py <board> geom: pads, keep-outs AND the hand-routed tracks / vias)
+Writes build/<board>_routes.json    (consumed by gen_pcb.py <board> finish)
+Per net (geometry "nets"): "width" and "via_cost" override the class defaults; "plane": true = left to the planes
+(frame: GND, BAT), not routed.
 
 PicoBalancer changes: existing copper (hand routing) is an obstacle for foreign nets and part of its own net; each net
 is split into connected groups (pads + existing copper, joined across layers only at vias and through-hole pads) and
@@ -87,8 +90,9 @@ class Board:
             self.groups[gid] = {self.nid[n] for n in s["nets"]}
             self.own[s["layer"]][self.rect_mask(s["bbox"], G / 2)] = gid
             gid -= 1
+        pm = self.geom.get("pad_margin", G / 2)       # pad rasterisation margin (frame: 0, exact pad boxes)
         for p in self.geom["pads"]:
-            m = self.rect_mask(p["bbox"], G / 2)
+            m = self.rect_mask(p["bbox"], pm)
             v = self.nid.get(p["net"], -1)
             for l in p["layers"]:
                 self.own[l][m] = v
@@ -97,6 +101,15 @@ class Board:
             self.padmask_all |= m
         self.dist_pad = ndimage.distance_transform_edt(~self.padmask_all) * G
         self.tracks, self.vias = [], []
+        # copper areas (zones drawn by gen_pcb.py): copper of their net - an obstacle for others, a group of their own
+        self.area_mask = {}
+        for a in self.geom.get("areas", []):
+            v = self.nid.get(a["net"], -1)
+            m = point_in_poly(self.X, self.Y, a["pts"]) & self.inside
+            l = a["layer"]
+            self.own[l][m & (self.own[l] == 0)] = v
+            am = self.area_mask.setdefault(a["net"], {ll: np.zeros((self.ny, self.nx), bool) for ll in LAYERS})
+            am[l] |= m & (self.own[l] == v)
         # existing copper (hand routing): obstacle for foreign nets, part of its own net
         self.exist = {}                      # net -> {layer: mask}
         self.exist_via = {}                  # net -> mask of via / through-hole cells (layer joints)
@@ -119,9 +132,12 @@ class Board:
         self.dist_pad = ndimage.distance_transform_edt(~self.padmask_all) * G
 
     # -- per-net clearance maps --------------------------------------------
+    def width(self, net, kind):
+        return self.geom["nets"][net].get("width", WIDTH[kind])
+
     def free_maps(self, net, kind):
         n = self.nid[net]
-        w = WIDTH[kind]
+        w = self.width(net, kind)
         d, _ = VIA[kind]
         dist = {}
         for l in LAYERS:
@@ -139,7 +155,7 @@ class Board:
         return free, via_ok
 
     # -- A* -------------------------------------------------------------------
-    def astar(self, free, via_ok, starts, target, margin=None):
+    def astar(self, free, via_ok, starts, target, margin=None, via_cost=VIA_COST):
         ny, nx = self.ny, self.nx
         if margin is not None:              # search window: target box + margin, seeds inside it only
             tj_, ti_ = np.nonzero(np.logical_or.reduce([m for m in target.values()]))
@@ -211,7 +227,7 @@ class Board:
                     heapq.heappush(heap, (ng + h(i2, j2), ng, s2))
             if vo[j, i] and fr[1 - L, j, i]:
                 s2 = (1 - L, j, i, 8)
-                ng = g + VIA_COST
+                ng = g + via_cost
                 if ng < gs.get(s2, INF):
                     gs[s2] = ng
                     prev[s2] = s
@@ -230,7 +246,7 @@ class Board:
 
     def commit(self, net, kind, path, tree):
         n = self.nid[net]
-        w = WIDTH[kind]
+        w = self.width(net, kind)
         d, drill = VIA[kind]
         names = ("F", "B")
         xy = lambda s: (round(self.x0 + s[2] * G, 4), round(self.y0 + s[1] * G, 4))
@@ -275,6 +291,8 @@ class Board:
                 if len(layers) == 2:
                     joint |= m
         for l, m in self.exist.get(net, {}).items():
+            lay[l] |= m
+        for l, m in self.area_mask.get(net, {}).items():
             lay[l] |= m
         st = np.ones((3, 3), bool)
         lab = {}
@@ -342,8 +360,8 @@ class Board:
                 fm = self.free_maps(net, kind)
             free, via_ok = fm
             path = None
-            for margin in (6.0, 15.0, 40.0, None):
-                path = self.astar(free, via_ok, tree, c, margin)
+            for margin in self.geom.get("margins", (6.0, 15.0, 40.0, None)):
+                path = self.astar(free, via_ok, tree, c, margin, self.geom["nets"][net].get("via_cost", VIA_COST))
                 if path is not None:
                     break
             if path is None:
@@ -363,16 +381,24 @@ def net_order(geom, board):
         xs = [(np.nonzero(m)[1].mean(), np.nonzero(m)[0].mean()) for p in geom["nets"][net]["pins"]
               for _, m in board.pad_cells.get(tuple(p), [])[:1]]
         return sum(math.dist(a, b) for a, b in zip(xs, xs[1:])) * G
-    nets = [n for n in geom["nets"] if n != "GND"]
+    nets = [n for n in geom["nets"] if n != "GND" and not geom["nets"][n].get("plane")]
     power = sorted([n for n in nets if geom["nets"][n]["power"] or n in POWER_KIND], key=length, reverse=True)
     sig = sorted([n for n in nets if n not in power], key=length, reverse=True)
-    return power + sig + ["GND"]
+    return power + sig + ([] if geom["nets"].get("GND", {}).get("plane") or "GND" not in geom["nets"] else ["GND"])
 
 
 def main():
-    geom = json.load(open(os.path.join(BUILD, "fc_geometry.json")))
+    global G, DIAG
+    name = (sys.argv[1:] or ["fc"])[0]
+    geom = json.load(open(os.path.join(BUILD, f"{name}_geometry.json")))
+    G = geom.get("grid", G)                      # frame: 0.1 mm grid, 0.2 mm signals, no diagonal margin, so a track
+    DIAG = geom.get("diag", DIAG)                # can enter a 0.5 mm-pitch QFN pin
+    WIDTH.update(geom.get("widths", {}))
+    print(f"grid {G} mm, widths {WIDTH}, areas {len(geom.get('areas', []))}")
     board = Board(geom)
     order = net_order(geom, board)
+    if os.environ.get("ROUTER_NETS"):            # route only these nets (incremental runs)
+        order = [n for n in os.environ["ROUTER_NETS"].split(",") if n in order]     # in the given order
     best = None
     for it in range(int(os.environ.get("ROUTER_PASSES", "4"))):
         board.reset()
@@ -392,7 +418,7 @@ def main():
             break
         order = real + [n for n in order if n not in real]
     _s, tracks, vias, failed, fp = best
-    with open(os.path.join(BUILD, "fc_routes.json"), "w") as f:
+    with open(os.path.join(BUILD, f"{name}_routes.json"), "w") as f:
         json.dump({"tracks": tracks, "vias": vias, "failed": failed, "failed_pins": fp}, f, indent=1)
     print(f"routes written: {len(tracks)} segments, {len(vias)} vias, failed nets: {failed}")
     return 0 if not [n for n in failed if n != "GND"] else 1

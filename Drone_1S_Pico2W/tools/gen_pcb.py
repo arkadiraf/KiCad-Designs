@@ -67,7 +67,7 @@ def write_project(path, power_patterns=()):
             "rules": {"min_clearance": 0.15, "min_track_width": 0.15,
                       "min_via_annular_width": 0.1, "min_via_diameter": 0.5,
                       "min_through_hole_diameter": 0.3, "min_hole_to_hole": 0.25,
-                      "min_hole_clearance": 0.25, "min_copper_edge_clearance": 0.4,
+                      "min_hole_clearance": 0.26, "min_copper_edge_clearance": 0.4,
                       "min_silk_clearance": 0.0, "min_text_height": 0.6,
                       "min_text_thickness": 0.1, "solder_mask_to_copper_clearance": 0.0},
             "track_widths": [0.0, 0.25, 0.4, 0.5, 1.0, 2.0],
@@ -353,13 +353,14 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=()):
+              pin_rows=(), prefer=None):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
     labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs)."""
     import re
     labels = labels or {}
+    prefer = prefer or {}
     no_pin1 = set(no_pin1) | {r for r, *_ in pin_rows}     # a named pinout replaces the pin-1 dot
     poly = [to_kicad(x, y) for x, y in outline_scad]
     pads = {"F": [], "B": []}
@@ -632,8 +633,25 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
             ok = False
             # values and IC names sit right at their part; references (connectors, an IC's fallback) may sit farther
-            near = (0.3, 0.6) if re.match(r"[RCLD]\d", ref) or txt != ref else (0.3, 0.8, 1.5)
-            for size, use_crt in ((1.0, True), (0.8, True), (0.8, False), (0.6, False)):
+            if ref in prefer:                            # fixed layout for a block: side (board coords), angle, size
+                side, ang, size = prefer[ref]
+                t = _silk_text(board, txt, mx, my, s, size)
+                t.SetTextAngleDegrees(0)
+                tb = _bbm(t)
+                tw, th = (tb[3] - tb[1], tb[2] - tb[0]) if ang == 90 else (tb[2] - tb[0], tb[3] - tb[1])
+                cands = []
+                for g in (0.25, 0.45, 0.7):
+                    cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
+                                  "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
+                if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)
+                    board.Add(t)
+                    n_lab += 1
+                    break
+            near0 = (0.3, 0.6) if re.match(r"[RCLD]\d", ref) or txt != ref else (0.3, 0.8, 1.5)
+            # last resort in crowded blocks: 0.6 mm text a little farther out (connector names: up to 3 mm)
+            far = (0.9, 1.2) if re.match(r"[RCLD]\d", ref) or txt != ref else (2.2, 3.0)
+            for size, use_crt, near in ((1.0, True, near0), (0.8, True, near0), (0.8, False, near0), (0.6, False, near0),
+                                        (0.6, False, far)):
                 t = _silk_text(board, txt, mx, my, s, size)
                 t.SetTextAngleDegrees(0)
                 tb = _bbm(t)
@@ -648,6 +666,15 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                     rot = [(90, mx, cy0 - g - w / 2), (90, mx, cy1 + g + w / 2), (90, cx0 - g - h / 2, my),
                            (90, cx1 + g + h / 2, my)]
                     cands += (rot + horiz) if vertical else (horiz + rot)
+                # crowded blocks: slide along each side (label still touching the part's side)
+                if size <= 0.8:
+                    hw, hh = (cx1 - cx0) / 2, (cy1 - cy0) / 2
+                    for g in near:
+                        for f_ in (-0.5, 0.5, -1.0, 1.0):
+                            cands += [(0, mx + f_ * hw, cy0 - g - h / 2), (0, mx + f_ * hw, cy1 + g + h / 2),
+                                      (0, cx0 - g - w / 2, my + f_ * hh), (0, cx1 + g + w / 2, my + f_ * hh),
+                                      (90, mx + f_ * hw, cy0 - g - w / 2), (90, mx + f_ * hw, cy1 + g + w / 2),
+                                      (90, cx0 - g - h / 2, my + f_ * hh), (90, cx1 + g + h / 2, my + f_ * hh)]
                 if put(t, s, cands, ref, use_crt):
                     ok = True
                     break
@@ -707,18 +734,18 @@ def fp_poly(fp, pts, layer, w=0.05):
         _local(s)
 
 
-def new_board(path, title, thickness, comment):
+def new_board(path, title, thickness, comment, layers=2):
     if os.path.exists(path):
         os.remove(path)
     board = pcbnew.NewBoard(path)
-    board.SetCopperLayerCount(2)
+    board.SetCopperLayerCount(layers)
     tb = board.GetTitleBlock()
     tb.SetTitle(title)
     tb.SetRevision(REVISION)
     tb.SetDate(DATE)
     tb.SetCompany("KiCad-Designs")
     tb.SetComment(0, comment)
-    tb.SetComment(1, f"{thickness:.1f} mm FR4, 2 layers - stage 1: bare board")
+    tb.SetComment(1, f"{thickness:.1f} mm FR4, {layers} layers")
     board.GetDesignSettings().SetBoardThickness(mm(thickness))
     return board
 
@@ -771,7 +798,7 @@ def isolated_gnd_vias(board):
     return out
 
 
-def finish(board, path, name, refill=True):
+def finish(board, path, name, refill=True, prune_vias=True):
     os.makedirs(BUILD, exist_ok=True)
     pcbnew.SaveBoard(path, board)
     board = pcbnew.LoadBoard(path)
@@ -791,7 +818,7 @@ def finish(board, path, name, refill=True):
         r"\[unconnected_items\][^\n]*\n[^\n]*\n(?:\s+@[^\n]*\n)?\s+@\(([-\d.]+) mm, ([-\d.]+) mm\): Via \[GND\]", txt)]
     if list(board.Zones()):
         dang += isolated_gnd_vias(board)
-    if dang and refill and os.path.isfile(KICAD_CLI) and list(board.Zones()):
+    if dang and refill and prune_vias and os.path.isfile(KICAD_CLI) and list(board.Zones()):
         # vias left on one layer (an escape the router finished on the other side, or a stitching via that landed in
         # an enclosed pour pocket) are removed, then the pours are refilled and DRC runs again
         n = 0
@@ -892,8 +919,8 @@ def place_frame_parts(board):
         ang = math.degrees(math.atan2(uy, ux))
         pos[u] = (px, py, ang, "B")
         pos[cvin] = (px + 2.9 * vx, py + 2.9 * vy, ang, "B")               # VIN cap and CT cap across the arm
-        pos[cct] = (px - 2.9 * vx, py - 2.9 * vy, ang, "B")
-        pos[ron] = (px - 2.6 * ux, py - 2.6 * uy, ang + 90, "B")           # ON pull-down toward the centre
+        pos[cct] = (px - 2.9 * vx, py - 2.9 * vy, ang + 180, "B")         # pad 1 (CT) toward the outer row, by CT pin 9
+        pos[ron] = (px - 4.2 * ux, py - 4.2 * uy, ang + 90, "B")           # ON pull-down toward the centre (room for BAT vias)
     missing = sorted(set(fpn) - set(pos))
     if missing:
         raise SystemExit(f"FRAME_PLACE: no position for {missing}")
@@ -922,7 +949,7 @@ def build_frame():
     pcb = os.path.join(d, f"{name}.kicad_pcb")
     write_project(os.path.join(d, f"{name}.kicad_pro"), ("BAT*", "VBAT*", "ESC*_V*", "VSYS", "SYS", "5V1"))
     board = new_board(pcb, FRAME["title"], FRAME["thickness"],
-                      "Outline + holes imported from OpenScad-Designs/Drones/1S_PiZero (pcb_outline DXF)")
+                      "Outline + holes imported from OpenScad-Designs/Drones/1S_PiZero (pcb_outline DXF)", FRAME["layers"])
 
     outline, holes = dxf_import.load()
     poly(board, [VS(x, y) for x, y in frame_outline_pts()], pcbnew.Edge_Cuts, 0.1)     # DXF + rear USB tab
@@ -1055,23 +1082,424 @@ def build_frame():
              rot=-math.degrees(math.atan2(my, mx)) + (180 if mx < 0 else 0))
 
     frame_silk(board)
-    c = finish(board, pcb, name)
+    frame_electrical(board)
+    # 4 layers: every GND / BAT via reaches its inner plane, so the FC's "dangling GND via" pruning must not run
+    c = finish(board, pcb, name, prune_vias=False)
     print(f"  imported {len(holes)} holes from the DXF; the {len(dropped)} JST-PH holes carry J8 (Pi 5.1 V)")
     return c
+
+
+# ---------------------------------------------------------------------------
+# Frame electrical (stage 4): nets, motor-switch power copper, plane vias, router I/O, planes / pours
+#   L1 F.Cu  BAT pour (the cell + tab sits on it: no vias for the 30 A)
+#   L2 In1   GND plane          L3 In2  BAT plane
+#   L4 B.Cu  parts; GND pour + local zones: ESCk_V (switch VOUT -> ESC pad 1) and BAT (switch VIN + C10 + via field)
+# GND and BAT are not routed: every SMD pad of theirs gets a via to its plane (more on high-current pads); the router
+# takes the rest, with per-net widths (FRAME_WIDTHS) and the switch zones as keep-outs on B.Cu.
+# ---------------------------------------------------------------------------
+FRAME_GEOM = os.path.join(BUILD, "frame_geometry.json")
+FRAME_ROUTES = os.path.join(HERE, "frame_routes.json")   # frozen router output + hand merges (router is not reproducible)
+FRAME_WIDTHS = {"VBUS": 0.45, "PMID": 0.8, "SW_CHG": 0.8, "SYS": 0.8, "5V1": 0.8, "SW_BST": 0.8,
+                "VSYS": 0.5, "VSYS_SW": 0.5}                 # mm; charger / boost paths carry ~3 A, VSYS 0.5 A
+FRAME_PLANES = ("GND", "BAT")
+# Local B.Cu copper areas (scad mm, bottom side) for the 3 A charger / boost paths at their 0.5 mm-pitch pins (BQ25606 U1
+# at (-35, 0), TPS61235P U7 at (13, 11)); see the placement notes in design.FRAME_PLACE. Each becomes a solid zone and,
+# for the router, copper of its net.
+FRAME_AREAS = [
+    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -6.8), (-33.6, -6.8), (-33.6, -5.2), (-34.3, -5.2),
+                (-34.3, -4.35), (-33.75, -4.35), (-33.75, -2.55), (-34.45, -2.55)]),       # pins 19/20 -> C7.2, L1.1
+    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -6.8), (-31.3, -6.8), (-31.3, -5.0), (-32.2, -5.0),
+             (-32.2, -0.42), (-32.95, -0.42)]),                                              # pins 15/16 -> C3, C4, L1.2
+    ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
+    ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.1, -4.3), (-40.1, -3.2), (-35.95, -3.2)]),
+    ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
+    ("SW_BST", [(13.0, 10.68), (17.5, 10.68), (17.5, 12.9), (14.7, 12.9), (14.7, 11.15), (13.0, 11.15)]),   # U7.2 -> L2.2
+    ("5V1", [(12.9, 7.1), (19.9, 7.1), (19.9, 8.95), (15.2, 8.95), (15.2, 10.45), (12.9, 10.45)]),        # U7.9 -> C20-22
+]
+FRAME_AREA_VIAS = [("BAT", -31.45, 3.3), ("BAT", -30.55, 3.3)]   # charger BAT zone -> BAT planes (x > -32.1: clear of BT1 pad 2 above)
+# extra plane vias for high-current pads: (ref, pad) -> vias
+FRAME_FANOUT_N = {("U1", "13"): 2, ("U1", "14"): 2, ("C5", "1"): 2, ("L2", "1"): 4, ("U7", "3"): 1,
+                  ("U7", "1"): 3, ("U7", "5"): 1, ("C18", "1"): 2, ("C19", "1"): 2}
+
+
+def _arm(k):
+    mx, my = MOTORS[k]
+    r = math.hypot(mx, my)
+    return (mx / r, my / r), (-my / r, mx / r)              # along the arm (outward), across (= ESC pad order)
+
+
+def _ab_to_k(k, a, b):
+    (ux, uy), (vx, vy) = _arm(k)
+    return to_kicad(a * ux + b * vx, a * uy + b * vy)
+
+
+def _k_to_ab(k, x, y):
+    (ux, uy), (vx, vy) = _arm(k)
+    sx, sy = x - ORIGIN_X, ORIGIN_Y - y
+    return sx * ux + sy * uy, sx * vx + sy * vy
+
+
+def _pad_ab(board, k, ref, pin):
+    pd = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == str(pin)][0]
+    q = pd.GetPosition()
+    return _k_to_ab(k, pcbnew.ToMM(q.x), pcbnew.ToMM(q.y))
+
+
+def frame_switch_layout(board):
+    """Per ESC block (arm coordinates a = along the arm, b = across): the B.Cu zone polygons, hand stubs and BAT
+    vias. Everything is derived from the placed pad positions."""
+    zones, tracks, vias = [], [], []
+    for k, (jref, (u, cvin, rct, ron)) in enumerate(FRAME_MOTOR_BLOCKS.items()):
+        P = lambda ref, pin: _pad_ab(board, k, ref, pin)
+        vout_a = max(P(u, n)[0] for n in (6, 7, 8))           # VOUT pins face the outer row
+        vin_a = min(P(u, n)[0] for n in (1, 2, 3, 4))
+        j1a, j1b = P(jref, 1)                                  # ESC pad 1 (+)
+        j3b = P(jref, 3)[1]
+        ron_a = P(ron, 1)[0]
+        cv = P(cvin, 1)                                        # C10 BAT pad
+        # ESCk_V: neck from the VOUT pins, then a block round ESC pad 1 (stops short of the GND pads 3 / 4)
+        n0, n1 = P(u, 8)[1] - 0.2, P(u, 6)[1] + 0.3
+        body_a0 = vout_a + 1.6
+        esc = [(vout_a - 0.1, n0), (vout_a - 0.1, n1), (body_a0, n1), (body_a0, j3b - 1.05), (j1a + 1.1, j3b - 1.05),
+               (j1a + 1.1, j1b - 1.1), (body_a0, j1b - 1.1), (body_a0, n0)]
+        zones.append((f"ESC{k + 1}_V", [_ab_to_k(k, a, b) for a, b in esc]))
+        # BAT: VIN pins + C10 BAT pad + a via field toward the centre (stops short of R11 and the ON stub)
+        bat_a0 = ron_a + 0.75
+        bat = [(bat_a0, -1.05), (vin_a + 0.3, -1.05), (vin_a + 0.3, cv[1] + 0.75), (bat_a0, cv[1] + 0.75)]
+        zones.append(("BAT", [_ab_to_k(k, a, b) for a, b in bat]))
+        for a in (bat_a0 + 0.45, bat_a0 + 1.35):
+            for b in (-0.55, 0.35, 1.25, 2.15, 3.05):
+                if a + 0.3 + 0.2 < vin_a - 0.3 or b > 0.95:          # clear of the VIN pins (and of C10 by height)
+                    if not (abs(a - cv[0]) < 0.75 + 0.5 and abs(b - cv[1]) < 0.5 + 0.5):
+                        vias.append(("BAT", *_ab_to_k(k, a, b)))
+        # CT: pin 9 -> R15 pad 1 (outer end), straight across; ON: pin 10 -> R11 pad 1 below the VIN side
+        ct9, r15 = P(u, 9), P(rct, 1)
+        tracks.append((f"ESC{k + 1}_CT", 0.25, [ct9, (r15[0], ct9[1] - 0.45), r15]))
+        on10, r11 = P(u, 10), P(ron, 1)
+        tracks.append((f"ON{k + 1}", 0.25, [on10, (on10[0], -1.6), (r11[0] + 0.6, -1.6), r11]))
+        g5, c2 = P(u, 5), P(cvin, 2)                           # GND pin 5 -> C10 GND pad (it has the plane via)
+        tracks.append(("GND", 0.25, [g5, (g5[0], g5[1] + 0.9), c2]))
+        for i in (-3, -2, -1):
+            tracks[i] = (tracks[i][0], tracks[i][1], [_ab_to_k(k, *q) for q in tracks[i][2]])
+    # charger / boost areas, their vias; U1 GND pins 6, 9, 17, 18 tie into the exposed pad (its via grid reaches the
+    # GND planes); U7 FB (pin 6, 5V1) escapes to a via the router picks up
+    zones += [(n, [to_kicad(x, y) for x, y in pts]) for n, pts in FRAME_AREAS]
+    vias += [(n, *to_kicad(x, y)) for n, x, y in FRAME_AREA_VIAS]
+    u1 = board.FindFootprintByReference("U1")
+    ep_c = [p for p in u1.Pads() if p.GetNumber() == "25"][0].GetPosition()
+    ex, ey = pcbnew.ToMM(ep_c.x), pcbnew.ToMM(ep_c.y)
+    for n in ("6", "9", "17", "18"):
+        q = [p for p in u1.Pads() if p.GetNumber() == n][0].GetPosition()
+        px, py = pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
+        if abs(ex - px) > abs(ey - py):                                # 0.55 mm inward: across the gap onto the EP
+            end = (px + math.copysign(0.55, ex - px), py)
+        else:
+            end = (px, py + math.copysign(0.55, ey - py))
+        tracks.append(("GND", 0.2, [(px, py), end]))
+    # REGN: pin 22 straight down to C6 (boxed in between BTST and PMID); DSHOT2: J5.2 -> a via outside the socket row
+    def padk(ref, n):
+        q = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == n][0].GetPosition()
+        return pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
+    r22, c6 = padk("U1", "22"), padk("C6", "1")
+    tracks.append(("REGN", 0.2, [r22, (r22[0], c6[1] - 0.35)]))
+    p23 = padk("U1", "23")                                             # PMID: the zone cannot neck in between pins 22 / 24
+    tracks.append(("PMID", 0.25, [p23, (p23[0], p23[1] + 1.1)]))
+    a7, b7 = padk("J10", "A7"), padk("J10", "B7")                      # CHG_DM: A7 / B7 joined round the west pad ends
+    xw = a7[0] - 0.9
+    tracks.append(("CHG_DM", 0.2, [a7, (xw, a7[1]), (xw, b7[1]), b7]))
+    tracks.append(("CHG_DM", 0.2, [(xw, a7[1] + 0.5), (xw - 0.6, a7[1] + 0.5)]))   # DM via west of the loop
+    vias.append(("CHG_DM", xw - 0.6, a7[1] + 0.5))
+    b6, a6 = padk("J10", "B6"), padk("J10", "A6")                      # CHG_DP: B6 / A6 joined east of the pads, via NE
+    xe = b6[0] + 0.9
+    tracks.append(("CHG_DP", 0.2, [a6, (xe, a6[1]), (xe, b6[1]), b6]))
+    tracks.append(("CHG_DP", 0.2, [(xe, b6[1]), (xe + 0.2, b6[1] - 0.75)]))
+    vias.append(("CHG_DP", xe + 0.2, b6[1] - 0.75))
+    # USB D+ / D- to the BQ25606 by hand (the router boxes itself in at pins 3 / 4): staggered vias west of U1,
+    # F.Cu runs that do not cross (DM north of DP), clear of the J10 GND fan-out vias and the NPTH peg
+    u3, u4 = padk("U1", "3"), padk("U1", "4")
+    v3, v4 = (u3[0] - 1.44, u3[1] + 0.4), (u4[0] - 1.34, u4[1] - 0.2)
+    tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3]))
+    tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4]))
+    vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
+    dpv, dmv = (xe + 0.2, b6[1] - 0.75), (xw - 0.6, a7[1] + 0.5)
+    tracks.append(("CHG_DP", 0.2, [dpv, v3], "F"))
+    tracks.append(("CHG_DM", 0.2, [dmv, (dmv[0], dmv[1] - 1.65), (dmv[0] + 1.3, dmv[1] - 2.95),
+                                   (dmv[0] + 3.5, dmv[1] - 2.95), v4], "F"))
+    j52 = padk("J5", "2")
+    tracks.append(("DSHOT2", 0.25, [j52, (j52[0], j52[1] - 1.8)]))
+    vias.append(("DSHOT2", j52[0], j52[1] - 1.8))
+    fb = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "6"][0].GetPosition()
+    fx, fy = pcbnew.ToMM(fb.x), pcbnew.ToMM(fb.y)
+    fsx, fsy = fx - ORIGIN_X, ORIGIN_Y - fy
+    tracks.append(("5V1", 0.2, [(fx, fy), to_kicad(fsx, fsy + 1.1), to_kicad(fsx + 0.15, fsy + 1.65)]))   # FB up, via
+    vias.append(("5V1", *to_kicad(fsx + 0.15, fsy + 1.65)))
+    ag = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "5"][0].GetPosition()
+    ax_, ay_ = pcbnew.ToMM(ag.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(ag.y)
+    tracks.append(("GND", 0.2, [to_kicad(ax_, ay_), to_kicad(ax_, ay_ + 0.6), to_kicad(ax_ - 0.2, ay_ + 1.0)]))  # AGND up, via
+    vias.append(("GND", *to_kicad(ax_ - 0.2, ay_ + 1.0)))
+    return zones, tracks, vias
+
+
+def _add_track(board, net, w, pts, layer=pcbnew.B_Cu):
+    for a, b in zip(pts, pts[1:]):
+        t = pcbnew.PCB_TRACK(board)
+        t.SetStart(V(*a))
+        t.SetEnd(V(*b))
+        t.SetWidth(mm(w))
+        t.SetLayer(layer)
+        t.SetNet(board.FindNet(net))
+        board.Add(t)
+
+
+def _add_via(board, net, x, y, d=0.6, drill=0.3):
+    v = pcbnew.PCB_VIA(board)
+    v.SetPosition(V(x, y))
+    v.SetWidth(mm(d))
+    v.SetDrill(mm(drill))
+    v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+    v.SetNet(board.FindNet(net))
+    board.Add(v)
+
+
+def _segd(px, py, x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    L = dx * dx + dy * dy
+    t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / L))
+    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
+def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=()):
+    """A via (or FRAME_FANOUT_N of them) beside every SMD pad of a plane net, joined by a short stub; via grids inside
+    big pads (cell tabs, exposed pads). avoid: [(net, polygon)] areas only that net's vias may use (switch zones);
+    skip: {(ref, pad)} already served (zone pads). Returns (vias, failed pads)."""
+    outline = [to_kicad(x, y) for x, y in board_outline_pts()]
+    edges = list(zip(outline, outline[1:] + outline[:1]))
+    pads = []                                              # (net, bbox, layers F/B, is_hole)
+    for fp in board.GetFootprints():
+        for pd in fp.Pads():
+            if not (pd.IsOnLayer(pcbnew.F_Cu) or pd.IsOnLayer(pcbnew.B_Cu)):
+                continue                                   # paste-only apertures (inside the U1 exposed pad)
+            pads.append((pd.GetNetname(), _bbox(pd), (pd.IsOnLayer(pcbnew.F_Cu), pd.IsOnLayer(pcbnew.B_Cu)),
+                         pd.GetDrillSize().x > 0))
+    segs, pts = [], []                                     # existing copper: (net, layer idx, seg / point)
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            q = t.GetPosition()
+            pts.append((t.GetNetname(), pcbnew.ToMM(q.x), pcbnew.ToMM(q.y), pcbnew.ToMM(t.GetWidth(pcbnew.F_Cu)) / 2))
+        else:
+            a, b = t.GetStart(), t.GetEnd()
+            segs.append((t.GetNetname(), 0 if t.GetLayer() == pcbnew.F_Cu else 1,
+                         (pcbnew.ToMM(a.x), pcbnew.ToMM(a.y), pcbnew.ToMM(b.x), pcbnew.ToMM(b.y)), pcbnew.ToMM(t.GetWidth()) / 2))
+    r, CL = 0.3, 0.2
+
+    def box_d(x, y, bb):
+        return math.hypot(max(bb[0] - x, 0, x - bb[2]), max(bb[1] - y, 0, y - bb[3]))
+
+    def via_ok(x, y, net):
+        if not _in_poly(outline, x, y) or min(_segd(x, y, *a, *b) for a, b in edges) < r + 0.5:
+            return False
+        for n, poly in avoid:
+            if n != net and _in_poly(poly, x, y):
+                return False
+        for n, bb, _l, hole in pads:
+            need = r + (0.3 if hole else CL) if (n != net or hole) else -1
+            if need > 0 and box_d(x, y, bb) < need:
+                return False
+        for n, px, py, pr in pts:
+            if math.hypot(x - px, y - py) < r + pr + (CL if n != net else 0.15):
+                return False
+        for n, _l, s, w in segs:
+            if n != net and _segd(x, y, *s) < r + w + CL:
+                return False
+        return True
+
+    def seg_box_d(x0, y0, x1, y1, bb):                    # exact distance segment <-> rectangle
+        if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ((x0, y0), (x1, y1))):
+            return 0.0
+        d = min(box_d(x0, y0, bb), box_d(x1, y1, bb))
+        for cx_, cy_ in ((bb[0], bb[1]), (bb[2], bb[1]), (bb[0], bb[3]), (bb[2], bb[3])):
+            d = min(d, _segd(cx_, cy_, x0, y0, x1, y1))
+        return d
+
+    def stub_ok(x0, y0, x1, y1, net, side, w):
+        for n, bb, l, hole in pads:
+            if n == net or not l[side]:
+                continue
+            if seg_box_d(x0, y0, x1, y1, bb) < w / 2 + CL + 0.02:
+                return False
+        for n, l, s, sw in segs:
+            if n != net and l == side:
+                for t_ in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    if _segd(x0 + t_ * (x1 - x0), y0 + t_ * (y1 - y0), *s) < w / 2 + sw + CL:
+                        return False
+        return True
+
+    placed, failed = 0, []
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        fx, fy = pcbnew.ToMM(fp.GetPosition().x), pcbnew.ToMM(fp.GetPosition().y)
+        for pd in fp.Pads():
+            net = pd.GetNetname()
+            if net not in nets or pd.GetDrillSize().x > 0 or (ref, pd.GetNumber()) in skip:
+                continue
+            side = 0 if pd.IsOnLayer(pcbnew.F_Cu) else 1
+            x0, y0, x1, y1 = _bbox(pd)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            w_, h_ = x1 - x0, y1 - y0
+            if w_ > 2.0 and h_ > 2.0:                          # big pad: via grid inside it
+                n_in = 0
+                for x in [x0 + 0.7 + 1.2 * i for i in range(int((w_ - 1.4) / 1.2) + 1)]:
+                    for y in [y0 + 0.7 + 1.2 * j for j in range(int((h_ - 1.4) / 1.2) + 1)]:
+                        if via_ok(x, y, net):
+                            _add_via(board, net, x, y)
+                            pts.append((net, x, y, r))
+                            n_in += 1
+                placed += n_in
+                continue
+            want = FRAME_FANOUT_N.get((ref, pd.GetNumber()), 1)
+            dx, dy = cx - fx, cy - fy
+            n = math.hypot(dx, dy)
+            base = math.atan2(dy, dx) if n > 1e-6 else 0.0
+            got = 0
+            for dist in (0.55, 0.8, 1.1, 1.5, 2.0, 2.6):
+                for k in range(16):
+                    ang = base + ((k + 1) // 2) * (math.pi / 8) * (1 if k % 2 else -1)   # outward first, then fanning out
+                    hx = abs(math.cos(ang)) * w_ / 2 + abs(math.sin(ang)) * h_ / 2
+                    x, y = cx + math.cos(ang) * (hx + dist), cy + math.sin(ang) * (hx + dist)
+                    if not via_ok(x, y, net):
+                        continue
+                    psz = pd.GetSize()
+                    sw = max(0.25, min(0.4, pcbnew.ToMM(min(psz.x, psz.y))))
+                    if not stub_ok(cx, cy, x, y, net, side, sw):      # the whole stub, from the pad centre
+                        continue
+                    _add_via(board, net, x, y)
+                    _add_track(board, net, sw, [(cx, cy), (x, y)], pcbnew.F_Cu if side == 0 else pcbnew.B_Cu)
+                    pts.append((net, x, y, r))
+                    segs.append((net, side, (cx, cy, x, y), sw / 2))
+                    got += 1
+                    placed += 1
+                    if got >= want:
+                        break
+                if got >= want:
+                    break
+            if got == 0:                                       # fine pitch: straight out along the pad, then a via
+                psz = pd.GetSize()
+                L, Wd = pcbnew.ToMM(max(psz.x, psz.y)), pcbnew.ToMM(min(psz.x, psz.y))
+                o = pd.GetOrientation().AsRadians() if hasattr(pd.GetOrientation(), "AsRadians") else math.radians(pd.GetOrientationDegrees())
+                ax_, ay_ = (math.cos(o), -math.sin(o)) if psz.x >= psz.y else (math.sin(o), math.cos(o))
+                if ax_ * dx + ay_ * dy < 0:
+                    ax_, ay_ = -ax_, -ay_
+                sw = max(0.2, min(0.25, Wd))
+                for ext in (0.3, 0.5, 0.8):
+                    bx_, by_ = cx + ax_ * (L / 2 + ext), cy + ay_ * (L / 2 + ext)
+                    if not stub_ok(cx, cy, bx_, by_, net, side, sw):
+                        continue
+                    for dist in (0.45, 0.7, 1.0, 1.4):
+                        for k in range(12):
+                            ang = math.atan2(ay_, ax_) + ((k + 1) // 2) * (math.pi / 6) * (1 if k % 2 else -1)
+                            x, y = bx_ + math.cos(ang) * dist, by_ + math.sin(ang) * dist
+                            if via_ok(x, y, net) and stub_ok(bx_, by_, x, y, net, side, sw):
+                                _add_via(board, net, x, y)
+                                _add_track(board, net, sw, [(cx, cy), (bx_, by_), (x, y)],
+                                           pcbnew.F_Cu if side == 0 else pcbnew.B_Cu)
+                                pts.append((net, x, y, r))
+                                segs.append((net, side, (cx, cy, bx_, by_), sw / 2))
+                                segs.append((net, side, (bx_, by_, x, y), sw / 2))
+                                got = 1
+                                placed += 1
+                                break
+                        if got:
+                            break
+                    if got:
+                        break
+            if got == 0:
+                failed.append(f"{ref}.{pd.GetNumber()}")
+    return placed, failed
+
+
+def frame_electrical(board):
+    """gen_pcb.py frame geom | frame finish (see FRAME_* above)."""
+    global OUTLINE
+    if not ({"geom", "finish"} & set(sys.argv)):
+        return
+    import frame_design as fd
+    OUTLINE = frame_outline_pts
+    nets = fd.build_nets()
+    assign_nets(board, nets)
+    zones, tracks, bvias = frame_switch_layout(board)
+    for net, w, pts, *lay in tracks:
+        _add_track(board, net, w, pts, pcbnew.F_Cu if lay == ["F"] else pcbnew.B_Cu)
+    for net, x, y in bvias:
+        _add_via(board, net, x, y)
+    skip = {(u, str(n)) for u, *_ in FRAME_MOTOR_BLOCKS.values() for n in (1, 2, 3, 4, 5)} | \
+           {(c, "1") for _u, c, *_ in FRAME_MOTOR_BLOCKS.values()} | \
+           {("U1", n) for n in ("6", "9", "13", "14", "17", "18")} | {("C5", "1"), ("U7", "5")}
+    n_f, failed = plane_fanout(board, avoid=zones, skip=skip)
+    print(f"  nets {len(nets)}; switch stubs {len(tracks)}, BAT vias {len(bvias)}; plane vias {n_f}, "
+          f"no via found for {failed or 'none'}")
+    if "inc" in sys.argv:                          # incremental: stored routes become fixed copper (route the misses)
+        import_routes(board, FRAME_ROUTES, drop=set(filter(None, os.environ.get("ROUTER_NETS", "").split(","))))
+    if "geom" in sys.argv:
+        export_geom(board, nets, FRAME_GEOM.replace("frame_", "frame_inc_") if "inc" in sys.argv else FRAME_GEOM, power=set(fd.POWER_NETS),
+                    areas=[{"net": n, "layer": "B", "pts": pts} for n, pts in zones],
+                    extra={n: {"width": w, "via_cost": 8.0} for n, w in FRAME_WIDTHS.items()},
+                    planes=FRAME_PLANES, grid=0.05, widths={"signal": 0.2, "power": 0.5, "GND": 0.4}, diag=0.0,
+                    margins=(6.0, 15.0, 40.0, 90.0))   # 0.05 mm: 0.5 mm-pitch pins enterable with normal margins
+    if "finish" in sys.argv:
+        import_routes(board, FRAME_ROUTES)
+        # GND stitching vias tie the bottom GND pour's pieces to the In1 plane (kept out of the power areas)
+        print(f"  GND stitching vias: {stitch_vias(board, spacing=4.0, avoid=[pts for _n, pts in zones])}")
+        frame_zones(board, zones)
+
+
+def frame_zones(board, zones):
+    """Planes and pours. Priorities: switch zones (2) > GND pour on B.Cu (0); BAT pour on F.Cu, GND on In1, BAT on In2."""
+    full = [to_kicad(x, y) for x, y in frame_outline_pts()]
+    # U1 GND pins 6 / 9 / 17 / 18 are tied into the exposed pad by their stubs: no thermal spokes from the pour too
+    for p in board.FindFootprintByReference("U1").Pads():
+        if p.GetNumber() in ("6", "9", "17", "18"):
+            p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_NONE)
+    for p in board.FindFootprintByReference("J10").Pads():
+        if p.GetNumber() == "SH":
+            p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+
+    def zone(net, layer, pts, prio=0, solid=False, clr=0.25):
+        z = pcbnew.ZONE(board)
+        z.SetLayer(layer)
+        z.SetNet(board.FindNet(net))
+        z.SetAssignedPriority(prio)
+        z.SetLocalClearance(mm(clr))
+        z.SetMinThickness(mm(0.25))
+        z.SetThermalReliefGap(mm(0.3))
+        z.SetThermalReliefSpokeWidth(mm(0.5))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL if solid else pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for x, y in pts:
+            ol.Append(V(x, y))
+        board.Add(z)
+    zone("BAT", pcbnew.F_Cu, full, 0)
+    zone("GND", pcbnew.In1_Cu, full, 0, clr=0.3)
+    zone("BAT", pcbnew.In2_Cu, full, 0, clr=0.3)
+    zone("GND", pcbnew.B_Cu, full, 0)
+    for net, pts in zones:
+        zone(net, pcbnew.B_Cu, pts, 2, solid=True)
 
 
 def frame_silk(board):
     """Hand-assembly silkscreen of the frame (AGENTS.md 5a). Parts are on the bottom except BT1, TH1, J7, J8."""
     import frame_design as fd
-    labels = {"BT1": "", "J10": "USB-C", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi USB", "J8": "Pi 5V1",
-              "SW1": "PWR", "TH1": "NTC", "R10": "(1.27M)", **{f"J{k}": "" for k in range(1, 5)},
+    labels = {"BT1": "", "J10": "", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi USB", "J8": "Pi 5V1",
+              "SW1": "", "TH1": "NTC", "R10": "(1.27M)", **{f"J{k}": "" for k in range(1, 5)},
               **{u: "" for u, *_ in FRAME_MOTOR_BLOCKS.values()}}
     esc = {n: fd.ESC_PAD_ROLE[n].split()[0] for n in range(1, 5)}   # XSD7A pad at J1-J4 pads 1-4: "+", "S", "-", "-"
     pad_labels = [(f"J{k}", n, txt, s, 1.0) for k in range(1, 5) for n, txt in esc.items() for s in ("F", "B")]
     pad_labels += [("BT1", 1, "+", "F", 2.5), ("BT1", 2, "-", "F", 2.5),          # cell tabs: pad 1 front = +
                    ("SW1", 1, "ON", "B", 0.8), ("SW1", 3, "OFF", "B", 0.8)]       # actuator toward pin 1 (SYS) = ON (Nidec CUS)
-    fixed = [("CHARGER", "B", -35.0, -13.0, 1.2, True, 0), ("PICO SWITCH", "B", -17.0, 6.0, 1.0, True, 0),
-             ("BOOST 5V1", "B", 15.5, 6.5, 1.0, True, 0),
+    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", -14.8, 4.4, 1.0, True, 0),
+             ("BOOST 5V1", "B", 16.3, -1.4, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
+             ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
              (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, -3.0, 1.2, True, 0), ("< FRONT", "B", 0.0, 3.0, 1.2, False, 0)]
     late = []
     for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre
@@ -1084,6 +1512,14 @@ def frame_silk(board):
     return silk_pass(board, frame_outline_pts(), labels=labels, dnp=fd.DNP, fixed=fixed, pad_labels=pad_labels,
                      no_pin1={"BT1", "J10", "SW1", *[f"J{k}" for k in range(1, 5)]},
                      body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late,
+                     # charger signal block (user 2026-11-30): resistor values vertical right above their resistors, one
+                     # size; 2.2k beside R7; RED beside the LED. Sides in board coordinates ("up" = toward the frame
+                     # front-left in the bottom view = scad +y here).
+                     prefer={"R3": ("up", 90, 0.8), "R4": ("up", 90, 0.8), "R6": ("up", 90, 0.8), "R5": ("up", 90, 0.8),
+                             "R7": ("left", 0, 0.8), "D1": ("left", 0, 0.8),
+                             "R1": ("down", 90, 0.8), "R2": ("down", 90, 0.8),                 # CC 5.1k by the USB-C
+                             "R8": ("down", 90, 0.8), "R9": ("down", 90, 0.8), "R10": ("down", 90, 0.8), "C8": ("right", 0, 0.8),   # UVLO stack
+                             "C20": ("down", 90, 0.8), "C21": ("down", 90, 0.8), "C22": ("down", 90, 0.8)},   # boost out
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
                                ("J7", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])    # J7 = GND, USB_DM, USB_DP, GND
 
@@ -1383,8 +1819,11 @@ def _bbox(item):
     return [pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom())]
 
 
-def export_geom(board, nets, path):
-    """Router input (router.py): outline, pads, keep-outs, hand-routed tracks / vias, nets (KiCad mm)."""
+def export_geom(board, nets, path, power=None, keepouts=(), extra=None, planes=(), areas=(), grid=None, widths=None,
+                diag=None, pad_margin=None, margins=None):
+    """Router input (router.py): outline, pads, keep-outs, hand-routed tracks / vias, nets (KiCad mm).
+    power: power nets (default fc_design.POWER_NETS); extra: net -> {"width", "via_cost"}; planes: nets the router
+    leaves to the planes."""
     cu = {pcbnew.F_Cu: "F", pcbnew.B_Cu: "B"}
     pads = [{"ref": fp.GetReference(), "pin": pd.GetNumber(), "net": pd.GetNetname(),
              "layers": [n for l, n in cu.items() if pd.IsOnLayer(l)], "bbox": _bbox(pd)}
@@ -1397,18 +1836,27 @@ def export_geom(board, nets, path):
                          "d": pcbnew.ToMM(t.GetWidth(pcbnew.F_Cu))})
         else:
             a, b = t.GetStart(), t.GetEnd()
+            if t.GetLayer() not in cu:
+                continue
             tracks.append({"net": t.GetNetname(), "layer": cu[t.GetLayer()], "x1": pcbnew.ToMM(a.x), "y1": pcbnew.ToMM(a.y),
                            "x2": pcbnew.ToMM(b.x), "y2": pcbnew.ToMM(b.y), "w": pcbnew.ToMM(t.GetWidth())})
     outline = [to_kicad(x, y) for x, y in board_outline_pts()]
-    js = {"outline": outline, "pads": pads, "shapes": [], "keepouts": [], "tracks": tracks, "vias": vias,
-          "nets": {n: {"pins": c, "power": n in fc_design.POWER_NETS} for n, c in nets.items()}}
+    power = fc_design.POWER_NETS if power is None else power
+    js = {"outline": outline, "pads": pads, "shapes": [], "keepouts": list(keepouts), "tracks": tracks, "vias": vias,
+          "areas": list(areas), **({"grid": grid} if grid else {}), **({"widths": widths} if widths else {}),
+          **({"diag": diag} if diag is not None else {}),
+          **({"pad_margin": pad_margin} if pad_margin is not None else {}), **({"margins": margins} if margins else {}),
+          "nets": {n: {"pins": c, "power": n in power, "plane": n in planes, **(extra or {}).get(n, {})}
+                   for n, c in nets.items()}}
     os.makedirs(BUILD, exist_ok=True)
     json.dump(js, open(path, "w"))
     print(f"  geometry: {len(pads)} pads, {len(tracks)} tracks, {len(vias)} vias -> {os.path.relpath(path, ROOT)}")
 
 
-def import_routes(board, path):
+def import_routes(board, path, drop=()):
     data = json.load(open(path))
+    data["tracks"] = [t for t in data["tracks"] if t["net"] not in drop]       # incremental runs: re-route these nets
+    data["vias"] = [v for v in data["vias"] if v["net"] not in drop]
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
     for t in data["tracks"]:
         tr = pcbnew.PCB_TRACK(board)
@@ -1473,7 +1921,7 @@ def gnd_pours(board):
         print(f"  zone fill deferred to kicad-cli ({e})")
 
 
-def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4):
+def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4, avoid=()):
     """GND stitching vias on a grid wherever no foreign copper, hole or edge is near: they tie the two GND pours
     together and reach pour islands that tracks have cut off. Returns the number placed."""
     import numpy as np
@@ -1516,7 +1964,7 @@ def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4):
     r = d / 2
     for x in np.arange(min(xs) + 1, max(xs) - 1, pitch):
         for y in np.arange(min(ys) + 1, max(ys) - 1, pitch):
-            if not inside(x, y) or edge_d(x, y) < r + 0.5:
+            if not inside(x, y) or edge_d(x, y) < r + 0.5 or any(_in_poly(a, x, y) for a in avoid):
                 continue
             ok = True
             for kind, o, c in obst:

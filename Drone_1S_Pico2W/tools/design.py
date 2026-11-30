@@ -74,7 +74,11 @@ MOTOR_NAMES = ["FL", "FR", "RR", "RL"]            # front-left, front-right, rea
 FRAME = dict(
     project="Drone_1S_Frame",
     title="1S Pico 2 W drone - frame / power board",
-    thickness=2.0,          # user request: 2 mm frame (scad pcb_t is still 1.6)
+    # Prototype (user 2026-11-29): OSH Park 4-layer, 1.6 mm, 1 oz outer / 0.5 oz inner (FR408HR: 0.2 mm prepreg,
+    # 0.99 mm core). Production goes thicker (2.0 or 2.5 mm, chosen by a resonance test on this prototype); the copper
+    # design stays the same. L1 = BAT pour, L2 (In1) = GND plane, L3 (In2) = BAT plane, L4 = parts + GND pour.
+    thickness=1.6,
+    layers=4,
 )
 
 # Hole classes found in the DXF, by nominal diameter (mm). The OpenSCAD circles
@@ -296,20 +300,23 @@ _C12 = "Capacitor_SMD:C_1206_3216Metric"   # passives rule: see the repository R
 FRAME_USB_TAB = dict(x0=-50.0, x1=-39.0, half_w=11.5, r=2.0, rf=4.0, edge=-40.0)   # rf: concave flares into the rear edge
 
 FRAME_PLACE = {
-    # charger, BOTTOM, rear: USB-C on the tab (opening backwards), BQ25606 block between the tab and the FC (x > -28)
+    # charger, BOTTOM, rear (re-placed 2026-11-29 around the real BQ25606 pins, IC mirrored on the bottom):
+    #   pins 19-24 (SW SW BTST REGN PMID VBUS) face -y, 13-18 (BAT BAT SYS SYS GND GND) face +x,
+    #   1-6 (VBUS - D+ D- STAT GND) face -x (USB-C), 7-12 (PG ILIM /CE ICHG TS -) face +y.
+    #   Rotation on the bottom: 0 = pad 1 at -x, 180 = +x, 90 = pad 1 at -y, 270 = +y.
     "J10": (-50.0, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
-    "R1": (-41.6, 1.5, 0, "B"), "R2": (-40.8, -10.1, 0, "B"),              # CC 5.1k beside J10 (R1 moved clear of SW1 for its value)
-    "C1": (-40.6, 7.0, 90, "B"),                                           # VBUS
-    "U1": (-35.0, 0.0, 0, "B"), "L1": (-35.0, 6.8, 0, "B"),
-    "C2": (-38.8, 3.8, 90, "B"), "C23": (-38.8, 7.4, 90, "B"),            # PMID
-    "C3": (-31.0, 3.2, 90, "B"), "C4": (-31.0, 6.8, 90, "B"),             # SYS
-    "C5": (-31.0, -3.2, 90, "B"),                                          # BAT
-    "C6": (-35.0, -4.0, 0, "B"), "C7": (-38.8, 0.4, 90, "B"),             # REGN, BTST
-    # ICHG / ILIM / TS resistors in a column beside the charger, values readable to their right (silkscreen, 2026-11-29):
-    # over the FC's Pico band, where only low parts may sit (0603, 0.55 mm)
-    "R3": (-28.5, -1.4, 0, "B"), "R4": (-28.5, -3.4, 0, "B"),             # ICHG, ILIM
-    "R5": (-28.5, -5.4, 0, "B"), "R6": (-28.5, -7.4, 0, "B"),             # TS divider
-    "D1": (-32.8, -7.0, 0, "B"), "R7": (-36.2, -7.0, 0, "B"),             # STAT LED (visible from below)
+    "U1": (-35.0, 0.0, 0, "B"),
+    "L1": (-31.9, -8.3, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
+    "C7": (-34.45, -4.3, 270, "B"),                                        # BTST (pad 1, up) under pin 21, SW (pad 2) below
+    "C6": (-35.3, -7.5, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
+    "C2": (-37.2, -4.8, 270, "B"), "C23": (-39.4, -4.8, 270, "B"),        # PMID (pad 1, up) on the PMID zone
+    "C3": (-30.2, -1.6, 0, "B"), "C4": (-30.2, -3.8, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
+    "C5": (-30.2, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
+    "C1": (-39.6, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
+    "R4": (-36.6, 4.3, 90, "B"), "R3": (-35.0, 4.3, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
+    "R6": (-33.4, 4.3, 90, "B"), "R5": (-31.4, 7.4, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
+    "R1": (-39.6, -9.8, 90, "B"), "R2": (-38.0, -9.8, 90, "B"),            # CC 5.1k, upright pair, values below
+    "D1": (-39.6, 2.6, 0, "B"), "R7": (-39.6, 4.4, 0, "B"),               # STAT LED (K = pad 1 toward pin 5), its resistor
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;
     # the printed battery holder gets a pocket for it there (user)
     "TH1": (-28.0, 11.4, 90, "F"),
@@ -317,13 +324,14 @@ FRAME_PLACE = {
     "SW1": (-47.7, 5.0, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
     "U2": (-19.5, 13.6, 0, "B"), "D2": (-14.4, 14.4, 0, "B"),
     "C8": (-18.6, 10.4, 0, "B"), "C9": (-14.0, 12.0, 0, "B"),
-    "R8": (-22.6, 11.0, 0, "B"), "R9": (-22.6, 9.0, 0, "B"), "R10": (-22.6, 7.0, 0, "B"),   # R8 0R; R9 / R10 DNP divider
+    "R8": (-24.6, 8.0, 90, "B"), "R9": (-23.0, 8.0, 90, "B"), "R10": (-21.4, 8.0, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM over the FC's front-left (x 11..21, y 8..21: clear of J5 and the standoff)
-    "U7": (13.0, 11.0, 0, "B"), "L2": (18.0, 11.0, 0, "B"),
+    "U7": (13.0, 11.0, 0, "B"), "L2": (18.0, 11.0, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
     # CC network and EN pull-down in a row left of U7, below J5, values under them (silkscreen, 2026-11-29)
     "C24": (9.6, 9.4, 90, "B"), "R20": (7.6, 9.4, 90, "B"), "R19": (5.6, 9.4, 90, "B"),
-    "C18": (12.6, 14.2, 0, "B"), "C19": (12.6, 16.6, 0, "B"),             # input, on BAT
-    "C20": (17.4, 14.6, 0, "B"), "C21": (17.4, 17.0, 0, "B"), "C22": (17.4, 19.4, 0, "B"),   # output 3 x 22 uF
+    "C18": (12.6, 15.2, 0, "B"), "C19": (12.6, 17.6, 0, "B"),             # input, on BAT
+    # output caps under U7's VOUT pin (bottom row), 5V1 (pad 1) up on the 5V1 zone (2026-11-29)
+    "C20": (13.9, 6.3, 270, "B"), "C21": (16.3, 6.3, 270, "B"), "C22": (18.7, 6.3, 270, "B"),
 }
 # per ESC header Jk: (TPS22998, VIN cap, CT strap 0R, ON pull-down)
 FRAME_MOTOR_BLOCKS = {"J1": ("U3", "C10", "R15", "R11"), "J2": ("U4", "C11", "R16", "R12"),
