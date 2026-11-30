@@ -158,6 +158,10 @@ Findings:
 | 20 | Qwiic deck: J3 pins not named | **To do (a): add GND / 3V3 / SDA / SCL** on the silkscreen in the next deck revision | [ ] next deck revision |
 | 21 | FC P1 / P2 post length (trimmed ~1.9 mm for the Flow deck vs full 3.20 mm for the Qwiic deck) | **(b): keep every FC's posts full length** until a Flow deck is actually used (trimming can't be undone) | [ ] assembly note in the fabrication README |
 | 22 | Qwiic deck: no TOP / BOTTOM labels | **To do: fix** with 20 | [ ] with 20 |
+| 23 | Frame: cell − tab (BT1 pad 2) reaches the GND layers through only 4 vias (charger underneath), for up to 30 A | **To do (a), without moving parts:** a F.Cu GND island joined to the tab, ~12-15 mm under the cell (\|y\| ≤ 9 mm), with 25-35 GND vias (0.6 / 0.3 mm) where the bottom has no other-net copper. Feasibility check: 222 free via spots on a 1.5 mm grid within 40 mm of the tab (8 beside the pad, 27 at 3-10 mm, 68 at 10-20 mm); none inside the pad (charger tracks under it). The F.Cu BAT pour gives up that patch; BAT still reaches the rear switches around it and through the In2 plane | [ ] Add the zone (priority above the BAT pour) + vias to the committed board, refill, DRC, then the frame fab outputs |
+| 24 | Frame J8 (Pi 5.1 V): JST PH 2 A vs the boost's 2.44 A limit | **Accept (a).** Pi typical draw 0.5-1 A. **Prefer soldering the Pi's power wires directly to the J8 pads** instead of fitting the PH connector | [ ] Note in the fabrication / assembly README |
+| 25 | Design doc parts list showed the 16 V capacitor | **Fixed** in the design doc (GRM21BR61E106KA73L, 25 V, 490-5523-1-ND) | — |
+| 26 | Frame: dangling DSHOT2 via | **To do**, with 23 | [ ] with 23 |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 

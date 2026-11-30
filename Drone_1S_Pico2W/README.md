@@ -476,6 +476,9 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
   BOOST_EN; above 0.4 V → hand-solder 2.2 k over the 100 k pull-downs); 2 = J10 land pattern approved (rule exception,
   then frame fab outputs); 3 = keep 2.82 A (Molicel cells); 4 = Samtec TMM land pattern: to do. Details: review report
   section 5.
+* **Frame decisions (30 Nov):** 23 = add a F.Cu GND island with 25-35 vias at the cell − tab (today 4 vias carry the
+  motor return; no parts move), 24 = keep J8 but prefer soldering the Pi's power wires straight to its pads (PH is rated
+  2 A, the boost limit is 2.44 A), 26 = remove the dangling DSHOT2 via with 23.
 * **Clean-up:** FC: four dangling vias at the BMI088 escapes (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a
   1.24 mm I2C_SCL stub (accepted warnings, see "FC routing").
 
