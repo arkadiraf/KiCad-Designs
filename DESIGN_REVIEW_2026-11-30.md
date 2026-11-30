@@ -179,3 +179,26 @@ Findings:
    its hold current. Expect a possible nuisance trip only in a hot, stalled, near-empty case.
 4. Minor: IC silk shows references (U2-U7) rather than part names (AGENTS.md §5a item 2); the root README still lists
    PicoBalancer as "Stage 0".
+
+## 7. Drone FC – detailed review (30 Nov)
+
+Verified:
+* **Deck headers vs the Crazyflie deck standard** (`crazyflie_deck_pinout.png`): P1 (left) 1 VCC 3V = 3V3, 4 SDA, 5 SCL,
+  8 IO_3 = FLOW_CS, 10 GND; P2 (right) 3 SCK, 4 MISO, 5 MOSI (SPI1), 9 VCOM = VSYS (Flow deck: PMW3901 LDO input), 10 VUSB
+  open. P1 on the drone's left (y 89), P2 on the right (y 111), rows 22.0 mm apart, pin 1 at the front.
+* **Board-to-board J1/J2:** nets agree with the frame (section 1).
+* **Sensors:** BMI088 SPI (PS = GND, CSB1/CSB2, SDO1/SDO2 on one MISO, INT1 → INT_ACC, INT3 → INT_GYR, INT2/INT4 DNC);
+  BMP390 I2C at 0x77 (SDO, CSB to VDDIO); both on 3V3_SENS through L1 (TDK MLZ1608 1 µH, as the Bolt; mA load) + C3 4.7 µF.
+* **RP2350-E9 on the FC side:** the FC's inputs use pull-ups (CHG_PG internal, MOTOR_PG 47 k) or push-pull sources (IMU
+  interrupts): not affected. E9 concerns the frame's pull-downs (decision 1).
+* **Antenna:** the 14 × 9 mm notch is cut from the outline under the Pico 2 W antenna (no board, no copper).
+* **Fab outputs:** Gerbers re-exported with `export_fab_fc.sh`'s options = `fabrication/fc/production_oshpark/` = the zip.
+* **Silkscreen:** every value present and matching the schematic (`4x 100R`, 4.7k ×2, 47k, 100n ×2, 4.7u, 1uH), pin-1
+  dots on U1/U2/U3/J1/J2/P1/P2, BMI088 / BMP390 names, SWD pin names, BOOT, FRONT arrow, board name on both sides.
+
+Findings:
+1. **BMI088 decoupling:** one 100 nF (C1) serves both VDD (1.4 mm) and VDDIO (4.1 mm); the Bolt places one per pin. The
+   Bosch datasheet gives no explicit value. Low risk (VDDIO current is small, both pins on the filtered 3V3_SENS).
+2. **No reset button:** RUN is unconnected; reset is by power, `picotool reboot` from the Pi, or SWD (J9).
+3. Minor silk: no FRONT arrow on the top side and no TOP / BOTTOM labels (AGENTS.md §5a item 5).
+4. Known: FC P1/P2 Samtec pads (decision 4), dangling vias and the I2C_SCL stub (section 3, clean-up).
