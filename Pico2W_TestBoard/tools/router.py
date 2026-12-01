@@ -447,6 +447,8 @@ def main():
         print(f"pass {it + 1}: {len(order)} nets")
         done = []
         pairs = [d for d in geom.get("decouple", []) if d[0] in order]
+        if os.environ.get("ROUTER_PAIRS", "1") == "0":   # a routing step without the decoupling pairs (step 1: power)
+            pairs = []
         if pairs:                                # decoupling caps first, after the power copper (zones / stubs)
             ok = sum(board.route_pair(n, a, b) for n, a, b in pairs)
             print(f"  decoupling pairs: {ok}/{len(pairs)} routed first")
