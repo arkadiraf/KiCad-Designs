@@ -116,6 +116,33 @@ def frame_arm():
     return [(r + ARM_OFF, t) for r, t in run]
 
 
+ARM_FILLET_R = 4.0          # concave fillets where the arm meets the body (frame DXF uses 4 mm concave fillets)
+
+
+def arm_with_fillets(R=ARM_FILLET_R, n=10):
+    """frame_arm() with a concave fillet of radius R on each side of its root: an arc tangent to the body edge (x = x1)
+    and to the arm edge (its straight run from the root to the motor), replacing the sharp corners. Returned from the body
+    edge below the arm, round the arm tip, back to the body edge above it."""
+    x1 = BODY["x1"]
+    arm = frame_arm()                                 # from the root's -y side round the tip to the +y side
+    arcs, tangent_x = {}, []
+    for side in (-1, 1):                              # -1: lower edge, +1: upper edge
+        near = sorted((x, y) for x, y in arm if x1 <= x <= MOTOR_X and (y > 0) == (side > 0))   # straight run
+        (xa, ya), (xb, yb) = near[0], near[-1]
+        m = (yb - ya) / (xb - xa)                     # arm edge y = y0 + m (x - x1)
+        y0 = ya - m * (xa - x1)
+        # side-normalised: t = side * y, so the arm edge is t = t0 + ms (x - x1) and the outside is t > edge
+        ms, t0, q = m * side, y0 * side, math.hypot(1.0, m)
+        cx, tc = x1 + R, t0 + ms * R + R * q          # centre: R from the body edge and from the arm edge
+        tx, tt = cx + R * ms / q, tc - R / q          # tangent point on the arm edge
+        a0, a1 = math.pi, math.atan2(tt - tc, tx - cx) + 2 * math.pi
+        arcs[side] = [(cx + R * math.cos(a0 + (a1 - a0) * k / n), side * (tc + R * math.sin(a0 + (a1 - a0) * k / n)))
+                      for k in range(n + 1)]          # body edge -> arm edge
+        tangent_x.append(tx)
+    keep = [(x, y) for x, y in arm if x > max(tangent_x) + 1e-6]
+    return arcs[-1] + keep + arcs[1][::-1]
+
+
 def outline_pts():
     """Main body (rounded rectangle) + USB-C tab (left) + the frame's arm (right), y up, CCW."""
     b, r, n = BODY, BODY["r"], 8
@@ -126,7 +153,7 @@ def outline_pts():
                  cy + rad * math.sin(math.radians(a0 + (a1 - a0) * k / m))) for k in range(m + 1)]
     pts = arc(b["x0"] + r, b["y0"] + r, r, 180, 270)                 # bottom-left
     pts += arc(b["x1"] - r, b["y0"] + r, r, 270, 360)                # bottom-right
-    pts += frame_arm()
+    pts += arm_with_fillets()
     pts += arc(b["x1"] - r, b["y1"] - r, r, 0, 90)                   # top-right
     pts += arc(b["x0"] + r, b["y1"] - r, r, 90, 180)                 # top-left
     pts += [(b["x0"], t["half_w"])] + arc(t["x0"] + t["r"], t["half_w"] - t["r"], t["r"], 90, 180)

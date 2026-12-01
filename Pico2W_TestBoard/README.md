@@ -17,8 +17,9 @@ on a tab at the left (the frame's arrangement), and the ESC + motor on an arm at
 its DXF beyond r = 43.5 mm (where it leaves the centre plate: 15.2 mm wide, 18 mm at the motor, 9 mm round end),
 with the body edge standing for the plate edge. The ESC seat (r 38.28 / 55.72, centre 47) and the motor (r 70) keep
 the frame's radial positions, so the cantilever (35.5 mm) and the masses on it match the frame at the same 1.6 mm
-thickness. Differences: the ESC sits on top (frame: underneath), and the root is a straight edge of a board clamped by
-four M3 holes, not the frame's centre plate.
+thickness. The arm meets the body through 4 mm concave fillets on both sides (the radius of the frame's own concave
+fillets). Differences: the ESC sits on top (frame: underneath), and the root is the edge of a board clamped by four M3
+holes, not the frame's centre plate.
 
 | Side | Carries |
 |---|---|
