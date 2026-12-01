@@ -112,7 +112,7 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     |---|---|---|
     | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`): the largest size that fits between two 0603 at 2.55 mm pitch with the silk boxes (rule 26) | 0.7 / 0.15 |
     | Reference designators | R1, C1, U1 ... (Fab in hand assembly, silkscreen in machine assembly): same spot and size as the part's label | as their label |
-    | Pin names | connector pin functions at the pins (`GND D- D+`, `5V1`, `ON / OFF`, ESC `- - S +`, deck `3V3 / GND / VSYS`), any pin pitch | 0.8 / 0.15 |
+    | Pin names | connector pin functions at the pins (`GND D- D+`, `5V1`, `ON / OFF`, ESC `- - S +`, deck `3V3 / GND / VSYS`), any pin pitch | 0.7 / 0.15 |
     | IC names | `U1 BQ25606` ...: part number with the reference | 1.0 / 0.15 |
     | Connector / test-pad names | `Pi USB`, `DECK P1`, `NTC`, `BOOT` ... (not bold, labelled like parts) | 1.0 / 0.15 |
     | Block titles and board notes | `CHARGER`, `BOOST 5V1`, `FLOW DECK V2 (front ^)`, the bottom-side note | 1.2 / 0.2, bold |

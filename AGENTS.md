@@ -222,7 +222,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    cell tab polarity.
 5. **Board identity**: board name, revision (`V01`), `FRONT` / orientation arrow, and the side
    (`TOP` / `BOTTOM`) when both sides carry parts.
-6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 30 (values 0.7 mm, pin names 0.8 mm,
+6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 30 (values and pin names 0.7 mm,
    IC / connector names 1.0 mm, block titles 1.2 mm, board title 1.5 mm; strokes ≥ 0.15 mm), never shrunk; never over
    pads or exposed copper (silk is clipped by the mask), never under a part where it disappears once fitted. Bottom-side text is
    mirrored so it reads correctly from below.
@@ -236,7 +236,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    them, 0.1 mm line; the IC pin-1 dot outside its corner): horizontal part -> horizontal value centred above; vertical part ->
    vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
    stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes, never shrunk (table in
-   PLACEMENT_GUIDELINES rule 30): values / designators 0.7 mm, pin names 0.8 mm, IC / connector / test-pad names 1.0 mm,
+   PLACEMENT_GUIDELINES rule 30): values / designators / pin names 0.7 mm, IC / connector / test-pad names 1.0 mm,
    block titles and board notes 1.2 mm bold, board title 1.5 mm bold; a label that does not fit is discussed with the
    user.
    **Titles are horizontal:** block titles, IC names and connector names are printed horizontally (the generator

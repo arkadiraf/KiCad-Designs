@@ -191,6 +191,8 @@ PART_SET = {
     # 2.85 mm pitch (1.25 mm courtyard gaps): room for each vertical part's value to its left (label rule, 1 Dec)
     "R4": (-48.1, -24.85, None), "R3": (-45.25, -24.85, None), "R6": (-42.4, -24.85, None), "R5": (-39.55, -24.85, None),
     "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
+    "SW1": (-65.7, -5.46, None),         # 1.0 mm courtyard gap to J1 (user 1 Dec; the frame's pair sat 0.09 mm apart):
+                                         # SW1 0.46 mm down, J1 0.45 mm up (J1_DY), the pair stays centred on the tab
     # U2 TPS22810 Pico switch (moved 1 Dec, best routing position): its inputs come from the left (SYS from the charger
     # and SW1, PWR_SW from SW1 on the tab) and its output VSYS goes to Pico pin 39 (bottom-left), so the block runs
     # left -> right along the bottom edge on one line y -31.2 (D2 at -31.0), ending at pin 39: UVLO divider R9 / R10 / R11
@@ -205,7 +207,8 @@ PART_SET = {
 }
 # direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
 # router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
-GND_PATH = [(-62.6, -1.2), (-49.4, -1.2), (-49.4, 1.95), (-62.6, 1.95)]
+J1_DY = 0.45                # J1 0.45 mm up from the frame position (1.0 mm courtyard gap to SW1, user 1 Dec)
+GND_PATH = [(-62.6, -1.2), (-49.4, -1.2), (-49.4, 2.4), (-62.6, 2.4)]
 SW_M = (21.5, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
 BST_M = (5.5, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
@@ -377,7 +380,7 @@ def build_board(path):
         raise SystemExit(f"no position for {missing}")
     sys.path.insert(1, DRONE)
     import design as fdesign
-    place_usb(board, TAB["x0"], mirror_pt(*fdesign.FRAME_PLACE["J10"][:2], USB_M)[1])   # frame J10, mirrored
+    place_usb(board, TAB["x0"], mirror_pt(*fdesign.FRAME_PLACE["J10"][:2], USB_M)[1] + J1_DY)   # frame J10, mirrored
     for ref, (x, y, rot, side) in pos.items():
         place_part(board, ref, parts[ref][2], parts[ref][1], x, y, rot, side)
     # --- ESC seat J4 (plated holes, frame geometry; nets mirrored across the arm for an ESC on top) ---
@@ -871,7 +874,7 @@ def pours(board, zones):
 # silkscreen text sizes (user 1 Dec, PLACEMENT_GUIDELINES 5): one size per category, never shrunk; a label that does
 # not fit at its size is reported and discussed with the user. (height mm, stroke mm)
 SILK = {"value": (0.7, 0.15),         # 0.7: the largest that fits between two 0603 at 2.55 mm (silk box 0.05 mm)
-         "pin": (0.8, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
+         "pin": (0.7, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
         "block": (1.2, 0.2), "board": (1.5, 0.25)}
 # production method (user 1 Dec): "hand" (default) prints values / IC names on the silkscreen and the reference
 # designators on Fab; "machine" swaps them. Both sit at the same spots, so both assembly PDFs always exist.

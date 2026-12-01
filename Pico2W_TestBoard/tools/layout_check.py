@@ -202,7 +202,7 @@ b.Save(f'{ROOT}/build/airwires.kicad_pcb')
 # <= 0.65 mm) for anything that is not part of that IC's own circuit (parts sharing a non-GND net with it keep the
 # 0.5 mm minimum: decoupling, bootstrap, feedback parts sit at the pins per the datasheet).
 PREF, MINGAP, SPECIAL_GAP = 1.0, 0.5, 2.0   # between the KiCad library courtyards
-SPACING_OK = {("J1", "SW1"): "the frame's USB-C + slide switch pair on the tab, as on the frame"}
+SPACING_OK = {}                                     # agreed exceptions: (ref, ref) -> reason
 cbb, nets_of, special = {}, {}, set()
 for fp in b.GetFootprints():
     if fp.IsFlipped():
