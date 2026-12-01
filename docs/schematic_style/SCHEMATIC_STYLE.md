@@ -1,0 +1,309 @@
+# Schematic style guide (SparkFun-style)
+
+How schematics in this repository should look and be organised. The style follows SparkFun's open hardware:
+one framed **block per function**, a **power path that reads left to right**, **wires inside a block, labels between
+blocks**, and rails drawn as power symbols. This guide covers what they do (with the evidence), the rules we
+take from it, and how `gen_schematic.py` should produce it.
+
+Sections: 1 Sources · 2 Block split · 3 Power path · 4 Netting · 5 Part annotation · 6 Text, grid, sheets ·
+7 How this maps to our generators · 8 Review checklist
+
+---
+
+## 1. Sources studied
+
+| Design | Tool | What it shows | Reference image |
+|---|---|---|---|
+| **SparkFun Thing Plus ESP32-S3** v10 (2023, N. Seidle) | KiCad 7/8, `.kicad_sch` analysed directly | 2 sheets, 8 blocks, 78 global labels, 0 local labels | [sheet 1](sparkfun_reference/ThingPlus_ESP32-S3_sheet1.png), [sheet 2](sparkfun_reference/ThingPlus_ESP32-S3_sheet2_peripherals.png), [USB + regulation](sparkfun_reference/ThingPlus_ESP32-S3_usb_and_regulation.png), [MCU labels](sparkfun_reference/ThingPlus_ESP32-S3_mcu_labels.png), [PDF](sparkfun_reference/SparkFun_Thing_Plus_ESP32-S3.pdf) |
+| SparkFun Thing Plus ESP32-C6 v10 (2023) | EAGLE 9.6 | 1 sheet, 14 blocks; PMOS ideal-diode power path | [sheet](sparkfun_reference/ThingPlus_ESP32-C6_sheet.png), [power input](sparkfun_reference/ThingPlus_ESP32-C6_power_input.png) |
+| SparkFun Thing Plus RP2350 v10 (2024) | EAGLE 9.6 | 1 sheet, 15 blocks; LM66200 power mux | [sheet](sparkfun_reference/ThingPlus_RP2350_sheet.png), [power input](sparkfun_reference/ThingPlus_RP2350_power_input.png) |
+
+Sources: `github.com/sparkfun/SparkFun_Thing_Plus_ESP32-S3` (`Hardware/*.kicad_sch`,
+`docs/assets/board_files/*.pdf`), `SparkFun_Thing_Plus_ESP32_C6`, `SparkFun_Thing_Plus_RP2350`.
+The images are SparkFun hardware, © SparkFun Electronics, licensed **CC BY-SA 4.0**, and stored here only as
+reference.
+
+The patterns below hold for all three designs, whether drawn in EAGLE or KiCad, so they are a house style
+rather than one engineer's habit. Measured from the ESP32-S3 KiCad source:
+
+| Measured | Value |
+|---|---|
+| Net labels | 78 **global labels**, all `shape input`; **0 local labels**, 0 hierarchical labels |
+| Rails | power symbols only: `GND` (36), `3.3V` (8), `3.3V_P` (10), `VUSB` (7), `VBATT` (6), `VIN` (4) |
+| Block frames | dashed `polyline`s, default width, drawn edge to edge across the sheet (6 on sheet 1, 9 on sheet 2) |
+| Block titles | `text`, **3 mm** font; notes **1.27 mm** |
+| Hierarchy | root sheet (US Letter) + one `Peripherals` sheet (A4) shown as a small sheet symbol **with no sheet pins**. Everything connects through global labels and power symbols |
+| Wiring | 244 wires and 28 junctions in total. Parts inside a block are wired to each other |
+
+---
+
+## 2. Block split: one function per framed cell
+
+**What SparkFun does**
+
+* The sheet is divided by dashed lines into a grid of cells. Each cell has a title at the top and holds
+  **one function**: a chip together with all its support parts (decoupling, pull-ups, programming resistors,
+  status LED, connector).
+* Typical blocks on the ESP32-S3 board: *USB OTG*, *Voltage Regulation*, *ESP32-S3*, *Thing Plus Board Outline*
+  (sheet 1); *Peripheral Power Control*, *microSD*, *Fuel Gauge*, *Qwiic* (untitled), *RGB LED*, *LiPo Charger*
+  (sheet 2). The EAGLE boards break it down further: *USB-C Connector*, *Power Input and Voltage Regulator*,
+  *Battery Charger*, *Battery Fuel Gauge*, *16MB Flash*, *8MB PSRAM*, *Radio Module*, *µSD Card Socket*,
+  *Qwiic Connector*, *I2C Pullups*, *Peripheral Power Control*, *Debug Header*, *LEDs*, *Buttons*,
+  *Thing Plus Pinout*.
+* A block holds several parts when they serve one function: the USB block has the receptacle, its CC
+  resistors and the ESD array. Tiny functions get their own small cell (*Buttons*, *Power LED*, *I2C Pullups*).
+* The **MCU gets the largest cell**. Its boot and reset circuit, boot-pin notes and bulk decoupling sit
+  inside that cell, next to the chip.
+* A **board pinout block** (*Thing Plus Board Outline / Pinout*) draws the board's edge connector as one
+  logical symbol, with every pin labelled. It shows the board's external interface in one place.
+* Cell size follows content: the MCU cell spans two columns, small functions share a column.
+* Order on the sheet: **connector and power input at top left → regulation → charger and battery** along the
+  top row; the MCU in the middle; peripherals around it; the board pinout and title block at the right or bottom
+  right. Signal and power flow left to right, top to bottom.
+
+**Rules for our boards**
+
+1. Split the design into functional blocks before placing anything. A block is **one IC or connector plus
+   everything that exists only to serve it**. Name each block in plain words (`USB-C Input`,
+   `Charger BQ25606`, `5V Boost`, `Motor Driver A`, `IMU`, `Pico 2 W`, `Headers`).
+2. Draw the block grid with **dashed lines edge to edge** across the drawing area (not separate boxed
+   rectangles). Title each cell in 3 mm text, centred at the top of the cell.
+3. Every part belongs to exactly one block. Decoupling capacitors belong to the block of the pin they decouple.
+   Never collect them in a separate "decoupling" block on the far side of the sheet. The exception, as on the
+   RP2350 board, is a long row of identical decoupling capacitors for a large MCU: put it in a row under the MCU,
+   **inside the MCU block**.
+4. A function that repeats (two motor drivers, two ESC ports) gets one block per instance, drawn identically
+   and placed side by side.
+5. Always include a **board interface block**: every external connector, header or module socket, drawn with
+   its pins in physical order and a label on each pin.
+6. Put block-specific notes **inside the block, under the circuit** (see section 5).
+7. Use one sheet while the design fits on A3 or smaller. Beyond that, split by role (`Power`, `MCU + IO`,
+   `Peripherals`) and connect sheets with global labels and power symbols. Do not use hierarchical sheet pins.
+
+---
+
+## 3. Power path representation
+
+**What SparkFun does** (see the [ESP32-S3](sparkfun_reference/ThingPlus_ESP32-S3_usb_and_regulation.png),
+[ESP32-C6](sparkfun_reference/ThingPlus_ESP32-C6_power_input.png) and
+[RP2350](sparkfun_reference/ThingPlus_RP2350_power_input.png) crops)
+
+* The power path has **its own block** (*Voltage Regulation*, *3V3 Regulator*, *Power Input and Voltage
+  Regulator*), separate from the USB connector and the charger.
+* **Every rail has a name and appears only as a power symbol** (arrow up), never as a wire running between
+  blocks: `VUSB` / `V_USB` (USB 5 V after the connector), `VBATT` / `V_BATT` (battery), `VIN` (OR'd system
+  input), `3.3V` (main rail), `3.3V_P` / `3.3V_SW` (switched peripheral rail), `VOUT`.
+* Inside the power block, power **flows left to right**:
+  1. **Sources** enter at the left or top as rail symbols (`VUSB`, `VBATT`).
+  2. The **OR-ing element** is drawn in full: two Schottky diodes into `VIN` (ESP32-S3), a P-MOSFET ideal diode
+     plus a Schottky (ESP32-C6), or an LM66200 power mux (RP2350).
+  3. The OR'd node gets its own rail name (`VIN`), shown with a rail symbol so the board pinout block and
+     other blocks can use it.
+  4. An optional **cut-jumper or measurement jumper** in series (`MEAS`: "Cut MEAS jumper to measure total
+     board current consumption").
+  5. **Regulator**: input capacitor to the left of `IN`, `EN` pulled up to the input through a resistor
+     (100 k / 1 M), and an `EN` global label so the board pinout block can reach it.
+  6. **Output**: the `3.3V` rail symbol right above the output node at the right, then the output capacitors.
+* **Ratings are printed next to every power-path part**: diodes `BAT60A / 0.28V / 10V / 3A`, MOSFETs
+  `20V/4.2A/52mΩ/1.4W`, capacitors `2.2uF / 10V / 10%`, and the regulator's limits as a note:
+  "Vin Max: 5.5V, Iout Max: 600mA".
+* **Capacitors stand vertically, rail on top, a GND symbol below.** Each capacitor has its own GND symbol;
+  there are no GND bus wires.
+* **GND is a down-pointing GND symbol at every ground pin.** No ground wire leaves a part.
+* **Switched rails get their own block** (*Peripheral Power Control*): a second LDO or a P-MOSFET switch, its
+  control label (`ESP45/Q_EN`, `PERIPH_PWR`), a default-state pull resistor and jumper, and a note on the
+  default behaviour ("Default: Peripheral Power is on. If LP_CTL jumper is cut and ESP32 goes to sleep,
+  Peripheral Power is turned off."). Loads on the switched rail use the `3.3V_P` symbol, so each load's
+  supply is obvious at a glance.
+* The **charger** is its own block: `VUSB` in, `VBATT` out, the battery connector next to it, the charge-current
+  formula as a note ("I_CHG = 1000 / R_PROG, R_PROG = 2k → 500 mA"), and the charge LED with its cut jumper.
+* Status and power LEDs sit with their rail or function and have a cut jumper ("Cut PWR jumper to remove power
+  LED").
+
+**Rules for our boards**
+
+1. Give each rail a short, unique name that says what it is: `VUSB`, `VBAT`, `VSYS`, `5V`, `3V3`, `3V3_P`,
+   `VMOT`. Use these names unchanged in `design.py`, on the schematic, on the PCB and on the silkscreen. A
+   rail that can be switched off gets its own name. Never reuse the parent rail's name for it.
+2. Draw **one power-path block** that runs left to right: sources → protection / OR-ing → system rail →
+   regulators / converters → output rails. Each converter can be its own block when it has many parts
+   (inductor, feedback divider, compensation). The block chain must still read left to right.
+3. Rails appear **only as power symbols**: an up arrow for positive rails, a down GND symbol for ground. A power
+   symbol sits directly on the node (or on a short stub), placed above the part for supplies and below it for
+   ground. Never draw a rail as a long wire across the sheet or out of a block.
+4. Draw protection and OR-ing in full: reverse-polarity FET, ideal diode, Schottky OR, load switch, fuse,
+   measurement jumper. Put the **rating on the sheet next to each part** (V / I / Rds(on) / Vf), and the
+   converter's limits and set-point formula as a note in the block ("VOUT = 0.6 V × (1 + R1/R2) = 5.1 V",
+   "ILIM = 2 A").
+5. Capacitors stand vertically between the rail and their own GND symbol. Input capacitors go to the left of
+   the converter, output capacitors to its right.
+6. Each regulator `EN` / `PG` / `nFAULT` gets a pull resistor in the power block and a global label, so the MCU
+   block can drive or read it by name.
+7. Keep `PWR_FLAG`s, which KiCad ERC needs, on the source rails (`VUSB`, `VBAT`, `GND`) next to their
+   connectors. Do not group them in a corner.
+
+---
+
+## 4. Netting: wires inside a block, labels between blocks
+
+**What SparkFun does**
+
+* **Inside a block, parts are wired.** USB receptacle → ESD array → D+/D− labels, CC pins → 5.1 k resistors →
+  GND, regulator → capacitors: all drawn as real wires with junction dots.
+* **Between blocks, signals use global labels only** (all `shape input`, a flag shape), never wires crossing
+  a dashed line. The same label name appears in each block that uses the net, on every sheet.
+* **At the MCU, every used GPIO pin gets a short stub and a label, even when the net only goes to the board
+  edge.** Labels are aligned in one column off the pin ends.
+* **MCU nets are named after the MCU pin and its role**: `ESP<n>/<FUNCTION>`, e.g. `ESP8/SDA`, `ESP9/SCL`,
+  `ESP11/PICO`, `ESP43/TXO`, `ESP45/Q_EN`, `ESP48/SDIO_~{DET}`. A pin with no fixed role keeps just the pin name
+  (`ESP1`, `ESP21`). Any label, anywhere on the sheet, therefore tells you which MCU pin it is and what it does.
+  The RP2350 board uses the same idea with role names (`WL_GPIO2`, `PSRAM_CS`).
+* **Active-low signals have an overbar**: `ESP~{RST}`, `ESP35/~{ALRT}`, `~{ON}`.
+* **Unused MCU pins** are left open. Pins that must never be used are typed `no_connect` in the library symbol,
+  so they draw an `×`, and a note gives the reason (IO26: "connects to the embedded PSRAM on -N4R2 modules").
+  Plain spare pins (IO36, IO37) get no marker at all; the sheet itself contains no placed no-connect flags.
+* **Rails and GND are never labels**: they are always power symbols (section 3).
+* **The board pinout block repeats the MCU labels** on the edge-connector pins (`ESP8/SDA` on `SDA`). This is
+  how the reader traces a header pin to the MCU.
+* **Peripheral blocks use the same full label** at the peripheral pin (`ESP33/SDIO3` at the microSD DAT3 pin).
+* **Short pin stubs**: pin → 1–2 grid units of wire → label. Pull-ups hang from their rail symbol and join the
+  signal wire with a junction (I²C pull-ups, microSD pull-ups).
+
+**Rules for our boards**
+
+1. **Classify every net in `design.py`** and draw it accordingly:
+
+   | Net class | Test | How it's drawn |
+   |---|---|---|
+   | Rail | net is in `RAILS` (incl. GND) | power symbol at each pin node, never a label or a long wire |
+   | Local | all pins in one block | **wires**, with junction dots at T-joints; no label |
+   | Inter-block | pins in two or more blocks | wires within each block, ending in a **global label** (`shape input`), one per block that uses the net |
+   | MCU / module pin | net touches the MCU or module | stub + global label at the MCU pin, even if it only goes to a header |
+
+2. **Name nets after the MCU pin and the role**: `GP<n>_<ROLE>` for Pico boards (`GP4_SDA`, `GP5_SCL`,
+   `GP0_TX`, `GP16_MOT_A_IN1`). Use `/` only if every tool in the pipeline accepts it (KiCad stores it as
+   `{slash}`; the PCB, BOM and firmware checkers must handle that). The `_` form is the safe default. Nets
+   that don't touch the MCU use role names (`USB_DP`, `CHG_STAT`, `BOOST_EN`).
+3. Use overbar syntax for active-low nets in labels (`~{RST}`, `~{CHG}`, `~{FAULT}`). The net name in
+   `design.py` uses an `N` prefix or `_N` suffix (`nFAULT`); the generator converts it.
+4. Mark every unconnected IC pin with a placed no-connect `×` (stricter than SparkFun, so ERC stays clean),
+   and add a note where the reason isn't obvious.
+5. Keep stubs short (2.54 mm) and labels in a straight column alongside the pins. Labels point away from the
+   part.
+6. Never route a wire across a block boundary. If a wire wants to cross, the net is inter-block and gets labels.
+
+---
+
+## 5. Part annotation
+
+**What SparkFun does**
+
+* **Visible fields per part type** (KiCad source):
+  * resistors: reference + value (`R13 / 100k`);
+  * capacitors: reference + value + **Voltage** + **Tolerance** (`C10 / 2.2uF / 10V / 10%`), each on its own
+    line. The extra fields render in the field colour (purple), so ratings stand out;
+  * diodes: part + Vf + Vr + If (`BAT60A / 0.28V / 10V / 3A`);
+  * LEDs: colour (`Red`, `Green`, `Yellow`);
+  * ICs: reference + part number above the body, ordering code under it where it matters
+    (`ESP32-S3-MINI-1-N4R2 (4MB Flash / 2MB PSRAM)`);
+  * buttons and switches: footprint description (`SMD_4.6x2.8mm_h2.5mm`).
+* **Hidden fields** carry the BOM data: `Footprint`, `Datasheet` (URL), `Description`, `PROD_ID` (SparkFun stock
+  ID), regulator `VMax` / `Imax` / `Iq`.
+* **"Atomic" library parts**: the symbol name says value, package, voltage and tolerance
+  (`SparkFun-Capacitor:2.2uF_0402_10V_10%`, `SparkFun-Resistor:10k_0402`), so a part can't be picked without
+  its rating.
+* **Notes at 1.27 mm, inside the block**, of these kinds:
+  * jumper behaviour: "Cut SHLD jumper to disconnect USB shield", "Cut I2C jumper to remove pull-up resistors";
+  * formulas and set-points: "I_CHG = 1000 / R_PROG", "R_PROG = 2k : I_CHG = 500mA";
+  * addresses: "7-bit I2C Address: 0x36";
+  * pin cautions: "Use boot control pins with caution: 0, 3, 45, 46", "IO45: Pull-down at boot";
+  * layout data: USB differential-pair impedance calculation (stack-up, Er, trace width and spacing);
+  * warnings: "Do not set SP3 pins high while the µSD card is unpowered".
+* **Solder jumpers are drawn on the schematic** (`SolderJumper_2_Bridged`), with their default state and a
+  note on cutting them.
+
+**Rules for our boards**
+
+1. The generator gives each part type its visible fields from the BOM in `design.py`:
+   resistors `value`; capacitors `value / voltage / tolerance`; diodes and FETs their key ratings; LEDs their
+   colour; ICs the part number. Datasheet URL, footprint, MPN and supplier PN are hidden fields.
+2. A `Voltage` field is required for every capacitor and checked by `check_bom.py`. Rail voltage × 1.5 (×2
+   for ceramics on a 5 V rail or higher) is the minimum rating.
+3. Every jumper, DNP option and footprint alternative (diode vs 0 Ω on the same pads, AGENTS.md §1.4) is drawn
+   with its default state and a one-line note in its block.
+4. Every block with a formula-set value (charge current, output voltage, current limit, LED current, I²C
+   address) states the formula and the result in a note.
+
+---
+
+## 6. Text, grid and sheet
+
+| Item | Convention |
+|---|---|
+| Grid | 1.27 mm (50 mil); symbol origins and wire ends on grid |
+| Block titles | 3 mm text, centred at the top of the cell |
+| Notes, fields, labels | 1.27 mm |
+| Block dividers | dashed `polyline`, default width, edge to edge |
+| Sheet | smallest of A4 / A3 / US Letter that holds the blocks without crowding; landscape |
+| Title block | title, date, revision (`v10` style, ours `V01`), designer / "Generated by …" comment |
+| Junctions | dot at every T-joint; no 4-way crossings |
+| Logos | SparkFun puts its logo, OSHW and Qwiic logos and ordering notes in the bottom-right corner. **Don't copy their branding**: we borrow the layout style only. Use our own title block. |
+
+---
+
+## 7. How this maps to our generators
+
+Today `gen_schematic.py` (Drone_1S_Pico2W, PicoBalancer, Pico_Alvik_Adapter) puts a **local label on every pin**,
+packs parts into titled regions automatically, and draws no wires between parts. That is correct, but it reads
+as a list of parts, not as a circuit. To reach this style, extend `design.py` and the generator as follows.
+
+**`design.py`: describe blocks and rails**
+
+```python
+RAILS = ["GND", "VUSB", "VBAT", "VSYS", "5V", "3V3", "3V3_P"]     # drawn as power symbols only
+
+SCH_BLOCKS = [   # grid cell (col, row, col_span, row_span) on the sheet; parts placed relative to the cell
+    dict(title="USB-C Input",  cell=(0, 0, 1, 1), parts={"J1": (10, 20), "R1": (30, 30), "R2": (36, 30), "D1": (50, 20)}),
+    dict(title="Power Path",   cell=(1, 0, 2, 1), parts={"Q1": (12, 18), "U2": (40, 20), "C3": (30, 26), "C4": (60, 26)},
+         notes=["VIN max 5.5 V, IOUT max 600 mA"]),
+    dict(title="Pico 2 W",     cell=(0, 1, 2, 2), parts={"U1": (40, 10)}),
+    dict(title="Headers",      cell=(2, 1, 1, 2), parts={"J2": (20, 10), "J3": (50, 10)}),
+]
+RATINGS = {"Q1": "20V/4.2A/52mΩ", "D1": "0.3V/20V/2A"}           # printed next to the part
+```
+
+**`gen_schematic.py`: drawing rules**
+
+1. Draw the dashed dividers from the `cell` grid; put the title at the top centre of each cell (3 mm).
+2. Place each part at its block-relative position, snapped to 1.27 mm.
+3. For each pin, take the net class (section 4):
+   * **rail** → a short stub plus a power symbol, pointing up for supplies and down for GND;
+   * **local** → route an orthogonal wire to the other pins of the net in the same block (simple L or Z
+     routes between pins, with a junction at each T); fall back to a local label only if the route would
+     cross another pin's stub;
+   * **inter-block / MCU** → stub + global label (`shape input`), aligned in a column.
+4. Add the visible fields from section 5 and the ratings from `RATINGS`; put block notes under the circuit.
+5. Keep the safety checks from AGENTS.md §5 (no wire passing an adjacent pin stub, `check_netlist.py` must
+   still print `NETLIST OK`). Add one check: **no wire crosses a block divider**.
+
+Migrate one board at a time, the next time its schematic changes. Start with the board that has the richest power
+path (PicoBalancer: USB-C → BQ25606 → VSYS → TPS61235P 5.1 V → 3V3), because the power-path rules gain the most
+there. ERC is run in KiCad 10 (`kicad10 kicad-cli sch erc`); the restyled schematic must keep the same netlist
+as before. Compare the two netlists to prove it.
+
+---
+
+## 8. Review checklist
+
+* [ ] Every part sits in exactly one titled block; the blocks are separated by dashed lines.
+* [ ] One block per function; the MCU block has the largest cell; there is a board interface block.
+* [ ] The power path reads left to right: sources → protection / OR-ing → system rail → regulators → outputs.
+* [ ] Every rail is a power symbol with a unique name; no rail is drawn as a label or a long wire.
+* [ ] Every power-path part shows its rating; every converter shows its limits / set-point formula.
+* [ ] Each capacitor stands vertically with its own GND symbol; input caps left of the converter, output caps right.
+* [ ] Wires inside blocks; global labels between blocks; no wire crosses a divider.
+* [ ] MCU nets are named `<pin>_<ROLE>`; the same name is used at the MCU, the peripheral and the header.
+* [ ] Active-low nets have an overbar; unconnected IC pins have `×`.
+* [ ] Capacitors show value / voltage / tolerance; resistors show their value; LEDs their colour.
+* [ ] Every jumper / DNP option shows its default state and has a note.
+* [ ] `NETLIST OK`; ERC clean in KiCad 10 (or the remaining warnings listed and explained).

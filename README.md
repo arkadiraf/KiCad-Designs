@@ -30,3 +30,4 @@ Stock passives (0603 R / C sample book, 0805 LEDs) for all boards: `python Order
   libraries, so later designs can reuse them.
 
 Workflow for new projects (design-as-code generators, checks, manufacturing outputs): see [AGENTS.md](AGENTS.md).
+Schematic style (block layout, power path, net labels): see [docs/schematic_style/SCHEMATIC_STYLE.md](docs/schematic_style/SCHEMATIC_STYLE.md).

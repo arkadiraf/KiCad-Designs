@@ -118,6 +118,9 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
 * **Antenna / RF modules:** respect the datasheet keep-out. Cut a board notch rather than just
   leaving out copper, and keep copper out from under module test pads.
 * **Silkscreen markings:** see section 5a (a design requirement, not decoration).
+* **Schematic style:** follow [docs/schematic_style/SCHEMATIC_STYLE.md](docs/schematic_style/SCHEMATIC_STYLE.md)
+  (SparkFun-style: one dashed block per function, power path left to right, rails as power symbols, wires
+  inside blocks and global labels between them). Apply it to a board's schematic the next time it changes.
 
 ## 5a. Silkscreen for hand assembly (required)
 
