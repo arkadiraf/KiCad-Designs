@@ -220,8 +220,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
 4. **Every connector shows pin 1 and its pin functions** where there's room: power polarity (`+` / `-`,
    `BAT+`), signal names (`GND D- D+ GND`, `- - S +` on ESC seats), switch positions (`ON` / `OFF`),
    cell tab polarity.
-5. **Board identity**: board name, revision (`V01`), `FRONT` / orientation arrow, and the side
-   (`TOP` / `BOTTOM`) when both sides carry parts, unless the user says otherwise (Pico2W_TestBoard: name only).
+5. **Board identity**: board name and revision (`V01`), and a `FRONT` / orientation arrow where it matters.
 6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 30 (values and pin names 0.7 mm,
    IC / connector names 1.0 mm, block titles 1.2 mm, board title 3.0 mm; strokes ≥ 0.15 mm), never shrunk; never over
    pads or exposed copper (silk is clipped by the mask), never under a part where it disappears once fitted. Bottom-side text is

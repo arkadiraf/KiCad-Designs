@@ -955,7 +955,7 @@ def silk(board):
     x0, y0, x1, y1 = ANT_KEEPOUT
     dp.poly(board, [V(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], pcbnew.F_SilkS, SILK_BOX[1])
     fixed = [("ANTENNA", "F", (x0 + x1) / 2, (y1 + 17.8) / 2, SILK["block"][0], True, 0)]
-    # board title without TOP / BOTTOM on this board (user 1 Dec), mid top; the same on the bottom (mirrored)
+    # board title (name + revision), mid top; the same on the bottom (mirrored)
     fixed += [(f"PICO 2W TEST BOARD {rev}", "F", 0.0, 31.0, SILK["board"][0], True, 0),
              (f"PICO 2W TEST BOARD {rev}", "B", 0.0, 14.0, SILK["board"][0], True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, SILK["block"][0], True, 0),   # bottom block note

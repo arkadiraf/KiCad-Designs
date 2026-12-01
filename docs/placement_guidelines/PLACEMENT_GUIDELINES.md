@@ -117,7 +117,7 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     | IC names | `U1 BQ25606` ...: part number with the reference | 1.0 / 0.15 |
     | Connector / test-pad names | `Pi USB`, `DECK P1`, `NTC`, `BOOT` ... (not bold, labelled like parts) | 1.0 / 0.15 |
     | Block titles and board notes | `CHARGER`, `BOOST 5V1`, `FLOW DECK V2 (front ^)`, the bottom-side note | 1.2 / 0.2, bold |
-    | Board title | `PICO 2W TEST BOARD V01` (this board: no TOP / BOTTOM, user 1 Dec) | 3.0 / 0.5, bold |
+    | Board title | board name and revision, e.g. `PICO 2W TEST BOARD V01` | 3.0 / 0.5, bold |
 
     The generator holds them in one table (`SILK` in `Pico2W_TestBoard/tools/gen_pcb.py`, passed to `silk_pass` as
     `fixed_sizes`); after a run, list every silkscreen text by size and check each falls in its category.
