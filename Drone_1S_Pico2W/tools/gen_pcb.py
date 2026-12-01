@@ -656,7 +656,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 tb = tbox(t)
                 tw, th = (tb[3] - tb[1], tb[2] - tb[0]) if ang == 90 else (tb[2] - tb[0], tb[3] - tb[1])
                 cands = []
-                for g in ((0.0, 0.1, 0.25, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7)):   # bbox includes the courtyard
+                for g in ((0.2, 0.3, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7)):   # ink 0.2 mm from the part box (pads + body)
                     cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                   "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)

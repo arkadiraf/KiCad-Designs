@@ -86,7 +86,8 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 
 25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
 26. **Value position: rotated with the part, on its top side, on its border.** The value reads along the part and sits
-    right on the part's bounding-box edge (pads + body, 0.2 mm clear of the pads), on the part's "top" side in its own frame: a horizontal part has its value
+    **0.2 mm from the part's bounding box** (pads + body: never on the copper, never under
+    the body where the fitted part would hide it; the box itself is on the courtyard layer, not printed), on the part's "top" side in its own frame: a horizontal part has its value
     horizontal, centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its
     **left**. Text sizes are fixed per category (section 5a of AGENTS.md / `SILK` in the generator) and never shrunk.
     The stock silkscreen body marks of passives (the short lines above / below an 0603 body) are removed: the value

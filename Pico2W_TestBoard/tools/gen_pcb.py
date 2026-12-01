@@ -195,8 +195,8 @@ PART_SET = {
     # and SW1, PWR_SW from SW1 on the tab) and its output VSYS goes to Pico pin 39 (bottom-left), so the block runs
     # left -> right along the bottom edge on one line y -31.2 (D2 at -31.0), ending at pin 39: UVLO divider R9 / R10 / R11
     # (UVLO pads down, joined along the bottom), C9 (SYS in), U2, C10 (VSYS_SW out), D2 (VSYS pad on pin 39's line)
-    "R9": (-49.825, -31.2, 270), "R10": (-46.975, -31.2, 90), "R11": (-44.125, -31.2, 90),   # 2.85 mm pitch
-    "C9": (-41.275, -31.2, 270), "U2": (-37.405, -31.2, None), "C10": (-33.3, -31.2, 270),
+    "R9": (-50.025, -31.2, 270), "R10": (-47.175, -31.2, 90), "R11": (-44.325, -31.2, 90),   # 2.85 mm pitch
+    "C9": (-41.475, -31.2, 270), "U2": (-37.605, -31.2, None), "C10": (-33.5, -31.2, 270),
     "D2": (-30.265, -31.0, 270),
     # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
     "C22": (19.7, 6.7, None), "C23": (23.1, 6.7, None), "C24": (26.5, 6.7, None),
