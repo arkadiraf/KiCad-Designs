@@ -751,6 +751,22 @@ def vbus_route(board):
     return [], tracks, vias
 
 
+def fast_hand_routes(board):
+    """Routing step 3 hand routes (user 1 Dec), drawn before the plane fan-out so the GND stubs keep clear of them:
+    * USB D+ / D- (Pico underside TP3 / TP2 -> J3): both on F.Cu, side by side, no vias: below the Pico's pin 1, up
+      beside J3, across above J3's body (VSYS moved up out of this corridor) and straight down into J3's pins (J3 can
+      only be entered from above, between its mounting tabs). D- 27.3 mm, D+ 26.1 mm.
+    * crystal XOUT: U6 pin 26 -> Y1 pad 2 on F.Cu next to XIN, no vias."""
+    dm, dp = pad_xy(board, "U3", "TP2"), pad_xy(board, "U3", "TP3")
+    jm, jp = pad_xy(board, "J3", "2"), pad_xy(board, "J3", "3")
+    top = jm[1] + 0.77                                 # J3 pin top edge (pads 1.55 mm tall)
+    tracks = [("USB_DM", 0.2, [dm, (dm[0], -34.0), (-3.95, -34.0), (-3.95, -29.25), (jm[0], -29.25), (jm[0], top)], "F"),
+              ("USB_DP", 0.2, [dp, (dp[0], -33.45), (-4.4, -33.45), (-4.4, -28.8), (jp[0], -28.8), (jp[0], top)], "F")]
+    xo, y2 = pad_xy(board, "U6", "26"), pad_xy(board, "Y1", "2")
+    tracks.append(("IMU2_XOUT", 0.2, [xo, (xo[0] + 1.54, xo[1]), (y2[0] - 0.6, y2[1] + 0.3)], "F"))   # Y1 at 90: pads lie across
+    return [], tracks, []
+
+
 def b_cu_5v1(board):
     """Boost output 5V1 (2.44 A) to the Pi connector J2 on B.Cu (user 1 Dec): a F.Cu 5V1 pad area under C24's 5V1 pad
     with 3 vias (~1 A each), a 1.0 mm B.Cu track down past the deck headers (SMD, top) and along the bottom edge to
@@ -773,7 +789,8 @@ def power_copper(board):
     z2, t2, v2 = esc_layout(board)
     z3, t3, v3 = b_cu_5v1(board)
     z4, t4, v4 = vbus_route(board)
-    zones, tracks, vias = z1 + z2 + z3 + z4, t1 + t2 + t3 + t4, v1 + v2 + v3 + v4
+    z5, t5, v5 = fast_hand_routes(board)
+    zones, tracks, vias = z1 + z2 + z3 + z4 + z5, t1 + t2 + t3 + t4 + t5, v1 + v2 + v3 + v4 + v5
     zones += zone_bridges(board, zones)
     zone_pad_check(board, zones)
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
