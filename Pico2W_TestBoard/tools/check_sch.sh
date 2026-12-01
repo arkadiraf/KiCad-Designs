@@ -26,3 +26,5 @@ for s in d['sheets']:
         print('  ', s['path'], v['severity'], v['type'], '|', v['description'], '|', '; '.join(i['description'] for i in v['items'])[:160])
 PY
 pdftoppm -r 60 -png ../docs/${P}_Schematic.pdf ../build/sch
+# README / review previews, always from the current PDF (they went stale when made by hand)
+pdftoppm -r 110 -png ../docs/${P}_Schematic.pdf ../build/schx && cp ../build/schx-1.png ../docs/schematic-1.png && cp ../build/schx-2.png ../docs/schematic-2.png
