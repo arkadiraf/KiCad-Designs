@@ -732,6 +732,25 @@ def zone_pad_check(board, zones):
     return miss
 
 
+def vbus_route(board):
+    """VBUS (3.2 A) hand route (routing step 1): J1's two VBUS pin locations (A9 / B4 and A4 / B9) each get a 0.5 mm
+    F.Cu neck east to 2 vias (above the F.Cu GND path), a 1.0 mm B.Cu track joins them and runs down under the GND path
+    to the charger's VBUS zone (C1, U1 pins 24 / 1), where 3 vias come up: 4 / 3 vias at the ends (~1 A each)."""
+    lo, hi = pad_xy(board, "J1", "A9"), pad_xy(board, "J1", "A4")
+    c1 = pad_xy(board, "C1", "1")
+    xa, xb = lo[0] + 1.7, lo[0] + 2.6                  # via columns east of the pin row
+    bx = lo[0] + 3.3                                   # B.Cu run 1 mm inside the tab / body edge fillet
+    tracks = [("VBUS", 0.5, [lo, (xb, lo[1])], "F"), ("VBUS", 0.5, [hi, (xb, hi[1])], "F")]
+    vias = [("VBUS", x, y) for x in (xa, xb) for y in (lo[1], hi[1])]
+    zx, zy = c1[0] - 1.1, c1[1]                        # charger end: vias in the VBUS zone, west of C1's VBUS pad
+    cv = [(zx, zy + 0.4), (zx, zy - 0.4), (zx + 0.85, zy + 0.75)]
+    vias += [("VBUS", x, y) for x, y in cv]
+    tracks += [("VBUS", 1.0, [(xa, hi[1]), (bx, hi[1])], "B"), ("VBUS", 1.0, [(xa, lo[1]), (bx, lo[1])], "B"),
+               ("VBUS", 1.0, [(bx, hi[1]), (bx, zy + 2.0), (zx + 0.4, zy + 2.0), (zx, zy + 1.6), (zx, zy - 0.4)], "B"),
+               ("VBUS", 1.0, [(zx, zy + 0.4), (zx + 0.85, zy + 0.75)], "B")]
+    return [], tracks, vias
+
+
 def b_cu_5v1(board):
     """Boost output 5V1 (2.44 A) to the Pi connector J2 on B.Cu (user 1 Dec): a F.Cu 5V1 pad area under C24's 5V1 pad
     with 3 vias (~1 A each), a 1.0 mm B.Cu track down past the deck headers (SMD, top) and along the bottom edge to
@@ -753,7 +772,8 @@ def power_copper(board):
     z1, t1, v1 = frame_copper(board)
     z2, t2, v2 = esc_layout(board)
     z3, t3, v3 = b_cu_5v1(board)
-    zones, tracks, vias = z1 + z2 + z3, t1 + t2 + t3, v1 + v2 + v3
+    z4, t4, v4 = vbus_route(board)
+    zones, tracks, vias = z1 + z2 + z3 + z4, t1 + t2 + t3 + t4, v1 + v2 + v3 + v4
     zones += zone_bridges(board, zones)
     zone_pad_check(board, zones)
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
