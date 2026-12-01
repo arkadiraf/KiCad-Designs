@@ -974,7 +974,7 @@ def silk(board):
                         prefer=prefer, horizontal=horizontal, record=record,
                         fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")}, ink_box=True,
                         anchor=anchor,
-                        no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
+                        no_pin1={"BT1", "J1", "SW1", "J4", "H1", "R28"},   # R28: symmetric shunt, no pin 1,
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
     titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)", "18650: + toward the ESC"}
     for t in board.Drawings():                         # title strokes per SILK (bold text would be 0.2 x height)
