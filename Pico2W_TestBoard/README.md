@@ -158,7 +158,8 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   fine-pitch IC (U1, U4, U5, U6, U7, U8) has its decoupling caps at the pins, each side in one row / column with the
   caps' orientation and the resistors aligned after them (0 alignment issues); courtyard gaps >= 0.5 mm everywhere,
   1.0 mm where nothing constrains them, no unrelated part within 2 mm of a fine-pitch IC; `flip180: none`; no via under
-  a part. BNO086 crystal moved beside its XIN / XOUT pins with the load caps in line. Frame-block parts have absolute
+  a part. BNO086 crystal moved beside its XIN / XOUT pins with the load caps in line. The ESC current-sense RC (R29 / C29) sits at
+  the Pico ADC pin (GP27, pin 32), on the pin's line (routing guideline rule 19); C6 stays on U1's REGN pin line. Frame-block parts have absolute
   positions (`PART_SET`); their copper areas follow through same-net bridge zones (`zone_bridges()`). Pour preview
   without routes: DRC 0 ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only).
 * Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.

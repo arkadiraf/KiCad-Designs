@@ -215,8 +215,8 @@ ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row
 ESC_BOTTOM = {
     "U8": (31.0, 12.0, 0), "C26": (31.0, 15.05, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 6.0, 270),
     "R28": (37.95, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
-    # MCP6C04: C27 / C28 on U9's centre line, R29 + C29 (output RC) in one row above (1 mm gaps)
-    "U9": (39.5, 2.6, 0), "C27": (35.0, 2.6, 270), "C28": (43.42, 2.6, 90), "R29": (36.82, -1.2, 180), "C29": (40.87, -1.2, 0),
+    # MCP6C04: C27 / C28 on U9's centre line; the output RC (R29 / C29) sits at the Pico ADC pin (PLACE_TOP)
+    "U9": (39.5, 2.6, 0), "C27": (35.0, 2.6, 270), "C28": (43.42, 2.6, 90),
 }
 
 PLACE_TOP = {
@@ -236,7 +236,10 @@ PLACE_TOP = {
     "TP1": (22.5, 24.45, 0), "TP2": (22.5, 20.8, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.5, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
-    "TH1": (-33.0, -13.0, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
+    "TH1": (-34.5, -15.5, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
+    # ESC current-sense RC filter at the receiving end (ROUTING_GUIDELINES rule 19, user 1 Dec): on the line of Pico
+    # pin 32 (GP27, ESC_ISENSE): R29 in series, C29 standing at the pin, R29.2 -> C29.1 -> pin straight along y -11.81
+    "R29": (-33.3, -11.81, 0), "C29": (-30.0, -12.59, 270),
     "R8": (-38.0, -25.8, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0), "C11": (35.6, 16.0, 0),   # VBAT / 2
 }
