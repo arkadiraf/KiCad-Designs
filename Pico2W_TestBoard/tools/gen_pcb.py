@@ -195,7 +195,7 @@ PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-38.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "L2": (-2.5, -17.5, 0), "C14": (-2.5, -20.0, 0),
+    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "C30": (-0.5, -29.6, 0), "L2": (-2.5, -17.5, 0), "C14": (-2.5, -20.0, 0),
     "U5": (9.0, -26.0, 0), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 0), "R14": (10.5, -18.0, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end
     "U6": (1.5, 19.0, 0), "Y1": (1.5, 13.5, 0), "C15": (-2.0, 13.5, 90), "C16": (5.0, 13.5, 90),
@@ -622,10 +622,12 @@ def silk(board):
               "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086"}
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
     pad_labels += [("SW1", 1, "ON", "F", 0.8), ("SW1", 3, "OFF", "F", 0.8)]
-    fixed = [(f"PICO 2W TEST BOARD {rev}", "F", 30.0, 22.0, 1.2, True, 0),
-             (f"PICO 2W TEST BOARD {rev}", "B", 0.0, 14.0, 1.2, True, 0),
+    # review decision 19: power pins named on the deck headers (P1: 3V3 / GND, P2: VSYS)
+    pad_labels += [("P1", 1, "3V3", "F", 0.8), ("P1", 10, "GND", "F", 0.8), ("P2", 9, "VSYS", "F", 0.8)]
+    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 30.0, 22.0, 1.2, True, 0),      # review decisions 18 / 22
+             (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, 1.2, True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
-             ("CHARGER", "F", -41.0, 7.0, 1.0, True, 0), ("PICO SWITCH", "F", 1.0, -3.0, 1.0, True, 0),
+             ("CHARGER", "F", -44.0, -11.0, 1.0, True, 0), ("PICO SWITCH", "F", 1.0, -3.0, 1.0, True, 0),
              ("BOOST 5V1", "F", 17.0, 7.0, 1.0, True, 0), ("ESC SWITCH + SENSE", "F", 33.0, -6.5, 1.0, True, 0),
              ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
              ("SENSORS", "F", 0.0, -30.0, 1.0, True, 0), ("BNO086", "F", 0.0, 26.0, 1.0, True, 0),

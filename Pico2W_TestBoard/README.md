@@ -117,6 +117,26 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 * The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
   approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).
 
+## Design review of 30 Nov 2026: what applies here
+
+From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision numbers from its section 5):
+
+| Review item | This board |
+|---|---|
+| 1 RP2350-E9 vs 100 k pull-downs | R24 (BOOST_EN) and R27 (ON1) stay 100 k, as on the frame. **Firmware:** drive ON1 / BOOST_EN as outputs (low = off), never as inputs with IE set; read CHIP_ID.REVISION at boot (A2 = affected). **Bring-up:** measure both lines through a watchdog reset with the motor enabled; if an A2 part holds them high, fit 4.7 k on the same pads |
+| 2 USB4105 hole clearance | approved land pattern; rule exception scoped to J1 (`Pico2W_TestBoard.kicad_dru`) |
+| 3 2.82 A charge into one cell | kept (Molicel P28A: 2.8 A standard, 6 A max) |
+| 4 / 21 Samtec TMM SMD pads on P1 / P2 | same footprint (approved). **Assembly:** keep the posts full length (3.20 mm) until a Flow deck is actually used |
+| 5 Pico switch on SYS, not BAT | done: TPS22810 VIN = SYS (as the frame); boost and ESC on BAT |
+| 16 BMI088: 100 nF per supply pin | done: C30 at VDDIO added to the FC circuit (C12 at VDD) |
+| 18 / 22 TOP / BOTTOM labels | done: board name with TOP / BOTTOM on both sides; Flow deck front arrow |
+| 19 power pins on connectors | done: P1 3V3 (1) / GND (10), P2 VSYS (9); J2 5V1 / GND, J3 GND D- D+ GND |
+| 23 cell - tab via count | done, both contacts: B.Cu islands with 30 GND vias (-) and 64 BAT vias (+) |
+| 24 PH-2 rated 2 A vs boost limit 2.44 A | J2 as on the frame; **prefer soldering the Pi's power wires straight to J2's pads** |
+| 28 ESC pad order (verified on the frame, ESC below) | the ESC sits on top here, seat mirrored: **re-check + S - - on the real ESC before soldering** |
+| PRPC header drawing (section 11) | ESC seat holes 1.0 mm / pads 1.7 mm = the recommended layout; the + post carries the ESC current soldered at both ends (< 1 mOhm) |
+| Clean-up (dangling vias) | checked after routing (DRC) |
+
 ## Regenerate
 
 ```sh

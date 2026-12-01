@@ -151,7 +151,9 @@ BOM = [
     ("C11", "100nF 16V", "Device:C", _C, "VBAT_SENSE filter"),
     # --- BMI088 + BMP390 + sensor supply filter (FC) ---
     ("U4", "BMI088", "KD_Sensors:BMI088", "KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm", "IMU on SPI0 (FC)"),
-    ("C12", "100nF 16V", "Device:C", _C, "BMI088 decoupling"),
+    ("C12", "100nF 16V", "Device:C", _C, "BMI088 VDD decoupling"),
+    # design review 2026-11-30, decision 16: one 100 nF per BMI088 supply pin (the Crazyflie Bolt does; the FC had one)
+    ("C30", "100nF 16V", "Device:C", _C, "BMI088 VDDIO decoupling (review decision 16)"),
     ("U5", "BMP390", "KD_Sensors:BMP390", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm", "barometer on I2C0, 0x77 (FC)"),
     ("C13", "100nF 16V", "Device:C", _C, "BMP390 decoupling"),
     ("L2", "1uH", "Device:L", "Inductor_SMD:L_0603_1608Metric", "sensor filter 3V3 -> 3V3_SENS (Bolt / FC)"),
@@ -300,6 +302,7 @@ def build_nets():
     add("IMU_CS_ACC", "U4", 14), add("IMU_CS_GYR", "U4", 5)
     add("IMU_INT_ACC", "U4", 16), add("IMU_INT_GYR", "U4", 12)
     add("3V3_SENS", "C12", 1), add("GND", "C12", 2)
+    add("3V3_SENS", "C30", 1), add("GND", "C30", 2)
     add("3V3_SENS", "U5", 1, 10, 5, 6)
     add("GND", "U5", 3, 8, 9)
     add("I2C_SCL", "U5", 2), add("I2C_SDA", "U5", 4)

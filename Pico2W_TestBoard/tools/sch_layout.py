@@ -79,10 +79,12 @@ MCU = dict(
              parts={"U3": (63.5, 66.04, 0), "R12": (99.06, 81.28, 90), "R13": (25.4, 25.4, 0), "R14": (33.02, 25.4, 0)},
              notes=[("Pin map = FC (fc_design.py) except FLOW_CS GP9, CHG_PG GP1;\n"
                      "GP26 / GP27 = ADC (VBAT / 2, ESC current). GP16-18 spare (FC DSHOT2-4).\n"
-                     "Underside TP2 / TP3 = USB D- / D+ to the Pi Zero (J3).", 5.08, 128.0)]),
+                     "Underside TP2 / TP3 = USB D- / D+ to the Pi Zero (J3).\n"
+                     "RP2350-E9 (review decision 1): drive ON1 / BOOST_EN as outputs, never inputs;\n"
+                     "if an A2 part misbehaves, fit 4.7k for R24 / R27 (100k).", 5.08, 124.0)]),
         dict(title="BMI088 IMU + BMP390 Barometer", cell=(139.7, 12.7, 279.4, 160.02),
              parts={"L2": (17.78, 30.48, 90), "C14": (25.4, 40.64, 0),
-                    "U4": (63.5, 60.96, 0), "C12": (38.1, 40.64, 0),
+                    "U4": (63.5, 60.96, 0), "C12": (38.1, 40.64, 0), "C30": (48.26, 40.64, 0),
                     "U5": (63.5, 116.84, 0), "C13": (38.1, 101.6, 0)},
              notes=[("3V3_SENS = 3V3 through L2 1 uH + C14 4.7 uF (Crazyflie Bolt / FC)\n"
                      "BMI088: SPI0, PS = GND. BMP390: I2C0 address 0x77 (SDO, CSB high)", 5.08, 138.0)],
