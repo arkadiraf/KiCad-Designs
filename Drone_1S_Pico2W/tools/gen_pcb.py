@@ -353,11 +353,12 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None):
+              pin_rows=(), prefer=None, horizontal=()):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
-    labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs)."""
+    labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs). horizontal: refs whose label
+    (IC / connector title) is only placed horizontally; when no horizontal spot is free it is reported, not rotated."""
     import re
     labels = labels or {}
     prefer = prefer or {}
@@ -675,6 +676,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                                       (0, cx0 - g - w / 2, my + f_ * hh), (0, cx1 + g + w / 2, my + f_ * hh),
                                       (90, mx + f_ * hw, cy0 - g - w / 2), (90, mx + f_ * hw, cy1 + g + w / 2),
                                       (90, cx0 - g - h / 2, my + f_ * hh), (90, cx1 + g + h / 2, my + f_ * hh)]
+                if ref in horizontal:
+                    cands = [c for c in cands if c[0] == 0]
                 if put(t, s, cands, ref, use_crt):
                     ok = True
                     break

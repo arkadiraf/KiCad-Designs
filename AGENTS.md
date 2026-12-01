@@ -202,7 +202,8 @@ anyone can place every part correctly from the silkscreen alone, without the sch
 
 1. **Every passive shows its value** (R, C, L, ferrite) next to its footprint, in short form: `5k1`, `240R`,
    `0R`, `10u`, `100n`, `4u7`, `1uH`. Values come from the BOM in `design.py`, never typed into the
-   generator. A DNP part shows its value in brackets, e.g. `(100k)`, or `DNP`.
+   generator. A DNP (not populated) part prints **`DNP`**, no value: the user
+   decides from the design what to fit there if it is needed.
 2. **Every IC and module shows pin 1** with a solid dot (≥ 0.35 mm) just outside the package corner, clear
    of the pads, so it stays visible after the part is placed. A stock footprint's small triangle or corner
    tick doesn't count. Print the IC's reference or part name beside it (`U1 BQ25606`).
@@ -227,6 +228,9 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    vertical part's value to its **left** (rotated with the part), a horizontal part's value **above** it; only when
    that spot is taken does it go to the nearest free side (rows too tight for a value beside each part get one common
    side, e.g. a lane below a resistor row). A block title goes **preferably above** its block.
+   **Titles are horizontal:** block titles, IC names and connector names are printed horizontally (the generator
+   never rotates them: `horizontal=` in `silk_pass`); if one finds no horizontal spot, it is reported and the user is
+   consulted for another solution (a shorter or shared title, moving parts) instead of rotating it.
    **Block titles follow their parts:** never fixed coordinates. They are computed from the block's courtyards
    (`block_title()` in `Pico2W_TestBoard/tools/gen_pcb.py`: candidate spots below / above / beside the block) and
    placed after the values (`late`), so a moved block takes its title along and a title never pushes a value out.

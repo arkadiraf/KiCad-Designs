@@ -868,6 +868,7 @@ def pours(board, zones):
 
 # block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
 BLOCK_TITLES = [
+    ("PI ZERO 2W", ["J3", "J2"]),       # the Pi's USB + 5V1 connectors (pin names on each), before the BMI088 title
     ("CHARGER", ["U1", "L1", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "R3", "R4", "R5", "R6", "R7", "R8", "D1"]),
     ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"], 0.8),
     ("BOOST 5V1", ["U7", "L3", "C20", "C21", "C22", "C23", "C24", "C25", "R24", "R25"]),
@@ -898,7 +899,7 @@ def block_title(board, text, refs, h=0.9):
     lo, hi = y0 - 0.5 - h / 2, y1 + 0.5 + h / 2
     spots = [(cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi), (cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo),
              (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]                      # above the block first (user 1 Dec)
-    spots += [(x, y + d) for x, y in spots[:6] for d in ((1.0,) if y == hi else (-1.0,))]   # one step further out
+    spots += [(x, y + (d if y == hi else -d)) for d in (1.0, 2.0, 3.0) for x, y in spots[:6]]   # further out
     return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, True, 0)
 
 
@@ -906,11 +907,12 @@ def silk(board):
     """Hand-assembly silkscreen (AGENTS.md 5a) through the frame's silk_pass: values, pin-1 dots, cathode bars,
     connector pin functions, block titles, board name / revision. Board coordinates for `fixed`."""
     rev = f"V{D.REVISION.replace('.', '')}"
-    labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "Pi 5V1", "J3": "Pi USB",
+    labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "", "J3": "",
               "SW1": "", "TH1": "NTC", "P1": "DECK P1", "P2": "DECK P2", "R28": "5mR", "TP1": "BOOT", "TP2": "GND",
               "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2",   # U2 TPS22810 under the PICO SWITCH title
               "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086",
-              "R10": "DNP", "R11": "DNP"}     # DNP UVLO divider: "DNP" fits the 2.55 mm row pitch (AGENTS.md 5a rule 1)
+              }
+    labels.update({r: "DNP" for r in D.DNP})     # not-populated parts print DNP, no value (user 1 Dec, AGENTS.md 5a)
     # value position (user 1 Dec, AGENTS.md 5a): along the part's direction, a vertical part's value to its left
     # (rotated), a horizontal part's value above it; silk_pass falls back to the nearest free spot when that is taken
     prefer = {}
@@ -921,6 +923,7 @@ def silk(board):
     # exceptions, rows too tight for a value beside each part: the charger's resistor row into the lane below it
     # (rotated), the Pico switch row below the row (horizontal, along the board edge)
     prefer.update({r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})   # 0.7: fits the 2.7 mm lane
+    prefer.update({"P1": ("right", 0, 1.0), "P2": ("left", 0, 1.0)})   # deck header names inside the deck area
     prefer.update({r: ("down", 0, 0.8) for r in ("R9", "C9", "C10")})
     prefer.update({r: ("down", 0, 0.6) for r in ("R10", "R11")})      # "DNP" at 0.8 mm is wider than the 2.55 mm pitch
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
@@ -933,8 +936,11 @@ def silk(board):
              ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, 1.0, True, 0)]   # above the deck
     late = [block_title(board, *bt) for bt in BLOCK_TITLES]     # after the values: a value is never pushed out
+    # IC / connector titles horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
+    horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] in "UJP" or
+                  fp.GetReference()[:2] in ("TP", "SW", "TH")}
     return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
-                        prefer=prefer,
+                        prefer=prefer, horizontal=horizontal,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
 
