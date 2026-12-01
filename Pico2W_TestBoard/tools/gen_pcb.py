@@ -173,12 +173,12 @@ USB_M = (-18.0, 0.0)        # USB-C + slide switch: frame J10 / SW1 at y -4.9 / 
 CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left area (user 2026-12-01): U1 at (-46, -18);
                             # the strip from J1 to the holder's GND island stays free for a direct F.Cu GND path
 # charger passives spread out (user 2026-12-01: room for routing), offsets on top of the mirrored frame position
-# hand assembly (user 2026-12-01): >= 25 mil (0.635 mm) between courtyards, >= 0.4 mm where tight (caps at U1 pins)
+# hand assembly (user 2026-12-01, AGENTS.md 5b item 3): courtyard gap 1.0 mm preferred, >= 0.5 mm where tight
 CHG_SPREAD = {"R3": (0.0, -1.6), "R4": (-0.6, -1.6), "R6": (0.6, -1.6), "R5": (0.0, -3.0),
               "D1": (-1.0, -2.4), "R7": (-0.6, -3.1),
               "C3": (0.25, 0.0), "C4": (0.25, 0.5), "C5": (0.25, -0.5),       # SYS / BAT caps right of U1
               "C2": (-0.9, 0.25), "C8": (-1.4, 0.0),                          # PMID caps left of U1
-              "C6": (-0.35, 0.9), "L1": (0.0, 0.9), "C7": (0.0, 0.35),        # REGN, inductor, bootstrap
+              "C6": (-0.35, 0.9), "L1": (0.0, 0.9), "C7": (0.0, 0.45),        # REGN, inductor, bootstrap
               "R2": (0.6, 0.0)}                                               # CC resistors at J1
 # direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
 # router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
@@ -220,7 +220,7 @@ PLACE_TOP = {
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-33.0, -13.0, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
-    "R8": (-37.7, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
+    "R8": (-37.4, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
 

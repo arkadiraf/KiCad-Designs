@@ -156,13 +156,19 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    islands (no top part over them either). List each exception in the check (`EXEMPT` in `layout_check.py`) with its
    reason. The generator enforces it with `plane_fanout(keepout=...)` (`via_keepout()` in
    `Pico2W_TestBoard/tools/gen_pcb.py`); `layout_check.py` must report `vias under parts: 0`.
-3. **Spacing for hand assembly:** the user hand-assembles every board, so keep **≥ 25 mil (0.635 mm) between part
-   courtyards** (≈ 1.1 mm between pads / bodies); where it is tight, ≥ 0.4 mm (e.g. a bootstrap or decoupling cap that
-   has to sit at its pin). Spread passives rather than pack them, rows included. When a part moves off copper built
-   for it (a frame block's zone), the generator adds a same-net bridge zone (`zone_bridges()` in
-   `Pico2W_TestBoard/tools/gen_pcb.py`) and checks every served pad still touches it (`zone_pad_check()`).
-   `layout_check.py` lists every pair below 0.635 mm and below 0.4 mm; accepted exceptions are listed in it with the
-   reason (`SPACING_OK`).
+3. **Spacing for hand assembly** (the user hand-assembles every board), courtyard to courtyard:
+   * **1.0 mm preferred** wherever nothing constrains the placement.
+   * **0.5 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
+     **Anything below 0.5 mm is agreed with the user first**; record each agreed exception with its reason in
+     `SPACING_OK` in `layout_check.py`.
+   * **2.0 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
+     not in that IC's own circuit, so the IC can be soldered and reworked (hot air, iron). The IC's own parts (sharing
+     a non-GND net with it: decoupling, bootstrap, feedback) keep the 0.5 mm minimum, at the pins per the datasheet.
+   * Spread passives rather than pack them, rows included. When a part moves off copper built for it (a frame block's
+     zone), the generator adds a same-net bridge zone (`zone_bridges()` in `Pico2W_TestBoard/tools/gen_pcb.py`) and
+     checks every served pad still touches it (`zone_pad_check()`).
+   * `layout_check.py` finds the special ICs from their pad pitch and lists pairs below 0.5 mm, unrelated parts within
+     2 mm of a special IC, and pairs between 0.5 and 1.0 mm (acceptable only where constrained).
 4. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
    same-net pins split by another pin (BMI088 MISO on pins 10 and 15 round VDDIO 11): they need a via and space to
    reach it. Keep decoupling caps close but not in that escape path.

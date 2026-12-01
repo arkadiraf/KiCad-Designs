@@ -196,10 +196,14 @@ for (x0, y0), (x1, y1) in lines:
     b.Add(s)
 b.Save(f'{ROOT}/build/airwires.kicad_pcb')
 
-# ---- 4. hand-assembly spacing: >= 25 mil (0.635 mm) between courtyards, >= 0.4 mm where tight ------------------
-GAP, GAP_MIN = 0.635, 0.4
-SPACING_OK = {("J1", "SW1")}                         # the frame's tab pair, accepted as on the frame
-cbb = {}
+# ---- 4. hand-assembly spacing (AGENTS.md 5b item 3) ---------------------------------------------------------------
+# courtyard to courtyard: preferred 1.0 mm where nothing constrains it; 0.5 mm minimum (anything tighter is agreed
+# with the user and listed in SPACING_OK); 2.0 mm round special ICs (fine-pitch / leadless: QFN, LGA, WCSP, pitch
+# <= 0.65 mm) for anything that is not part of that IC's own circuit (parts sharing a non-GND net with it keep the
+# 0.5 mm minimum: decoupling, bootstrap, feedback parts sit at the pins per the datasheet).
+PREF, MINGAP, SPECIAL_GAP = 1.0, 0.5, 2.0
+SPACING_OK = {("J1", "SW1"): "the frame's USB-C + slide switch pair on the tab, as on the frame"}
+cbb, nets_of, special = {}, {}, set()
 for fp in b.GetFootprints():
     if fp.IsFlipped():
         continue
@@ -207,19 +211,34 @@ for fp in b.GetFootprints():
     if cy.OutlineCount():
         bb = cy.BBox()
         cbb[fp.GetReference()] = (mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom()))
-tight, bad_gap = [], []
+    nets_of[fp.GetReference()] = {p.GetNetname() for p in fp.Pads()} - {"GND", ""}
+    pp = [P(p.GetPosition()) for p in fp.Pads() if p.GetNumber()]
+    if fp.GetReference()[0] == "U" and len(pp) >= 6 and fp.GetReference() not in FIXED:
+        if min(math.dist(a, c) for a, c in itertools.combinations(pp, 2)) <= 0.66:
+            special.add(fp.GetReference())
+under, between, near_ic = [], [], []
 for (r1, a), (r2, c) in itertools.combinations(sorted(cbb.items()), 2):
+    if (r1, r2) in SPACING_OK or (r2, r1) in SPACING_OK:
+        continue
     dx = max(c[0] - a[2], a[0] - c[2], 0.0)
     dy = max(c[1] - a[3], a[1] - c[3], 0.0)
     gap = math.hypot(dx, dy)
-    if gap < GAP - 0.01 and (r1, r2) not in SPACING_OK and (r2, r1) not in SPACING_OK:
-        (bad_gap if gap < GAP_MIN - 0.01 else tight).append(f"{r1}-{r2} {gap:.2f}")
-print(f"assembly spacing (courtyard gap >= {GAP} mm, >= {GAP_MIN} where tight): {len(bad_gap)} below {GAP_MIN}, "
-      f"{len(tight)} between")
-for s in bad_gap:
-    print("  < 0.4: " + s)
-for s in tight:
-    print("  tight: " + s)
+    own = nets_of[r1] & nets_of[r2]
+    if (r1 in special or r2 in special) and not own and gap < SPECIAL_GAP - 0.01:
+        near_ic.append(f"{r1}-{r2} {gap:.2f}")
+    elif gap < MINGAP - 0.01:
+        under.append(f"{r1}-{r2} {gap:.2f}")
+    elif gap < PREF - 0.01:
+        between.append(f"{r1}-{r2} {gap:.2f}")
+print(f"assembly spacing: special ICs {sorted(special)}; {len(under)} pairs below {MINGAP} mm (agree with the user), "
+      f"{len(near_ic)} unrelated parts within {SPECIAL_GAP} mm of a special IC, {len(between)} between {MINGAP} and "
+      f"{PREF} mm (only where constrained)")
+for s in under:
+    print(f"  < {MINGAP}: " + s)
+for s in near_ic:
+    print(f"  near IC: " + s)
+for s in between:
+    print(f"  < {PREF}: " + s)
 
 # ---- 3. vias under parts -----------------------------------------------------------------------------------------
 bad = []
