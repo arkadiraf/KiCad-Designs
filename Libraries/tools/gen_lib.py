@@ -650,6 +650,29 @@ def fp_keystone_1042():
                      [("Battery.3dshapes/BatteryHolder_Keystone_1042_1x18650.step", (0, 0, 0), (0, 0, 90))])
 
 
+def fp_wsl2512_kelvin():
+    """Vishay WSL2512...18 (2 W Power Metal Strip, e.g. WSL25125L000FEA18 = 5 mOhm, Digi-Key WSLH-.005TR-ND), datasheet
+    31057 (WSL...18 High Power) "Solder pad dimensions" for 0.005-0.0069 Ohm: a = 2.11 (pad length), b = 3.68 (pad width),
+    l = 3.18 (gap) -> pads 2.11 x 3.68 at +-2.645 mm, 7.40 overall; body 6.35 x 3.18, terminal 1.19 mm.
+    Two-terminal part, Kelvin by layout (the datasheet's "typical sensing traces" leave the pads' inner edges): sense
+    pads 2 / 3 (0.6 x 0.6, no paste) at the inner edges of current pads 1 / 4, both on the -y side, joined to their
+    current pad as a net tie, so the schematic keeps the 4-pin R_Shunt symbol (1 = current, 2 = sense, 3 = sense,
+    4 = current) and the sense lines get their own nets."""
+    sx, sy = 3.18 / 2, -(3.68 / 2 - 0.3)
+    pads = [smd(1, "rect", -2.645, 0, 2.11, 3.68, "wslk1"), smd(4, "rect", 2.645, 0, 2.11, 3.68, "wslk4"),
+            smd(2, "rect", -sx, sy, 0.6, 0.6, "wslk2", paste=False), smd(3, "rect", sx, sy, 0.6, 0.6, "wslk3", paste=False)]
+    g = ['  (net_tie_pad_groups "1, 2" "3, 4")',
+         text("reference", "REF**", 0, -3.0, "F.SilkS", size=1.0, thick=0.15),
+         text("value", "WSL2512 5mR", 0, 3.0, "F.Fab", size=0.8, thick=0.12),
+         rect(-3.175, -1.59, 3.175, 1.59, "F.Fab", 0.1), fab_ref(0, 0.6),
+         line(-1.0, 2.05, 1.0, 2.05, "F.SilkS", 0.15),
+         rect(-3.95, -2.1, 3.95, 2.1, "F.CrtYd", 0.05)]
+    return footprint("R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin",
+                     "Vishay WSL2512...18 current-sense resistor (2 W), 0.005-0.0069 Ohm land pattern (datasheet 31057), "
+                     "Kelvin sense pads at the inner pad edges (net tie)", "shunt current sense Kelvin WSL2512 Vishay",
+                     "smd", g, pads, [("Resistor_SMD.3dshapes/R_2512_6332Metric.step", (0, 0, 0), (0, 0, 0))])
+
+
 def fp_usb4235():
     """GCT USB4235 USB 2.0 Type-C receptacle, vertical, SMT, 16 pin (drawing rev A 21-08-2024, sheet 2 recommended PCB
     layout): 16 pads 0.30 x 0.87 mm in two rows, centres y +-0.865 (0.86 mm edge gap, measured to scale on the drawing;
@@ -747,7 +770,8 @@ FOOTPRINTS = {
     "KD_Power": [("Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm", fp_ryz),
                  ("Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm", fp_rwl),
                  ("MPS_QFN-12_2x2mm_P0.5mm", fp_mp6550), ("Keystone_1042_1x18650_SMD", fp_keystone_1042),
-                 ("Fuse_Littelfuse_1812L", fp_littelfuse_1812l)],
+                 ("Fuse_Littelfuse_1812L", fp_littelfuse_1812l),
+                 ("R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin", fp_wsl2512_kelvin)],
     "KD_Sensors": [("Bosch_LGA-16_3x4.5mm_P0.5mm", fp_bmi088), ("Bosch_LGA-10_2x2mm_P0.5mm", fp_bmp388),
                    ("CEVA_LGA-28_3.8x5.2mm_P0.5mm", fp_bno086)],
     "KD_Modules": [("RPi_Pico_2_W_SMD_Castellated", fp_pico), ("RPi_Pico_Socket_2x20_P2.54mm_Vertical", fp_pico_socket)],

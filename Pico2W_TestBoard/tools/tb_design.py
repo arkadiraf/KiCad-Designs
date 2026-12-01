@@ -89,7 +89,8 @@ ESC_PAD_ROLE = {1: "+", 2: "S", 3: "-", 4: "-"}
 # BuckConverter_Pico v8: MCP6C04T-050E + shunt], adapted to a 10 A current").
 # MCP6C04 DS20006179A: VIP 3.0 V (rising) / 2.8 V (falling) max to 52 V common mode, typ 2.4 / 2.15 V; VDD 2-5.5 V;
 # VOH = VDD - 0.13 V; VIP draws 175 uA bias (IBP) whenever it sees a voltage. Gain 50 (-050).
-#   RSH = 5 mOhm: 10 A -> 50 mV -> 2.50 V at the ADC (0.25 V/A); full scale 3.17 V = 12.7 A; 0.5 W at 10 A.
+#   RSH = 5 mOhm (Vishay WSL25125L000FEA18, 2 W): 10 A -> 50 mV -> 2.50 V at the ADC (0.25 V/A); full scale 3.17 V =
+#   12.7 A; 0.5 W at 10 A.
 #   Shunt AFTER the TPS22998 (switch -> shunt -> ESC +), so VIP is at 0 V and draws nothing while the ESC is off;
 #   before the switch it would take 175 uA from the cell all the time. Readings are valid while the cell is above
 #   ~2.8 V (worst case), which covers the useful range of a 1S cell.
@@ -189,8 +190,12 @@ BOM = [
     ("C26", "10uF 25V", "Device:C", _C08, "TPS22998 VIN, at the pins"),
     ("R26", "0R", "Device:R", _R, "CT strap to GND: slowest rise ~2.5 ms"),
     ("R27", "100k", "Device:R", _R, "ON pull-down: Pico off = motor off"),
-    ("R28", "5mR 1W 2512 Kelvin (Vishay WSK2512R0050FEA)", "Device:R_Shunt",
-     "Resistor_SMD:R_Shunt_Vishay_WSK2512_6332Metric_T1.19mm", "ESC current shunt, 4-terminal (NEW)"),
+    # Vishay WSL25125L000FEA18: 5 mOhm 1 % 2 W 2512 (Digi-Key WSLH-.005TR-ND, in stock; user 2026-12-01; datasheet
+    # Materials/WSL25125L000FEA18_Vishay_WSL-18_datasheet.pdf). Two-terminal: Kelvin by layout through the footprint's
+    # sense pads (net tie), so the 4-pin symbol keeps ISNS_P / ISNS_N as their own nets. 0.5 W at 10 A = 25 % of rating.
+    ("R28", "5mR 2W 2512 (Vishay WSL25125L000FEA18)", "Device:R_Shunt",
+     "KD_Power:R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin", "ESC current shunt, Kelvin by layout (NEW)"),
+    # Microchip MCP6C04T-050E/CHY, Digi-Key MCP6C04T-050E/CHYTR-ND (user 2026-12-01); datasheet DS20006179A in Materials/
     ("U9", "MCP6C04T-050E/CHY", "KD_Power:MCP6C04", "Package_TO_SOT_SMD:SOT-23-6", "current sense amp, gain 50 (NEW)"),
     ("C27", "10nF 16V", "Device:C", _C, "VIP bypass (datasheet 5.1.4)"),
     ("C28", "100nF 16V", "Device:C", _C, "MCP6C04 VDD bypass"),
@@ -390,3 +395,12 @@ if __name__ == "__main__":
             assert c not in seen, f"{c} in {seen[c]} and {net}"
             seen[c] = net
     print("no pin in two nets")
+
+
+# Digi-Key numbers of the parts that are new on this board (user 2026-12-01); every other part reuses a line of the
+# frame / FC / PicoBalancer BOMs (Drone_1S_Pico2W/tools/parts.py, PicoBalancer/tools/parts.py)
+DIGIKEY_NEW = {
+    "R28": ("Vishay Dale", "WSL25125L000FEA18", "WSLH-.005TR-ND", "5 mOhm 1 % 2 W 2512, in stock"),
+    "U9": ("Microchip", "MCP6C04T-050E/CHY", "MCP6C04T-050E/CHYTR-ND", "current sense amp, gain 50, SOT-23-6"),
+    "C29": ("Murata", "GRM188R71H472KA01D", "", "4.7 nF 50 V X7R 0603 (stock value, MPN to confirm)"),
+}

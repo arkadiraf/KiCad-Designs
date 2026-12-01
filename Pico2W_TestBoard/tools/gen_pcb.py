@@ -181,14 +181,14 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
                                      C21="C23", C22="C24").items()},
 }
 # ESC block, drawn as a BOTTOM layout under a frame-style arm at y = 12 (seat inner row x 44, frame pad order) and
-# mirrored to the top: (x, y) -> (x + 2, 12 - y). The WSK2512's Kelvin pads are diagonal and the ESC's + pad is the
-# outermost inner-row pin, so the shunt sits beside the arm axis with its current pad 4 level with seat pad 1
-# (straight 10 A run); the MCP6C04 sits beyond it with Kelvin traces from pads 2 / 3.
+# mirrored to the top: (x, y) -> (x + dx, 12 - y). The shunt (Vishay WSL2512, two-terminal) sits on seat pad 1's row
+# (straight 10 A run); its footprint's sense pads (net tie at the inner pad edges) face the MCP6C04, and the Kelvin
+# lines run straight from them to VIP / VIM.
 ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
     "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (26.8, 12.0, 90),
-    "R28": (38.0, 7.55, 0),
-    "U9": (39.5, 2.6, 0), "C27": (36.7, 2.6, 90), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
+    "R28": (38.0, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
+    "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 90), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
 }
 
 PLACE_TOP = {
@@ -412,24 +412,31 @@ def esc_layout(board):
     assert P("R28", 1)[0] < P("R28", 4)[0] and abs(P("R28", 4)[1] - P("J4", 1)[1]) < 0.01, "shunt pad 4 level with J4.1"
     vin_x1 = max(P("U8", n)[0] for n in (1, 2, 3, 4)) + 0.42
     vo_x0 = min(P("U8", n)[0] for n in (6, 7, 8)) - 0.42
-    p1, p2, p4, j1 = P("R28", 1), P("R28", 2), P("R28", 4), P("J4", 1)
+    p1, p2, p3, p4, j1 = P("R28", 1), P("R28", 2), P("R28", 3), P("R28", 4), P("J4", 1)
+    vip, vim = P("U9", 3), P("U9", 4)
+    assert p2[1] < p1[1] and p3[1] < p4[1] and vip[1] < p2[1], "shunt sense pads must face U9"
     c26 = P("C26", 1)
+    hw = 1.84                                          # half pad width (3.68)
     zones = [
         ("BAT", [(27.6, 10.9), (vin_x1 + 0.07, 10.9), (vin_x1 + 0.07, 12.45), (vin_x1 - 0.18, 12.45),
                  (vin_x1 - 0.18, c26[1] + 1.0), (27.6, c26[1] + 1.0)]),
-        ("ESC_SW", [(vo_x0 + 0.1, 11.55), (vo_x0 + 0.1, 13.1), (39.3, 13.1), (39.3, 10.2), (37.4, 10.2),
-                    (37.4, p1[1] - 1.65), (p1[0] - 1.4, p1[1] - 1.65), (p1[0] - 1.4, p2[1] - 0.7),
-                    (p2[0] + 1.05, p2[1] - 0.7), (p2[0] + 1.05, 11.55)]),
-        ("ESC_V", [(p4[0] - 1.4, p4[1] - 1.2), (j1[0] + 1.0, j1[1] - 1.2), (j1[0] + 1.0, j1[1] + 1.25),
-                   (p4[0] - 1.4, j1[1] + 1.25)]),
+        # VOUT pins -> neck -> pad 1; the corner round sense pad 2 stays free for the Kelvin line
+        ("ESC_SW", [(vo_x0 + 0.1, 11.55), (vo_x0 + 0.1, 13.1), (p2[0] + 0.6, 13.1), (p2[0] + 0.6, p2[1] + 0.95),
+                    (p2[0] - 0.8, p2[1] + 0.95), (p2[0] - 0.8, p1[1] - hw - 0.35), (p1[0] - 1.3, p1[1] - hw - 0.35),
+                    (p1[0] - 1.3, 11.55)]),
+        # pad 4 -> seat pad 1, below seat pad 2, clear of sense pad 3
+        ("ESC_V", [(p3[0] + 0.6, j1[1] - 1.2), (j1[0] + 1.0, j1[1] - 1.2), (j1[0] + 1.0, j1[1] + 1.36),
+                   (p4[0] + 1.3, j1[1] + 1.36), (p4[0] + 1.3, p4[1] + hw + 0.3), (p3[0] + 0.6, p4[1] + hw + 0.3)]),
     ]
+    # Kelvin lines: straight down from the sense pads to VIP / VIM (no crossing: pad 2 left, pad 3 right)
+    kelvin = [("ISNS_P", 0.3, [p2, (p2[0], vip[1]), vip]), ("ISNS_N", 0.3, [p3, (p3[0], vim[1]), vim])]
     zones = [(n, "F", [fwd(q) for q in pts]) for n, pts in zones]
     vias = [("BAT", *fwd((x, y))) for x in (28.2, 29.1) for y in (11.4, 12.3, 13.2, 14.1, 15.0)]
     on10, r27, ct9, r26, g5, c26g = P("U8", 10), P("R27", 1), P("U8", 9), P("R26", 1), P("U8", 5), P("C26", 2)
     tracks = [("ON1", 0.25, [on10, (on10[0], 10.2), (r27[0], 10.2), r27]),
               ("ESC_CT", 0.25, [ct9, (ct9[0], r26[1] + 0.3), r26]),
               ("GND", 0.25, [g5, (g5[0], g5[1] + 1.0), c26g])]
-    tracks = [(n, w, [fwd(q) for q in pts], "F") for n, w, pts in tracks]
+    tracks = [(n, w, [fwd(q) for q in pts], "F") for n, w, pts in tracks + kelvin]
     return zones, tracks, vias
 
 
@@ -520,6 +527,11 @@ def holder_islands(board, zones):
     outline = kpts(outline_pts())
     edges = list(zip(outline, outline[1:] + outline[:1]))
     other = [(n, kpts(p)) for n, _l, p in zones]
+    # no island vias under the shunt: a Power Metal Strip element is bare metal underneath, and a via there (tented
+    # only by mask) would short BAT to the switched side of the ESC switch
+    cy = board.FindFootprintByReference("R28").GetCourtyard(pcbnew.F_Cu).BBox()
+    under = (pcbnew.ToMM(cy.GetLeft()) - 0.3, pcbnew.ToMM(cy.GetTop()) - 0.3,
+             pcbnew.ToMM(cy.GetRight()) + 0.3, pcbnew.ToMM(cy.GetBottom()) + 0.3)
     bd = lambda x, y, bb: math.hypot(max(bb[0] - x, 0, x - bb[2]), max(bb[1] - y, 0, y - bb[3]))
     vias = []
     for net, poly in isl:
@@ -530,7 +542,8 @@ def holder_islands(board, zones):
             y = ay0 + 0.5
             while y <= ay1 - 0.5:
                 kx, ky = K(x, y)
-                ok = min(dp._segd(kx, ky, *a, *b) for a, b in edges) >= 0.8
+                ok = not (under[0] <= kx <= under[2] and under[1] <= ky <= under[3])
+                ok = ok and min(dp._segd(kx, ky, *a, *b) for a, b in edges) >= 0.8
                 ok = ok and all(bd(kx, ky, bb) >= 0.6 for bb in holes)
                 ok = ok and all(n == net or bd(kx, ky, bb) >= 0.5 for n, bb in pads)
                 ok = ok and all(n == net or dp._segd(kx, ky, *sg) >= 0.5 + w for n, sg, w in segs)

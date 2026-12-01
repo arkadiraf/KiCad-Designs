@@ -61,20 +61,25 @@ USB-C J1 -> BQ25606 U1 -> SYS -> SW1 (EN) -> TPS22810 U2 -> D2 -> VSYS -> Pico 2
   typ), thermal shutdown 150 C typ, RthJA 84 C/W (JEDEC board). **No current limit**: only the thermal shutdown
   protects it. The DYS XSD7A takes 7 A continuous / 9 A burst (10 s): 0.34 W in the switch at 7 A, 0.57 W at 9 A, within
   its rating, so the switch powers the ESC directly, as on the frame. The Molicel P28A cell allows 35 A.
-* **ESC current sense (new, user 2026-12-01; measures the ESC + motor only, after the TPS22998):** the MCP6C04 used in
+* **ESC current sense (new, user 2026-12-01; measures the ESC + motor only, after the TPS22998):**
+  * Parts: shunt **Vishay WSL25125L000FEA18** (5 mOhm 1 % **2 W** 2512, Digi-Key **WSLH-.005TR-ND**; 0.5 W at 10 A =
+    25 % of its rating), amplifier **MCP6C04T-050E/CHY** (Digi-Key **MCP6C04T-050E/CHYTR-ND**). Datasheets in `Materials/`.
+  * The WSL is two-terminal: **Kelvin by layout**. Its footprint (`KD_Power:R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin`,
+    land pattern from the datasheet: pads 2.11 x 3.68 mm, 3.18 mm gap) adds sense pads at the inner pad edges as a net
+    tie, so the sense lines are their own nets (ISNS_P / ISNS_N) and run as a pair straight to VIP / VIM. No vias under
+    the shunt (its metal element is bare underneath). the MCP6C04 used in
   [TALs-Education BuckConverter_Pico v8](https://github.com/TALs-Education/HomeExperiments/tree/main/BuckConverter/PicoController),
   adapted to 10 A. Datasheet: Microchip DS20006179A (supplied by the user; pinout 1 VOUT, 2 VSS, 3 VIP, 4 VIM, 5 VREF,
   6 VDD, the same as the TALs schematic).
-  * Gain 50 (-050), shunt 5 mOhm (Vishay WSK2512, 4-terminal, 1 W): 0.25 V/A at GP27; 10 A = 2.50 V, full scale
+  * Gain 50 (-050), shunt 5 mOhm (Vishay WSL2512...18, 2 W): 0.25 V/A at GP27; 10 A = 2.50 V, full scale
     (VOH = VDD - 0.13 V) 12.7 A; 0.5 W in the shunt at 10 A.
   * **Shunt after the switch**, not on BAT: VIP draws 175 uA bias whenever it sees voltage, so on BAT it would drain
     the cell even with the board off. After the switch, VIP sits at 0 V while the ESC is off.
   * VIP common-mode range: 3.0 V rising / 2.8 V falling worst case (typ 2.4 / 2.15 V): the reading is valid while the
     cell is above ~2.8 V, which covers the useful 1S range.
   * VREF = VSS = GND, VIP bypass 10 nF, VDD bypass 100 nF (datasheet 5.1.3 - 5.1.5), output 1 k + 4.7 nF (TALs).
-  * Layout: the WSK2512's Kelvin pads are diagonal and the ESC's + pad is the lowest seat pin, so the shunt sits
-    4.45 mm below the arm axis (current pad 4 level with the seat's + pad, straight run); the sense traces leave
-    pads 2 / 3 to U9 below.
+  * Layout: the shunt sits on the ESC seat pad 1's row (straight 10 A run from the switch through the shunt to the
+    seat); the MCP6C04 sits beside it with the Kelvin pair running straight to VIP / VIM.
 * **Cell voltage:** VBAT / 2 (100 k / 100 k + 100 nF) on GP26; it draws 21 uA from the cell all the time.
 
 ## Pin map (Pico 2 W)
