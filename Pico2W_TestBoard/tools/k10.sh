@@ -6,7 +6,7 @@ set -e
 P=Pico2W_TestBoard
 R=/opt/kicad10/rootfs/work/KiCad-Designs/$P
 cat > /opt/kicad10/rootfs/tmp/tb_run.sh <<IN
-cd /work/KiCad-Designs/$P/tools && env TB_FIXED="$TB_FIXED" TB_ROUTES="$TB_ROUTES" SILK_DEBUG="$SILK_DEBUG" TB_ASSEMBLY="${TB_ASSEMBLY:-hand}" TB_SILK_OFF="${TB_SILK_OFF:-0.15}" $*
+cd /work/KiCad-Designs/$P/tools && env TB_FIXED="$TB_FIXED" TB_ROUTES="$TB_ROUTES" SILK_DEBUG="$SILK_DEBUG" TB_ASSEMBLY="${TB_ASSEMBLY:-hand}" TB_SILK_OFF="${TB_SILK_OFF:-0.0}" $*
 IN
 kicad10 bash /tmp/tb_run.sh 2>&1 | grep -v "^Debug:" || true
 HERE=$(cd "$(dirname "$0")/.." && pwd)

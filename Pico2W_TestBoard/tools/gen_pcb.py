@@ -248,7 +248,7 @@ PLACE_TOP = {
     "C17": (1.75, 13.5, 90), "C18": (4.3, 13.5, 90), "C19": (-2.05, 8.47, 270),
     "R17": (11.45, 13.45, 90), "R18": (14.0, 13.45, 90), "R19": (16.55, 13.45, 90), "R20": (19.1, 13.45, 90),
     "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
-    "TP1": (22.5, 13.45, 0), "TP2": (22.5, 17.4, 0),
+    "TP1": (22.5, 13.45, 0), "TP2": (22.5, 17.9, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     # Pi Zero USB (SH-4) and 5V1 (PH-2) at the bottom edge next to the Pico's USB end (user 1 Dec): USB D+ / D- from
     # the Pico's TP2 / TP3 short, no crossing; 5V1 from the boost on B.Cu (b_cu_5v1)
@@ -999,7 +999,7 @@ def silk(board):
     return failed
 
 
-SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.15")), 0.1)   # passives' silk box: offset from the pads, line (mm)
+SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.0")), 0.1)   # passives' silk box: offset from the pads, line (mm)
 
 
 def silk_boxes(board):
@@ -1061,8 +1061,39 @@ def designators(board, record):
           f"{'designators' if silk_on else 'values'} on the silkscreen)")
 
 
+def silk_sample():
+    """Review sample (stage `sample`): two horizontal 0603 parts stacked and two vertical side by side at the smallest
+    pitch where each value fits 0.1 mm above its part's silk box (SILK_BOX) with 0.15 mm to the next box, labelled by
+    the board's own silk_pass rules. Placed on a copy of the board in an empty area beyond its edge (x 70..90, y
+    20..33; nothing is removed from the board: the KiCad bindings break after Remove). -> build/silk_sample.kicad_pcb"""
+    path = os.path.join(BUILD, "silk_sample.kicad_pcb")
+    board = build_board(path)
+    off, w = SILK_BOX
+    ink = SILK["value"][0] * 1.2 + SILK["value"][1]
+    pitch = round(0.95 + 2 * (off + w) + 0.1 + ink + 0.15 + 0.05, 2)       # 0603 pads 0.95 mm across the stack
+    X, Y = 74.0, 27.0
+    for ref, val, x, y, rot in (("R91", "4.7k", X, Y, 0), ("R92", "10k", X, Y - pitch, 0),
+                                ("C91", "100n", X + 9, Y - 1, 90), ("C92", "22p", X + 9 + pitch, Y - 1, 90)):
+        f = place_part(board, ref, "Resistor_SMD:R_0603_1608Metric", val, x, y, rot, "F")
+        for it in [it for it in f.GraphicalItems() if it.GetLayer() == pcbnew.F_SilkS and it.GetClass() != "PCB_TEXT"]:
+            f.Remove(it)
+    area = [(X - 4, Y - pitch - 3), (X + 16, Y - pitch - 3), (X + 16, Y + 3.5), (X - 4, Y + 3.5)]
+    dp.poly(board, [V(*q) for q in area], pcbnew.Dwgs_User, 0.05)
+    anchor = {r: b for r, b in silk_boxes(board).items() if r in ("R91", "R92", "C91", "C92")}
+    prefer = {"R91": ("up", 0, 0.8), "R92": ("up", 0, 0.8), "C91": ("left", 90, 0.8), "C92": ("left", 90, 0.8)}
+    labels = {fp.GetReference(): "" for fp in board.GetFootprints()}
+    labels.update({"R91": "4.7k", "R92": "10k", "C91": "100n", "C92": "22p"})
+    dp.silk_pass(board, area, labels=labels, prefer=prefer, anchor=anchor, no_pin1={fp.GetReference() for fp in board.GetFootprints()},
+                 fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")}, ink_box=True,
+                 fixed=[(f"stacked / side by side: {pitch} mm pitch", "F", X + 6, Y + 2.6, 0.5, False, 0)])
+    board.Save(path)
+    print(f"  silk sample: pitch {pitch} mm, silk box offset {off} mm, line {w} mm -> {path}")
+
+
 def build(stage):
     os.makedirs(BUILD, exist_ok=True)
+    if stage == "sample":
+        return silk_sample()
     pcb = os.path.join(PRJ, f"{D.PROJECT}.kicad_pcb")
     pro_p = os.path.join(PRJ, f"{D.PROJECT}.kicad_pro")
     dp.write_project(pro_p, ("BAT", "VBUS", "PMID", "SW_CHG", "SYS", "VSYS*", "5V1", "SW_BST", "ESC_*"))

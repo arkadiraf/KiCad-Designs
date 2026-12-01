@@ -665,7 +665,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 for g in gaps:
                     cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                   "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
-                if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)
+                pm = 0.1 if anchor and ref in anchor else 0.2   # outside a silk box the box keeps it off the copper
+                if put(t, s, cands, ref, use_crt=False, lab_m=0.0, pad_m=pm):   # aligned labels may touch
                     board.Add(t)
                     n_lab += 1
                     if record is not None:
