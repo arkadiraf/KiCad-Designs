@@ -999,7 +999,7 @@ def silk(board):
     return failed
 
 
-SILK_BOX = (0.15, 0.1)     # passives' silk box: offset from the pads (silk-to-pad clearance), line width (mm)
+SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.15")), 0.1)   # passives' silk box: offset from the pads, line (mm)
 
 
 def silk_boxes(board):
