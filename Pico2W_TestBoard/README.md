@@ -137,6 +137,22 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 | PRPC header drawing (section 11) | ESC seat holes 1.0 mm / pads 1.7 mm = the recommended layout; the + post carries the ESC current soldered at both ends (< 1 mOhm) |
 | Clean-up (dangling vias) | checked after routing (DRC) |
 
+## Status (1 Dec 2026, end of day): placement approved, routing in progress
+
+* Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Placement approved by the user; pre-route DRC 0 errors.
+* Routing (frozen in `tools/routes.json` = `routes_run1.json` + `routes_run2_partial.json`): **40 of 63 nets
+  routed**, DRC clean when imported. Still to route (23): SYS, DSHOT1, ESC_ISENSE, SPI1_MOSI, VBAT_SENSE, SPI1_SCK, IMU2_RST, SPI1_MISO, I2C_SCL, I2C_SDA, PWR_SW, TS, CHG_PG, ON1, FLOW_CS, IMU_CS_GYR, IMU2_PS1, IMU2_ENV_SDA, ISNS_P, IMU2_INT, IMU_INT_GYR, ISNS_OUT, BTST.
+* Resume:
+  ```sh
+  cd tools
+  TB_FIXED=/work/KiCad-Designs/Pico2W_TestBoard/tools/routes.json bash k10.sh python3 gen_pcb.py geom   # fixed copper
+  ROUTER_NETS=<the nets above> ROUTER_PASSES=2 nohup python3 -u router.py tb > ../build/router3.log &     # detached
+  python3 merge_routes.py routes.json routes.json ../build/tb_routes.json
+  bash k10.sh python3 gen_pcb.py finish                                                                     # pours, DRC
+  ```
+  SYS and DSHOT1 failed twice: spread the parts round them (SYS: charger -> SW1 / TPS22810; DSHOT1: R12 at the Pico
+  -> the ESC seat) before re-running them.
+
 ## Regenerate
 
 ```sh
