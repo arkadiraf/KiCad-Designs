@@ -161,12 +161,12 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    islands (no top part over them either). List each exception in the check (`EXEMPT` in `layout_check.py`) with its
    reason. The generator enforces it with `plane_fanout(keepout=...)` (`via_keepout()` in
    `Pico2W_TestBoard/tools/gen_pcb.py`); `layout_check.py` must report `vias under parts: 0`.
-3. **Spacing for hand assembly** (the user hand-assembles every board), between **bounding boxes** (pads + body
-   outline, no margin: `tight_courtyards()` writes them as the courtyards; PLACEMENT_GUIDELINES section 3):
-   * **1.5 mm preferred** wherever nothing constrains the placement.
-   * **1.0 mm minimum** where it is tight. **Anything below 1.0 mm is agreed with the user first** (`SPACING_OK`).
-   * **2.5 mm round special ICs** (pin pitch ≤ 0.65 mm) for every part not in that IC's own circuit; its own parts
-     keep the 1.0 mm minimum. (Same physical spacing as the earlier 1.0 / 0.5 / 2.0 mm between stock courtyards.)
+3. **Spacing for hand assembly** (the user hand-assembles every board), between the **KiCad library courtyards**
+   (pads + body + library margin; a courtyard gap holds for pad-pad, body-body and pad-body; PLACEMENT_GUIDELINES 3):
+   * **1.0 mm preferred** wherever nothing constrains the placement.
+   * **0.5 mm minimum** where it is tight. **Anything below 0.5 mm is agreed with the user first** (`SPACING_OK`).
+   * **2.0 mm round special ICs** (pin pitch ≤ 0.65 mm) for every part not in that IC's own circuit; its own parts
+     keep the 0.5 mm minimum.
    * Spread passives rather than pack them, rows included. When a part moves off copper built for it (a frame block's
      zone), the generator adds a same-net bridge zone (`zone_bridges()` in `Pico2W_TestBoard/tools/gen_pcb.py`) and
      checks every served pad still touches it (`zone_pad_check()`).
@@ -222,9 +222,9 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    cell tab polarity.
 5. **Board identity**: board name, revision (`V01`), `FRONT` / orientation arrow, and the side
    (`TOP` / `BOTTOM`) when both sides carry parts.
-6. **Legibility**: text ≥ 0.8 mm high with ≥ 0.15 mm strokes (0.6 mm only where a value can't fit
-   otherwise), never over pads or exposed copper (silk is clipped by the mask), never under a part
-   where it disappears once fitted, read in the same direction across a block. Bottom-side text is
+6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 30 (values 0.7 mm, pin names 0.8 mm,
+   IC / connector names 1.0 mm, block titles 1.2 mm, board title 1.5 mm; strokes ≥ 0.15 mm), never shrunk; never over
+   pads or exposed copper (silk is clipped by the mask), never under a part where it disappears once fitted. Bottom-side text is
    mirrored so it reads correctly from below.
 7. **Reference implementation**: `PicoBalancer/tools/gen_pcb.py` `silk_pass()`; the two-sided version is in
    `Drone_1S_Pico2W/tools/gen_pcb.py` (labels placed automatically in the first free spot beside the part, pin-1
@@ -232,7 +232,8 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    moving parts, not by moving labels away from their part.
    **Value position and labelling order** (user practice, full text in PLACEMENT_GUIDELINES section 5): small parts'
    values first, then IC names, then connector names, then block titles. A value is **rotated with its part, on the
-   part's top side, 0.1 mm above the part's silk box** (passives and ICs: a silk box round the pads, 0.05 mm off them; the IC pin-1 dot outside its corner): horizontal part -> horizontal value centred above; vertical part ->
+   part's top side, 0.1 mm above the part's silk box** (passives and ICs: a silk box round the pads, 0.05 mm off
+   them, 0.1 mm line; the IC pin-1 dot outside its corner): horizontal part -> horizontal value centred above; vertical part ->
    vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
    stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes, never shrunk (table in
    PLACEMENT_GUIDELINES rule 30): values / designators 0.7 mm, pin names 0.8 mm, IC / connector / test-pad names 1.0 mm,
@@ -242,9 +243,9 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    never rotates them: `horizontal=` in `silk_pass`); if one finds no horizontal spot, it is reported and the user is
    consulted for another solution (a shorter or shared title, moving parts) instead of rotating it.
    **Block titles follow their parts:** never fixed coordinates. They are computed from the block's courtyards
-   (`block_title()` in `Pico2W_TestBoard/tools/gen_pcb.py`: candidate spots below / above / beside the block) and
-   placed after the values (`late`), so a moved block takes its title along and a title never pushes a value out.
-   Rows of parts get their values on one side (`prefer`), with a label lane kept free between rows.
+   (`block_title()` in `Pico2W_TestBoard/tools/gen_pcb.py`: candidate spots above first, then below / beside the
+   block) and placed after the values (`late`), so a moved block takes its title along and a title never pushes a
+   value out. Agreed exceptions sit next to the label in the generator with the reason (test board: `MOTOR` vertical).
 8. **Check it**: render each side's silkscreen + mask openings (`kicad-cli pcb export pdf`, bottom
    mirrored), and confirm that every BOM line has a value, every IC a pin-1 dot, every polarised part a
    direction mark and every connector its pin functions. Report anything that couldn't fit and where its
