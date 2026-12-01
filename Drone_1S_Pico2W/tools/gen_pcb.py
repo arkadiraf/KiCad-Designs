@@ -353,14 +353,15 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None, horizontal=(), record=None):
+              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
     labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs). horizontal: refs whose label
     (IC / connector title) is only placed horizontally; when no horizontal spot is free it is reported, not rotated.
     record: a dict filled with ref -> the label text placed for that part (value / IC name), e.g. to put the reference
-    designator on another layer at the same spot (two assembly PDFs)."""
+    designator on another layer at the same spot (two assembly PDFs). fixed_sizes: {"value", "ic", "connector", "pin"}
+    -> one text size per category, never shrunk: a label that does not fit at its size is reported (for review)."""
     import re
     labels = labels or {}
     prefer = prefer or {}
@@ -600,7 +601,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             if (bx - ax) * read_x < 0:
                 seq.reverse()
             txt = " ".join(seq)
-            for size in (0.8, 0.6):
+            for size in ((fixed_sizes["pin"],) if fixed_sizes else (0.8, 0.6)):
                 t = _silk_text(board, txt, cx, cy, s, size)
                 tb = _bbm(t)
                 hh = (tb[3] - tb[1]) / 2
@@ -655,8 +656,12 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             near0 = (0.3, 0.6) if re.match(r"[RCLD]\d", ref) or txt != ref else (0.3, 0.8, 1.5)
             # last resort in crowded blocks: 0.6 mm text a little farther out (connector names: up to 3 mm)
             far = (0.9, 1.2) if re.match(r"[RCLD]\d", ref) or txt != ref else (2.2, 3.0)
-            for size, use_crt, near in ((1.0, True, near0), (0.8, True, near0), (0.8, False, near0), (0.6, False, near0),
-                                        (0.6, False, far)):
+            steps = ((1.0, True, near0), (0.8, True, near0), (0.8, False, near0), (0.6, False, near0), (0.6, False, far))
+            if fixed_sizes:                              # one size per category, only the spot varies
+                fs = fixed_sizes["ic" if ref[:1] == "U" else "connector" if (ref[:1] in "JP" or ref[:2] in ("TH", "TP", "SW"))
+                                 else "value"]
+                steps = ((fs, True, near0), (fs, False, near0), (fs, False, far))
+            for size, use_crt, near in steps:
                 t = _silk_text(board, txt, mx, my, s, size)
                 t.SetTextAngleDegrees(0)
                 tb = _bbm(t)
@@ -672,7 +677,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                            (90, cx1 + g + h / 2, my)]
                     cands += (rot + horiz) if vertical else (horiz + rot)
                 # crowded blocks: slide along each side (label still touching the part's side)
-                if size <= 0.8:
+                if size <= 0.8 or fixed_sizes:
                     hw, hh = (cx1 - cx0) / 2, (cy1 - cy0) / 2
                     for g in near:
                         for f_ in (-0.5, 0.5, -1.0, 1.0):

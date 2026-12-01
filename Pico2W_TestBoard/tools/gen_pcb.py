@@ -867,6 +867,10 @@ def pours(board, zones):
 
 
 # block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
+# silkscreen text sizes (user 1 Dec, PLACEMENT_GUIDELINES 5): one size per category, never shrunk; a label that does
+# not fit at its size is reported and discussed with the user. (height mm, stroke mm)
+SILK = {"value": (0.8, 0.15), "pin": (0.8, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
+        "block": (1.2, 0.2), "board": (1.5, 0.25)}
 # production method (user 1 Dec): "hand" (default) prints values / IC names on the silkscreen and the reference
 # designators on Fab; "machine" swaps them. Both sit at the same spots, so both assembly PDFs always exist.
 ASSEMBLY = os.environ.get("TB_ASSEMBLY", "hand")
@@ -875,21 +879,22 @@ ASSEMBLY = os.environ.get("TB_ASSEMBLY", "hand")
 CONNECTOR_NAMES = [("Pi USB", ["J3"]), ("Pi 5V1", ["J2"])]
 BLOCK_TITLES = [
     ("CHARGER", ["U1", "L1", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "R3", "R4", "R5", "R6", "R7", "R8", "D1"]),
-    ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"], 0.8),
+    ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"]),
     ("BOOST 5V1", ["U7", "L3", "C20", "C21", "C22", "C23", "C24", "C25", "R24", "R25"]),
     ("ESC SWITCH + SENSE", ["U8", "C26", "R26", "R27", "R28", "U9", "C27", "C28"]),
     ("IMU BMI088 (SPI0)", ["U4", "C12", "C14", "L2", "C30"]),
     ("IMU2 BNO086 (SPI1)", ["U6", "Y1", "C15", "C16", "C17", "C18", "C19", "R17", "R18", "R19", "R20", "R21", "R22",
                             "R23", "TP1", "TP2"]),
     ("BARO (I2C)", ["U5", "C13", "R13", "R14"]),
-    ("ADC", ["R29", "C29", "C11"], 0.8),           # RC filters of the two ADC inputs (pins 31 / 32)
+    ("ADC", ["R29", "C29", "C11"]),                # RC filters of the two ADC inputs (pins 31 / 32)
 ]
 
 
-def block_title(board, text, refs, h=0.9):
+def block_title(board, text, refs, h=None):
     """A block title next to its parts: candidate spots above, below, left and right of the block's courtyard box
     (centred, then flush with either end), in that order; silk_pass takes the first one that is free of pads, silk,
     labels and courtyards (and spirals round it if none is). Returns a silk_pass `fixed` entry (board coordinates)."""
+    h = h or SILK["block"][0]
     boxes = []
     for fp in board.GetFootprints():
         if fp.IsFlipped() or fp.GetReference() not in refs:
@@ -924,36 +929,46 @@ def silk(board):
     for fp in board.GetFootprints():
         r = fp.GetReference()
         if re.match(r"[RCLD]\d+$", r) and len(list(fp.Pads())) == 2 and not fp.IsFlipped():
-            prefer[r] = ("left", 90, 0.8) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, 0.8)
+            v = SILK["value"][0]
+            prefer[r] = ("left", 90, v) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, v)
     # exceptions, rows too tight for a value beside each part: the charger's resistor row into the lane below it
     # (rotated), the Pico switch row below the row (horizontal, along the board edge)
-    prefer.update({r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})   # 0.7: fits the 2.7 mm lane
+    prefer.update({r: ("down", 90, SILK["value"][0]) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})
     # connectors and test pads are labelled like parts: along their direction (pad rows), left of a vertical one
     for fp in board.GetFootprints():
         r = fp.GetReference()
         if r[:1] in "JP" or r[:2] in ("TH", "TP"):
             pp = [pcbnew.ToMM(p.GetPosition().y) for p in fp.Pads()], [pcbnew.ToMM(p.GetPosition().x) for p in fp.Pads()]
             vert = max(pp[0]) - min(pp[0]) > max(pp[1]) - min(pp[1])
-            prefer[r] = ("left", 90, 1.0) if vert else ("up", 0, 1.0)
-    prefer.update({r: ("down", 0, 0.8) for r in ("R9", "C9", "C10")})
-    prefer.update({r: ("down", 0, 0.6) for r in ("R10", "R11")})      # "DNP" at 0.8 mm is wider than the 2.55 mm pitch
-    pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
-    pad_labels += [("SW1", 1, "ON", "F", 0.8), ("SW1", 3, "OFF", "F", 0.8)]
+            c = SILK["connector"][0]
+            prefer[r] = ("left", 90, c) if vert else ("up", 0, c)
+    prefer.update({r: ("down", 0, SILK["value"][0]) for r in ("R9", "C9", "C10", "R10", "R11")})
+    pin = SILK["pin"][0]
+    pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", pin) for n in (1, 2, 3, 4)]
+    pad_labels += [("SW1", 1, "ON", "F", pin), ("SW1", 3, "OFF", "F", pin)]
     # review decision 19: power pins named on the deck headers (P1: 3V3 / GND, P2: VSYS)
-    pad_labels += [("P1", 1, "3V3", "F", 0.8), ("P1", 10, "GND", "F", 0.8), ("P2", 9, "VSYS", "F", 0.8)]
-    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, 1.2, True, 0),       # mid top (user 1 Dec)
-             (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, 1.2, True, 0),
+    pad_labels += [("P1", 1, "3V3", "F", pin), ("P1", 10, "GND", "F", pin), ("P2", 9, "VSYS", "F", pin)]
+    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
+             (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, SILK["board"][0], True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
-             ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
-             ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, 1.0, True, 0)]   # above the deck
-    late = [block_title(board, *bt) for bt in CONNECTOR_NAMES + BLOCK_TITLES]   # after the values / IC names
+             ("MOTOR", "F", ESC_OUT_X + 8.0, ARM_Y + 9.0, SILK["block"][0], True, 0),      # horizontal titles
+             ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, SILK["block"][0], True, 0)]   # above the deck
+    late = [block_title(board, t, r, SILK["connector"][0]) for t, r in CONNECTOR_NAMES]   # after the values / IC names
+    late += [block_title(board, *bt) for bt in BLOCK_TITLES]
     # IC names horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
     horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] == "U"}
     record = {}
     failed = dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
                         prefer=prefer, horizontal=horizontal, record=record,
+                        fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")},
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
+    titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)"}
+    for t in board.Drawings():                         # title strokes per SILK (bold text would be 0.2 x height)
+        if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            k = "board" if "TEST BOARD" in t.GetText() else "block" if t.GetText() in titles else None
+            if k:
+                t.SetTextThickness(pcbnew.FromMM(SILK[k][1]))
     designators(board, record)
     return failed
 
