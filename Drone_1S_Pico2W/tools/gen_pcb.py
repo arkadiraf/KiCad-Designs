@@ -1268,10 +1268,12 @@ def _segd(px, py, x1, y1, x2, y2):
     return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 
 
-def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=()):
+def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
     """A via (or FRAME_FANOUT_N of them) beside every SMD pad of a plane net, joined by a short stub; via grids inside
     big pads (cell tabs, exposed pads). avoid: [(net, polygon)] areas only that net's vias may use (switch zones);
-    skip: {(ref, pad)} already served (zone pads). Returns (vias, failed pads)."""
+    skip: {(ref, pad)} already served (zone pads). keepout: [(x0, y0, x1, y1)] mm rectangles (part courtyards) no
+    fan-out via may use, except the thermal grid inside a big pad (exposed pad, per the datasheet). Returns (vias,
+    failed pads)."""
     outline = [to_kicad(x, y) for x, y in board_outline_pts()]
     edges = list(zip(outline, outline[1:] + outline[:1]))
     pads = []                                              # (net, bbox, layers F/B, is_hole)
@@ -1295,7 +1297,9 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=()):
     def box_d(x, y, bb):
         return math.hypot(max(bb[0] - x, 0, x - bb[2]), max(bb[1] - y, 0, y - bb[3]))
 
-    def via_ok(x, y, net):
+    def via_ok(x, y, net, thermal=False):
+        if not thermal and any(k[0] - r <= x <= k[2] + r and k[1] - r <= y <= k[3] + r for k in keepout):
+            return False
         if not _in_poly(outline, x, y) or min(_segd(x, y, *a, *b) for a, b in edges) < r + 0.5:
             return False
         for n, poly in avoid:
@@ -1350,7 +1354,7 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=()):
                 n_in = 0
                 for x in [x0 + 0.7 + 1.2 * i for i in range(int((w_ - 1.4) / 1.2) + 1)]:
                     for y in [y0 + 0.7 + 1.2 * j for j in range(int((h_ - 1.4) / 1.2) + 1)]:
-                        if via_ok(x, y, net):
+                        if via_ok(x, y, net, thermal=True):
                             _add_via(board, net, x, y)
                             pts.append((net, x, y, r))
                             n_in += 1

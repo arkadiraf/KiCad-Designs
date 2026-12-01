@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Placement check before routing (AGENTS.md 5b), KiCad 10 Python: `bash k10.sh python3 layout_check.py [--opt]`.
+
+1. Air wires: per signal net, a minimum spanning tree between its connected groups (pads already joined by hand
+   tracks, vias or a same-net power zone count as one group). GND / BAT go to the planes and are not drawn. Total
+   length per net and for the board; the wires are drawn on Eco1.User in build/airwires.kicad_pcb (render_place.sh
+   shows them).
+2. Orientation (--opt): parts stay aligned to their neighbours, so only the 180 degree flip is tried (90 / 270 would
+   break the rows). For every free part (no hand track / zone on its pads, not a connector or the module) the flip is
+   kept when it shortens the board's air wires by more than MIN_GAIN; repeated until nothing improves. The result
+   goes to build/flips.json and is printed for gen_pcb.py.
+3. Vias under parts: any via inside a part's pad / body envelope (courtyard less its margin), except thermal vias
+   inside the part's own pad (exposed pad grid) and the cell holder's contact islands. Must be none.
+"""
+import pcbnew, math, sys, json, itertools
+sys.path.insert(0, '/work/KiCad-Designs/Pico2W_TestBoard/tools')
+ROOT = '/work/KiCad-Designs/Pico2W_TestBoard'
+import gen_pcb as g
+b = pcbnew.LoadBoard(f'{ROOT}/Pico2W_TestBoard.kicad_pcb')
+
+PLANE = {"GND", "BAT", ""}
+FREE = set(sys.argv[sys.argv.index("--free") + 1].split(",")) if "--free" in sys.argv else set()   # e.g. --free U3
+FIXED = {"U3", "P1", "P2", "J1", "J2", "J3", "J4", "SW1", "BT1", "TH1", "TP1", "TP2", "M1"} - FREE
+MIN_GAIN = 0.5
+# vias under a part that its datasheet asks for (documented exceptions to "no via under a part"):
+EXEMPT = {("J1", "CHG_DP"), ("J1", "CHG_DM"),       # USB-C: A6/B6, A7/B7 joined between the pad rows (USB4105 layout)
+          ("U3", "GND")}                            # Pico underside GND test pads TP1 / SWD_GND: via under the pad
+mm = pcbnew.ToMM
+
+
+def P(v):
+    return mm(v.x), mm(v.y)
+
+
+# ---- connectivity: pads, tracks, vias, zone outlines -------------------------------------------------------------
+pads = []                                            # [ref, number, net, x, y, bbox]
+for fp in b.GetFootprints():
+    for p in fp.Pads():
+        bb = p.GetBoundingBox()
+        pads.append([fp.GetReference(), p.GetNumber(), p.GetNetname(), *P(p.GetPosition()),
+                     (mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom()))])
+copper = []                                          # (net, [points]) tracks and vias
+for t in b.GetTracks():
+    if t.GetClass() == "PCB_VIA":
+        copper.append((t.GetNetname(), [P(t.GetPosition())], mm(t.GetWidth(pcbnew.F_Cu)) / 2))
+    else:
+        copper.append((t.GetNetname(), [P(t.GetStart()), P(t.GetEnd())], mm(t.GetWidth()) / 2))
+zones = [(z.GetNetname(), z.Outline()) for z in b.Zones() if not z.GetIsRuleArea()]
+hand = set()                                         # pads touched by a hand track / zone: not free to flip
+
+
+def inbox(x, y, bb, m=0.0):
+    return bb[0] - m <= x <= bb[2] + m and bb[1] - m <= y <= bb[3] + m
+
+
+def groups(net, padpos):
+    """Connected groups of one net: list of point lists. padpos: {(ref, num): (x, y)} for this net's pads."""
+    items = [[xy] for xy in padpos.values()]
+    keys = list(padpos)
+    bbs = {k: next(q[5] for q in pads if (q[0], q[1]) == k) for k in keys}
+    for n, pts, w in copper:
+        if n == net:
+            items.append(list(pts))
+    par = list(range(len(items)))
+
+    def f(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    # pad <-> copper: a copper point inside the (moved) pad; copper <-> copper: shared end point
+    np_ = len(keys)
+    for i, k in enumerate(keys):
+        x, y = padpos[k]
+        ox, oy = next((q[3], q[4]) for q in pads if (q[0], q[1]) == k)
+        bb = [bbs[k][0] - ox + x, bbs[k][1] - oy + y, bbs[k][2] - ox + x, bbs[k][3] - oy + y]
+        for j in range(np_, len(items)):
+            if any(inbox(px, py, bb, 0.05) for px, py in items[j]):
+                par[f(i)] = f(j)
+    zone_of = {}
+    for i, k in enumerate(keys):
+        x, y = padpos[k]
+        for zi, (zn, poly) in enumerate(zones):
+            if zn == net and poly.Contains(pcbnew.VECTOR2I(pcbnew.FromMM(x), pcbnew.FromMM(y))):
+                if zi in zone_of:
+                    par[f(i)] = f(zone_of[zi])
+                else:
+                    zone_of[zi] = i
+    for i in range(np_, len(items)):
+        for j in range(i + 1, len(items)):
+            if any(math.dist(a, c) < 0.05 for a in items[i] for c in items[j]):
+                par[f(i)] = f(j)
+    out = {}
+    for i, it in enumerate(items):
+        out.setdefault(f(i), []).extend(it)
+    # copper-only groups (a stray stub) are kept: they still need joining
+    return list(out.values())
+
+
+def mst(gr):
+    """Prim over groups; edge = closest point pair. Returns (length, [(a, b)])."""
+    if len(gr) < 2:
+        return 0.0, []
+    done, todo, L, edges = [gr[0]], gr[1:], 0.0, []
+    while todo:
+        best = None
+        for gi, g2 in enumerate(todo):
+            for a in g2:
+                for d_ in done:
+                    for c in d_:
+                        dd = math.dist(a, c)
+                        if best is None or dd < best[0]:
+                            best = (dd, gi, a, c)
+        dd, gi, a, c = best
+        L += dd
+        edges.append((a, c))
+        done.append(todo.pop(gi))
+    return L, edges
+
+
+nets = sorted({q[2] for q in pads} - PLANE)
+pos = {(q[0], q[1]): (q[3], q[4]) for q in pads}
+netpads = {n: [(q[0], q[1]) for q in pads if q[2] == n] for n in nets}
+
+for n, pts, w in copper:                             # mark hand-routed pads (plane fan-out stubs don't count)
+    if n in PLANE:
+        continue
+    for q in pads:
+        if q[2] == n and any(inbox(px, py, q[5], 0.05) for px, py in pts):
+            hand.add(q[0])
+for zn, poly in zones:
+    for q in pads:
+        if q[2] == zn and q[2] not in PLANE and poly.Contains(pcbnew.VECTOR2I(pcbnew.FromMM(q[3]), pcbnew.FromMM(q[4]))):
+            hand.add(q[0])
+
+
+def net_len(n, over=None):
+    pp = {k: (over or {}).get(k, pos[k]) for k in netpads[n]}
+    return mst(groups(n, pp))
+
+
+def board_len(over=None, only=None):
+    return sum(net_len(n, over)[0] for n in (only or nets))
+
+
+# ---- 2. orientation: 180 degree flips ----------------------------------------------------------------------------
+flips = []
+if "--opt" in sys.argv:
+    cands = [r for r in list(g.PLACE_TOP) + list(g.ESC_BOTTOM) if r not in FIXED and r not in hand - FREE]
+    fps = {fp.GetReference(): fp for fp in b.GetFootprints()}
+    over = {}
+    improved = True
+    while improved:
+        improved = False
+        for ref in cands:
+            c = P(fps[ref].GetPosition())
+            mine = [(q[0], q[1]) for q in pads if q[0] == ref]
+            touched = sorted({q[2] for q in pads if q[0] == ref} - PLANE)
+            if not touched:
+                continue
+            flip = {k: (2 * c[0] - over.get(k, pos[k])[0], 2 * c[1] - over.get(k, pos[k])[1]) for k in mine}
+            l0 = board_len(over, touched)
+            l1 = board_len({**over, **flip}, touched)
+            if l0 - l1 > MIN_GAIN:
+                over.update(flip)
+                flips.append((ref, round(l0, 1), round(l1, 1)))
+                improved = True
+    # a part flipped twice is back where it was
+    cnt = {}
+    for r, *_ in flips:
+        cnt[r] = cnt.get(r, 0) + 1
+    final = sorted(r for r, k in cnt.items() if k % 2)
+    pos.update(over)
+    json.dump({"flip180": final}, open(f'{ROOT}/build/flips.json', 'w'), indent=1)
+    print("free parts:", len(cands), " hand-routed (kept):", sorted(hand & (set(g.PLACE_TOP) | set(g.ESC_BOTTOM))))
+    for r, l0, l1 in flips:
+        print(f"  flip {r:5s} 180: its nets' air wires {l0:6.1f} -> {l1:6.1f} mm")
+    print("flip180:", final or "none")
+
+# ---- 1. air wires ------------------------------------------------------------------------------------------------
+tot, rows, lines = 0.0, [], []
+for n in nets:
+    L, e = net_len(n)
+    tot += L
+    rows.append((L, n, len(e)))
+    lines += e
+print(f"air wires: {len(lines)} wires, {tot:.0f} mm total (signal nets; GND / BAT go to the planes)")
+for L, n, k in sorted(rows, reverse=True)[:12]:
+    print(f"  {n:14s} {k:2d} wires {L:6.1f} mm")
+for (x0, y0), (x1, y1) in lines:
+    s = pcbnew.PCB_SHAPE(b)
+    s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+    s.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(x0), pcbnew.FromMM(y0)))
+    s.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(x1), pcbnew.FromMM(y1)))
+    s.SetLayer(pcbnew.Eco1_User)
+    s.SetWidth(pcbnew.FromMM(0.12))
+    b.Add(s)
+b.Save(f'{ROOT}/build/airwires.kicad_pcb')
+
+# ---- 3. vias under parts -----------------------------------------------------------------------------------------
+bad = []
+for t in b.GetTracks():
+    if t.GetClass() != "PCB_VIA":
+        continue
+    x, y = P(t.GetPosition())
+    for fp in b.GetFootprints():
+        if fp.GetReference() == "BT1":
+            continue
+        cy = fp.GetCourtyard(pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd)
+        if cy.OutlineCount() == 0:
+            continue
+        bb = cy.BBox()
+        env = (mm(bb.GetLeft()) + 0.25, mm(bb.GetTop()) + 0.25, mm(bb.GetRight()) - 0.25, mm(bb.GetBottom()) - 0.25)
+        if not inbox(x, y, env, 0.3):
+            continue
+        if any(q[0] == fp.GetReference() and inbox(x, y, q[5]) and q[5][2] - q[5][0] > 2.0 and q[5][3] - q[5][1] > 2.0
+               for q in pads):
+            continue                                 # thermal via inside the part's exposed pad
+        if (fp.GetReference(), t.GetNetname()) in EXEMPT:
+            continue
+        bad.append(f"{t.GetNetname()} via ({x - 150:.2f}, {y - 105:.2f}) under {fp.GetReference()}")
+print(f"vias under parts: {len(bad)}")
+for s in bad:
+    print("  " + s)

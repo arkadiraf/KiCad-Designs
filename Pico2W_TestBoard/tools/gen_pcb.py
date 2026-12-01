@@ -188,7 +188,7 @@ ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row
 ESC_BOTTOM = {
     "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (28.0, 9.2, 0),
     "R28": (38.0, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
-    "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 90), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
+    "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 270), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
 }
 
 PLACE_TOP = {
@@ -201,7 +201,7 @@ PLACE_TOP = {
     "U6": (1.5, 19.5, 0), "Y1": (1.5, 12.5, 180), "C15": (-2.5, 12.5, 90), "C16": (5.5, 12.5, 90),
     "C17": (-3.0, 23.0, 90), "C18": (6.0, 23.5, 90), "C19": (-3.4, 16.5, 270),
     "R17": (9.5, 24.0, 90), "R18": (11.5, 24.0, 90), "R19": (13.5, 24.0, 90), "R20": (15.5, 24.0, 90),
-    "R21": (9.5, 18.5, 90), "R22": (11.5, 18.5, 90), "R23": (13.5, 18.5, 90),
+    "R21": (9.5, 18.5, 270), "R22": (11.5, 18.5, 90), "R23": (13.5, 18.5, 90),
     "TP1": (18.0, 21.5, 0), "TP2": (18.0, 18.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
@@ -593,6 +593,24 @@ def holder_islands(board, zones):
     return [(n, "B", p) for n, p in isl], vias
 
 
+def via_keepout(board, shrink=0.25, skip=()):
+    """Layout rule (AGENTS.md 5b): no plane / fan-out via under a part. Each part's courtyard less its margin (= the
+    pad and body envelope), on both sides. Left out: the cell holder (its contact via islands are the point); the
+    Pico module only for its own underside GND test pads TP1 / SWD_GND (skip=("U3",), second fan-out pass).
+    Thermal via grids inside exposed pads are allowed by plane_fanout (datasheet thermal vias)."""
+    out = []
+    for fp in board.GetFootprints():
+        if fp.GetReference() == "BT1" or fp.GetReference() in skip:
+            continue
+        cy = fp.GetCourtyard(pcbnew.F_CrtYd if fp.GetLayer() == pcbnew.F_Cu else pcbnew.B_CrtYd)
+        if cy.OutlineCount() == 0:
+            continue
+        bb = cy.BBox()
+        out.append((pcbnew.ToMM(bb.GetLeft()) + shrink, pcbnew.ToMM(bb.GetTop()) + shrink,
+                    pcbnew.ToMM(bb.GetRight()) - shrink, pcbnew.ToMM(bb.GetBottom()) - shrink))
+    return out
+
+
 def power_copper(board):
     z1, t1, v1 = frame_copper(board)
     z2, t2, v2 = esc_layout(board)
@@ -610,7 +628,11 @@ def power_copper(board):
            {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones]
-    n_f, failed = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=skip)
+    under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
+    n_f, failed = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=skip | under, keepout=via_keepout(board))
+    others = {(fp.GetReference(), p.GetNumber()) for fp in board.GetFootprints() for p in fp.Pads()} - under
+    n2, f2 = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=others, keepout=via_keepout(board, skip=("U3",)))
+    n_f, failed = n_f + n2, failed + f2
     print(f"  power copper: {len(zones)} zones, {len(tracks)} stubs, {len(vias)} vias; plane vias {n_f}, "
           f"no via found for {failed or 'none'}")
     return zones

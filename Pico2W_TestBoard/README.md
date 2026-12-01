@@ -142,21 +142,24 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 | PRPC header drawing (section 11) | ESC seat holes 1.0 mm / pads 1.7 mm = the recommended layout; the + post carries the ESC current soldered at both ends (< 1 mOhm) |
 | Clean-up (dangling vias) | checked after routing (DRC) |
 
-## Status (1 Dec 2026, end of day): placement approved, routing in progress
+## Status (1 Dec 2026): placement reworked (120 x 70 mm body), re-route needed
 
-* Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Placement approved by the user; pre-route DRC 0 errors.
-* Routing (frozen in `tools/routes.json` = `routes_run1.json` + `routes_run2_partial.json`): **40 of 63 nets
-  routed**, DRC clean when imported. Still to route (23): SYS, DSHOT1, ESC_ISENSE, SPI1_MOSI, VBAT_SENSE, SPI1_SCK, IMU2_RST, SPI1_MISO, I2C_SCL, I2C_SDA, PWR_SW, TS, CHG_PG, ON1, FLOW_CS, IMU_CS_GYR, IMU2_PS1, IMU2_ENV_SDA, ISNS_P, IMU2_INT, IMU_INT_GYR, ISNS_OUT, BTST.
-* Resume:
+* Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Pre-route DRC 0 errors.
+* Main body extended to 120 x 70 mm (163.6 x 70.1 mm with the USB tab and the motor arm), parts pushed outwards, the
+  holder's BAT / GND via islands trimmed until no part sits over them (77 vias each).
+* Placement checks (AGENTS.md 5b, `tools/layout_check.py --opt`): air wires drawn
+  ([docs/layout_airwires.png](docs/layout_airwires.png), 134 wires, 1772 mm); parts kept aligned, 180° flips chosen by
+  air-wire length (R21, C27 flipped; `flip180: none` now; flipping the Pico gains nothing); no plane / fan-out via under
+  a part (`vias under parts: 0`; exceptions: the USB-C A/B joins, the Pico's underside GND pads, exposed-pad thermal
+  vias, the holder islands).
+* Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.
   ```sh
   cd tools
-  TB_FIXED=/work/KiCad-Designs/Pico2W_TestBoard/tools/routes.json bash k10.sh python3 gen_pcb.py geom   # fixed copper
-  ROUTER_NETS=<the nets above> ROUTER_PASSES=2 nohup python3 -u router.py tb > ../build/router3.log &     # detached
-  python3 merge_routes.py routes.json routes.json ../build/tb_routes.json
-  bash k10.sh python3 gen_pcb.py finish                                                                     # pours, DRC
+  bash k10.sh python3 gen_pcb.py geom && bash k10.sh python3 layout_check.py --opt && bash render_place.sh 200
+  ROUTER_PASSES=2 nohup python3 -u router.py tb > ../build/router.log &            # detached
+  cp ../build/tb_routes.json routes.json && bash k10.sh python3 gen_pcb.py finish   # pours, DRC
   ```
-  SYS and DSHOT1 failed twice: spread the parts round them (SYS: charger -> SW1 / TPS22810; DSHOT1: R12 at the Pico
-  -> the ESC seat) before re-running them.
+  Raise VBUS to 1.0 mm where it is a track (routing guideline).
 
 ## Regenerate
 
@@ -167,6 +170,7 @@ python3 gen_libs.py                          # shared KD_* libraries + lib table
 python3 gen_schematic.py && bash check_sch.sh     # schematic -> KiCad 10 netlist == tb_design (NETLIST OK), ERC, PDF
 bash k10.sh python3 gen_pcb.py place         # placement + silkscreen, DRC
 bash k10.sh python3 gen_pcb.py geom          # + power copper -> build/tb_geometry.json
+bash k10.sh python3 layout_check.py --opt    # air wires, 180° flips, vias under parts (AGENTS.md 5b)
 python3 router.py tb && cp ../build/tb_routes.json routes.json   # router (minutes; output frozen in routes.json)
 bash k10.sh python3 gen_pcb.py finish        # routes + planes / pours, DRC
 ```

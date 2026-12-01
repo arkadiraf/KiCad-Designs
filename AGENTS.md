@@ -135,23 +135,37 @@ Route in this order and size power for its current: see [docs/routing_guidelines
 Routing time and success are decided at placement. Do these before starting the router, and again after any
 placement change (reference: `Pico2W_TestBoard/tools/`).
 
-1. **Rotation check** (`rotcheck.py`, run with KiCad 10's Python): for each part the generator places itself, try the
-   four rotations and score (a) the airwire length from each pad to the nearest pad of the same net and (b) the
-   crossings between the part's own airwires. Skip the plane nets (GND, BAT): they drop to a via. Apply a rotation
-   when it removes crossings or saves more than ~1 mm, unless it overlaps a neighbour (e.g. a 90° turn in a 2 mm-pitch
-   resistor row) or breaks copper built around the part (power-switch zones). Typical wins: a crystal whose XIN / XOUT
-   face the wrong pins (one crossing that cost the router 26 minutes), an LGA sensor turned 180° toward its MCU pins.
-   Run the check again afterwards: no applied part should still be listed.
-2. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
+1. **Air wires and orientation** (`layout_check.py --opt`, run with KiCad 10's Python; it draws the air wires on
+   Eco1.User in `build/airwires.kicad_pcb`, `render_place.sh` renders them to `build/air.png`). Layout rule:
+   * **Parts align to each other** (rows of resistors, caps along their IC's edge, one axis per block). The 90° / 270°
+     choice comes from that alignment and the block's arrangement, not from a search: don't turn a part out of its row.
+   * **180° is decided by the air wires**: for every free part (no hand track or power zone on its pads, not a
+     connector, module or mechanically placed part) try the flip and keep it when the board's air-wire length
+     (minimum spanning tree per signal net, groups already joined by tracks / zones counted as one) drops by more than
+     0.5 mm. Repeat until nothing improves; then run the check again: it must report `flip180: none`. Typical wins: a
+     crystal whose XIN / XOUT face the wrong pins (one crossing that cost the router 26 minutes), an LGA sensor turned
+     toward its MCU pins, a 2-pin part whose signal pad faced away from its net.
+   * GND / BAT pads are not in the air-wire sum (they drop to the planes), but **their plane vias must not land under
+     a part** (next item). Check the whole board's air-wire picture too: a long fan of wires across a block means a
+     part or block is in the wrong place, which no rotation fixes.
+   * `--free U3` also tries a part that is normally fixed (here the Pico), to measure what moving it would gain.
+2. **No vias under parts.** Fan-out and plane vias (GND, power) sit beside the pad, outside the part's pad / body
+   envelope (courtyard less its margin), on both sides of the board: never between a part's pads or under its body.
+   The exceptions are the vias the **datasheet asks for**: thermal vias inside an exposed pad (QFN / PowerPAD grid),
+   the USB-C A/B pin joins between the pad rows, a module's own underside pads, and the cell-holder contact via
+   islands (no top part over them either). List each exception in the check (`EXEMPT` in `layout_check.py`) with its
+   reason. The generator enforces it with `plane_fanout(keepout=...)` (`via_keepout()` in
+   `Pico2W_TestBoard/tools/gen_pcb.py`); `layout_check.py` must report `vias under parts: 0`.
+3. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
    same-net pins split by another pin (BMI088 MISO on pins 10 and 15 round VDDIO 11): they need a via and space to
    reach it. Keep decoupling caps close but not in that escape path.
-3. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
+4. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
    module's pads. Under a castellated Pico, put such parts between the two pin rows. Likewise, holder / connector pegs
    (NPTH) and THT pins pass through: keep them clear of the other side's pads and test pads.
-4. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
+5. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
    and find each part's top rotation by matching its pads (`mirror_rot` in `Pico2W_TestBoard/tools/gen_pcb.py`); its
    copper areas mirror the same way. That keeps the block's geometry (and its routing) intact.
-5. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
+6. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
    unreachable target in a wide window otherwise searches for half an hour; but at a 0.05 mm grid a long valid net needs
    ~10 M expansions, so a 1.5 M cap failed 27 of 63 nets) and a checkpoint after every net; route the
    rest incrementally with the saved routes as fixed copper (`TB_FIXED` + `merge_routes.py`). If a net fails, spread
