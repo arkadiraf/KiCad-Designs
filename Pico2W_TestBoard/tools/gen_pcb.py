@@ -61,8 +61,8 @@ def V(x, y):
 # ---------------------------------------------------------------------------
 # Board geometry
 # ---------------------------------------------------------------------------
-BODY = dict(x0=-50.0, x1=50.0, y0=-35.0, y1=35.0, r=3.0)
-TAB = dict(x0=-58.0, half_w=11.5, r=2.0, rf=4.0) # USB-C + switch tab, left, centred (frame FRAME_USB_TAB: half_w 11.5,
+BODY = dict(x0=-60.0, x1=60.0, y0=-35.0, y1=35.0, r=3.0)   # 120 x 70 (user 2026-12-01)
+TAB = dict(x0=-68.0, half_w=11.5, r=2.0, rf=4.0) # USB-C + switch tab, left, centred (frame FRAME_USB_TAB: half_w 11.5,
                                                  # outer corners 2, concave fillets 4); J1 / SW1 at the frame's offsets
 THICKNESS, LAYERS = 1.6, 4
 # ESC arm on the centre line, a copy of the frame's arm (resonance test, user 2026-12-01): the frame's FL arm outline
@@ -70,7 +70,7 @@ THICKNESS, LAYERS = 1.6, 4
 # 9 mm round end at r 79), with our body edge (x = 50) standing for the plate edge. Same 1.6 mm prototype thickness.
 # Frame radius r -> board x = r + ARM_OFF; the ESC seat, motor and switch keep the frame's radial positions.
 ARM_Y, ARM_ROOT_R = 0.0, 43.5
-ARM_OFF = 50.0 - ARM_ROOT_R                       # 6.5
+ARM_OFF = BODY["x1"] - ARM_ROOT_R                  # 16.5: body edge = the frame's plate edge
 ESC_IN_X, ESC_OUT_X = 38.28 + ARM_OFF, 55.72 + ARM_OFF          # 44.78 / 62.22 (frame r 38.28 / 55.72)
 ESC_C_X, MOTOR_X = 47.0 + ARM_OFF, 70.0 + ARM_OFF               # 53.50 / 76.50 (frame r 47 / 70)
 # across the arm (frame DXF), frame pad order 1-4 (inner) and 5-7 (outer) for an ESC hanging UNDER the arm. The ESC
@@ -79,10 +79,10 @@ ESC_IN_T, ESC_OUT_T = (-3.81, -1.27, 1.27, 3.81), (-2.54, 0.0, 2.54)
 ESC_TOP = True
 ESC_PAD, ESC_DRILL = 1.7, 1.0
 SCAD = dict(esc_l=16.2, esc_w=11.0, motor_bell_d=15.76, prop_d=63.5, motor_m2=3.182)
-HOLDER = (-2.0, 0.0)                             # 18650 holder (bottom) on the centre line, + contact at +x; 5 mm toward
+HOLDER = (-4.5, 0.0)                             # 18650 holder (bottom) on the centre line, + contact at +x; 5 mm toward
                                                  # the USB (pegs miss the shunt; the frame's D+/D- crossover on B.Cu
                                                  # stays clear of the - contact)
-M3 = [(-46.0, -31.0), (46.0, -31.0), (-46.0, 31.0), (46.0, 31.0)]   # 4 x M3 in the main body corners
+M3 = [(-56.0, -31.0), (56.0, -31.0), (-56.0, 31.0), (56.0, 31.0)]   # 4 x M3 in the main body corners
 # Pico 2 W standing on its long axis: USB at the bottom edge (lip ~1 mm past it), pins 1-20 facing the sensors and the
 # deck (+x), antenna end up. With the USB at the left edge the module would fill the top-left corner hole.
 PICO_C, PICO_ROT = (-16.4, -8.0), 180
@@ -169,7 +169,7 @@ def outline_pts():
 # Placement
 # ---------------------------------------------------------------------------
 # Frame blocks mirrored onto the top: frame (x, y) -> (x + dx, dy - y)
-CHG_M = (-8.0, 0.0)         # charger: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0 here
+CHG_M = (-18.0, 0.0)        # charger: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0 here
 SW_M = (21.5, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
 BST_M = (5.5, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
@@ -186,14 +186,14 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
 # lines run straight from them to VIP / VIM.
 ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
-    "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (26.8, 12.0, 90),
+    "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (28.0, 9.2, 0),
     "R28": (38.0, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
     "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 90), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
 }
 
 PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
-    "R12": (-38.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
+    "R12": (-34.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
     "U4": (-0.5, -26.0, 180), "C12": (-0.5, -22.4, 0), "C30": (1.5, -31.0, 0), "L2": (-2.5, -17.5, 180), "C14": (-2.5, -20.0, 0),
     "U5": (9.0, -26.0, 270), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 180), "R14": (10.5, -18.0, 0),
@@ -205,8 +205,8 @@ PLACE_TOP = {
     "TP1": (18.0, 21.5, 0), "TP2": (18.0, 18.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
-    "TH1": (-40.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
-    "R8": (-41.4, -8.4, 270),                            # TS 10k stand-in under the frame's R6 (spread 1 Dec)
+    "TH1": (-50.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
+    "R8": (-51.4, -8.4, 270),                            # TS 10k stand-in under the frame's R6 (spread 1 Dec)
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
 
@@ -433,7 +433,7 @@ def esc_layout(board):
     zones = [(n, "F", [fwd(q) for q in pts]) for n, pts in zones]
     vias = [("BAT", *fwd((x, y))) for x in (28.2, 29.1) for y in (11.4, 12.3, 13.2, 14.1, 15.0)]
     on10, r27, ct9, r26, g5, c26g = P("U8", 10), P("R27", 1), P("U8", 9), P("R26", 1), P("U8", 5), P("C26", 2)
-    tracks = [("ON1", 0.25, [on10, (on10[0], 10.2), (r27[0], 10.2), r27]),
+    tracks = [("ON1", 0.25, [on10, (on10[0], 10.2), (27.2, 10.2), (27.2, r27[1]), r27]),
               ("ESC_CT", 0.25, [ct9, (ct9[0], r26[1] + 0.3), r26]),
               ("GND", 0.25, [g5, (g5[0], g5[1] + 1.0), c26g])]
     tracks = [(n, w, [fwd(q) for q in pts], "F") for n, w, pts in tracks + kelvin]
@@ -499,14 +499,32 @@ def holder_islands(board, zones):
     island with 25-35 vias at the cell's - tab; the same for +). Vias on a 1.0 mm grid inside each island wherever
     no foreign pad (either side), track, via, hole, board edge or other-net power zone is near."""
     hx, hy = HOLDER
+    tops = []                                         # top-side courtyards (board coords, y up)
+    for fp in board.GetFootprints():
+        if fp.IsFlipped():
+            continue
+        c = fp.GetCourtyard(pcbnew.F_CrtYd)
+        if c.OutlineCount():
+            bb = c.BBox()
+            tops.append((fp.GetReference(), pcbnew.ToMM(bb.GetLeft()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(bb.GetBottom()),
+                         pcbnew.ToMM(bb.GetRight()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(bb.GetTop())))
     isl = []
     for n, net in ((1, "BAT"), (2, "GND")):
         px, py = pad_xy(board, "BT1", n)
-        if n == 1:                                   # + end: stop 0.5 mm short of the ESC seat's plated holes
-            x0, x1 = px - 5.25, min(px + 5.65, ESC_IN_X - 0.85 - 0.55)
-        else:
-            x0, x1 = max(px - 5.65, BODY["x0"] + 0.6), px + 5.25
-        isl.append((net, [(x0, py - 5.5), (x1, py - 5.5), (x1, py + 5.5), (x0, py + 5.5)]))
+        x0, x1, y0, y1 = px - 5.5, px + 5.5, py - 5.5, py + 5.5
+        x0, x1 = max(x0, BODY["x0"] + 0.6), min(x1, ESC_IN_X - 0.85 - 0.55)
+        # trim in x (user 2026-12-01): pull each end in until no top part sits over the island (not inside the pad)
+        for _ in range(40):
+            hit = [t for t in tops if t[1] < x1 and x0 < t[3] and t[2] < y1 and y0 < t[4]]
+            if not hit:
+                break
+            if any(t[1] < px for t in hit) and x0 < px - 1.06:
+                x0 += 0.25
+            if any(t[3] > px for t in hit) and x1 > px + 1.06:
+                x1 -= 0.25
+            if x0 >= px - 1.06 and x1 <= px + 1.06:
+                break
+        isl.append((net, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
     pads, holes = [], []
     for fp in board.GetFootprints():
         for pd in fp.Pads():
@@ -543,6 +561,7 @@ def holder_islands(board, zones):
             while y <= ay1 - 0.5:
                 kx, ky = K(x, y)
                 ok = not (under[0] <= kx <= under[2] and under[1] <= ky <= under[3])
+                ok = ok and not any(t[1] - 0.2 <= x <= t[3] + 0.2 and t[2] - 0.2 <= y <= t[4] + 0.2 for t in tops)
                 ok = ok and min(dp._segd(kx, ky, *a, *b) for a, b in edges) >= 0.8
                 ok = ok and all(bd(kx, ky, bb) >= 0.6 for bb in holes)
                 ok = ok and all(n == net or bd(kx, ky, bb) >= 0.5 for n, bb in pads)
