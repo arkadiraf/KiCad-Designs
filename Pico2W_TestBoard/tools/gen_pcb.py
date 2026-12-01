@@ -179,19 +179,20 @@ CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left
 PART_SET = {
     # U1 BQ25606 (-46, -18): right column x -40.95 (C5 BAT, C3 / C4 SYS); top row y -13.3 (C8, C2 PMID, C7 BTST),
     # C6 REGN on pin 22's line; left column x -51.0 (C1 VBUS, D1, R7); bottom row y -23.9 (R4 ILIM, R3 ICHG, R6 TS,
-    # R5 REGN-TS, and R8 in PLACE_TOP; y -25.8 with R7, clear of C5's BAT vias); L1 above the top row (hot loop)
+    # R5 REGN-TS, and R8 in PLACE_TOP; y -24.85 with R7, clear of C5's BAT vias; the lane below it holds the
+    # value labels of this row and of the Pico switch row); L1 above the top row (hot loop)
     "C5": (-40.95, -20.25, None), "C3": (-40.95, -16.4, None), "C4": (-40.95, -13.35, None),
     "C8": (-53.3, -13.3, None), "C2": (-50.25, -13.3, None), "C7": (-44.9, -13.3, None), "C6": (-46.25, -9.6, None),
     "L1": (-42.5, -8.4, None),
-    "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.55, 270), "R7": (-51.0, -25.8, 90),
-    "R4": (-48.2, -25.8, None), "R3": (-45.65, -25.8, None), "R6": (-43.1, -25.8, None), "R5": (-40.55, -25.8, None),
+    "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.1, 270), "R7": (-51.0, -24.85, 90),
+    "R4": (-48.2, -24.85, None), "R3": (-45.65, -24.85, None), "R6": (-43.1, -24.85, None), "R5": (-40.55, -24.85, None),
     "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
     # U2 TPS22810 Pico switch (moved 1 Dec, best routing position): its inputs come from the left (SYS from the charger
     # and SW1, PWR_SW from SW1 on the tab) and its output VSYS goes to Pico pin 39 (bottom-left), so the block runs
-    # left -> right along the bottom edge on one centre line y -31.0, ending at pin 39: UVLO divider R9 / R10 / R11
+    # left -> right along the bottom edge on one line y -31.2 (D2 at -31.0), ending at pin 39: UVLO divider R9 / R10 / R11
     # (UVLO pads down, joined along the bottom), C9 (SYS in), U2, C10 (VSYS_SW out), D2 (VSYS pad on pin 39's line)
-    "R9": (-48.625, -31.0, 270), "R10": (-46.075, -31.0, 90), "R11": (-43.525, -31.0, 90),
-    "C9": (-40.975, -31.0, 270), "U2": (-37.105, -31.0, None), "C10": (-33.235, -31.0, 270),
+    "R9": (-48.625, -31.2, 270), "R10": (-46.075, -31.2, 90), "R11": (-43.525, -31.2, 90),
+    "C9": (-40.975, -31.2, 270), "U2": (-37.105, -31.2, None), "C10": (-33.235, -31.2, 270),
     "D2": (-30.265, -31.0, 270),
     # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
     "C22": (19.4, 6.7, None), "C23": (22.8, 6.7, None), "C24": (26.2, 6.7, None),
@@ -252,7 +253,7 @@ PLACE_TOP = {
     "R29": (-33.3, -11.81, 0), "C29": (-30.0, -12.59, 270),
     # VBAT / 2 filter cap at the ADC as well (pin 31, GP26): same column as C29, VBAT_SENSE pad on the pin's line
     "C11": (-30.0, -8.49, 90),
-    "R8": (-38.0, -25.8, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
+    "R8": (-38.0, -24.85, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0),   # VBAT / 2
 }
 
@@ -842,14 +843,56 @@ def pours(board, zones):
             zone(net, pcbnew.F_Cu if l == "F" else pcbnew.B_Cu, None, 2, solid=True, poly=pts_k)
 
 
+# block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
+BLOCK_TITLES = [
+    ("CHARGER", ["U1", "L1", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "R3", "R4", "R5", "R6", "R7", "R8", "D1"]),
+    ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"], 0.8),
+    ("BOOST 5V1", ["U7", "L3", "C20", "C21", "C22", "C23", "C24", "C25", "R24", "R25"]),
+    ("ESC SWITCH + SENSE", ["U8", "C26", "R26", "R27", "R28", "U9", "C27", "C28"]),
+    ("IMU BMI088 (SPI0)", ["U4", "C12", "C14", "L2", "C30"]),
+    ("IMU2 BNO086 (SPI1)", ["U6", "Y1", "C15", "C16", "C17", "C18", "C19", "R17", "R18", "R19", "R20", "R21", "R22",
+                            "R23", "TP1", "TP2"]),
+    ("BARO (I2C)", ["U5", "C13", "R13", "R14"]),
+    ("ADC", ["R29", "C29", "C11"], 0.8),           # RC filters of the two ADC inputs (pins 31 / 32)
+]
+
+
+def block_title(board, text, refs, h=0.9):
+    """A block title next to its parts: candidate spots below, above, left and right of the block's courtyard box
+    (centred, then flush with either end), in that order; silk_pass takes the first one that is free of pads, silk,
+    labels and courtyards (and spirals round it if none is). Returns a silk_pass `fixed` entry (board coordinates)."""
+    boxes = []
+    for fp in board.GetFootprints():
+        if fp.IsFlipped() or fp.GetReference() not in refs:
+            continue
+        bb = fp.GetCourtyard(pcbnew.F_CrtYd).BBox()
+        boxes.append((pcbnew.ToMM(bb.GetLeft()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(bb.GetBottom()),
+                      pcbnew.ToMM(bb.GetRight()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(bb.GetTop())))
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w = 0.92 * h * len(text)                          # bold silk text: ~0.92 x height per character
+    lo, hi = y0 - 0.5 - h / 2, y1 + 0.5 + h / 2
+    spots = [(cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo), (cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi),
+             (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]
+    spots += [(x, y + d) for x, y in spots[:6] for d in ((-1.0,) if y == lo else (1.0,))]   # one step further out
+    return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, True, 0)
+
+
 def silk(board):
     """Hand-assembly silkscreen (AGENTS.md 5a) through the frame's silk_pass: values, pin-1 dots, cathode bars,
     connector pin functions, block titles, board name / revision. Board coordinates for `fixed`."""
     rev = f"V{D.REVISION.replace('.', '')}"
     labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "Pi 5V1", "J3": "Pi USB",
               "SW1": "", "TH1": "NTC", "P1": "DECK P1", "P2": "DECK P2", "R28": "5mR", "TP1": "BOOT", "TP2": "GND",
-              "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2 TPS22810",
-              "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086"}
+              "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2",   # U2 TPS22810 under the PICO SWITCH title
+              "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086",
+              "R10": "DNP", "R11": "DNP"}     # DNP UVLO divider: "DNP" fits the 2.55 mm row pitch (AGENTS.md 5a rule 1)
+    # rows of parts get their values on one side: the charger's resistor row into the lane below it (rotated), the
+    # Pico switch row below the row (horizontal, along the board edge)
+    prefer = {r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")}   # 0.7: fits the 2.7 mm lane
+    prefer.update({r: ("down", 0, 0.8) for r in ("R9", "C9", "C10")})
+    prefer.update({r: ("down", 0, 0.6) for r in ("R10", "R11")})      # "DNP" at 0.8 mm is wider than the 2.55 mm pitch
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
     pad_labels += [("SW1", 1, "ON", "F", 0.8), ("SW1", 3, "OFF", "F", 0.8)]
     # review decision 19: power pins named on the deck headers (P1: 3V3 / GND, P2: VSYS)
@@ -857,12 +900,11 @@ def silk(board):
     fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 30.0, 22.0, 1.2, True, 0),      # review decisions 18 / 22
              (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, 1.2, True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
-             ("CHARGER", "F", -44.0, -11.0, 1.0, True, 0), ("PICO SWITCH", "F", 1.0, -3.0, 1.0, True, 0),
-             ("BOOST 5V1", "F", 17.0, 7.0, 1.0, True, 0), ("ESC SWITCH + SENSE", "F", 33.0, -6.5, 1.0, True, 0),
              ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
-             ("SENSORS", "F", 0.0, -30.0, 1.0, True, 0), ("BNO086", "F", 0.0, 26.0, 1.0, True, 0),
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] - 11.5, 1.0, True, 0)]
-    return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels,
+    late = [block_title(board, *bt) for bt in BLOCK_TITLES]     # after the values: a value is never pushed out
+    return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
+                        prefer=prefer,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
 

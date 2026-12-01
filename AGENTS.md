@@ -222,6 +222,10 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `Drone_1S_Pico2W/tools/gen_pcb.py` (labels placed automatically in the first free spot beside the part, pin-1
    dots and cathode bars placed first, a label that doesn't fit is reported, never printed over pads). Make room by
    moving parts, not by moving labels away from their part.
+   **Block titles follow their parts:** never fixed coordinates. They are computed from the block's courtyards
+   (`block_title()` in `Pico2W_TestBoard/tools/gen_pcb.py`: candidate spots below / above / beside the block) and
+   placed after the values (`late`), so a moved block takes its title along and a title never pushes a value out.
+   Rows of parts get their values on one side (`prefer`), with a label lane kept free between rows.
 8. **Check it**: render each side's silkscreen + mask openings (`kicad-cli pcb export pdf`, bottom
    mirrored), and confirm that every BOM line has a value, every IC a pin-1 dot, every polarised part a
    direction mark and every connector its pin functions. Report anything that couldn't fit and where its
