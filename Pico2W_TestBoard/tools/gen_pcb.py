@@ -883,7 +883,7 @@ BLOCK_TITLES = [
     ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"]),
     ("BOOST 5V1", ["U7", "L3", "C20", "C21", "C22", "C23", "C24", "C25", "R24", "R25"]),
     ("ESC SWITCH + SENSE", ["U8", "C26", "R26", "R27", "R28", "U9", "C27", "C28"]),
-    ("IMU BMI088 (SPI0)", ["U4", "C12", "C14", "L2", "C30"]),
+    ("IMU BMI088", ["U4", "C12", "C14", "L2", "C30"]),     # (user 1 Dec: shorter title, fits at 1.2 mm)
     ("IMU2 BNO086 (SPI1)", ["U6", "Y1", "C15", "C16", "C17", "C18", "C19", "R17", "R18", "R19", "R20", "R21", "R22",
                             "R23", "TP1", "TP2"]),
     ("BARO (I2C)", ["U5", "C13", "R13", "R14"]),
@@ -949,7 +949,9 @@ def silk(board):
     fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
              (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, SILK["board"][0], True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, SILK["block"][0], True, 0),   # bottom block note
-             ("MOTOR", "F", ESC_OUT_X + 8.0, ARM_Y + 9.0, SILK["block"][0], True, 0),      # horizontal titles
+             # MOTOR vertical beside the motor mount: agreed exception to the horizontal titles (user 1 Dec), the arm
+             # leaves 4.75 mm between the ESC seat and the motor
+             ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, SILK["block"][0], True, 90),
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, SILK["block"][0], True, 0)]   # above the deck
     late = [block_title(board, t, r, SILK["connector"][0], bold=False) for t, r in CONNECTOR_NAMES]   # like parts
     late += [block_title(board, *bt) for bt in BLOCK_TITLES]

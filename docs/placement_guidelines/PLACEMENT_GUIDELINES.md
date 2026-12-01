@@ -91,6 +91,9 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
     **Block titles and the board title are horizontal**; a block title goes preferably above its block and follows its
     parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
     consult the user (shorter or shared title, moving parts) instead of rotating it.
+    Agreed exceptions are written in the generator next to the label, with the reason (test board: `MOTOR` vertical
+    beside the motor mount: the arm leaves 4.75 mm between the ESC seat and the motor; `IMU BMI088` shortened from
+    `IMU BMI088 (SPI0)` to fit at 1.2 mm).
 29. **DNP parts print `DNP`**, no value; the user decides from the design what to fit if needed.
 30. **Text sizes, one per category, never shrunk** (height / stroke, mm). Every label on the board takes its
     category's size; a label that does not fit at its size is discussed with the user (move parts, shorter or shared
