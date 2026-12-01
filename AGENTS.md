@@ -161,14 +161,12 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    islands (no top part over them either). List each exception in the check (`EXEMPT` in `layout_check.py`) with its
    reason. The generator enforces it with `plane_fanout(keepout=...)` (`via_keepout()` in
    `Pico2W_TestBoard/tools/gen_pcb.py`); `layout_check.py` must report `vias under parts: 0`.
-3. **Spacing for hand assembly** (the user hand-assembles every board), courtyard to courtyard:
-   * **1.0 mm preferred** wherever nothing constrains the placement.
-   * **0.5 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
-     **Anything below 0.5 mm is agreed with the user first**; record each agreed exception with its reason in
-     `SPACING_OK` in `layout_check.py`.
-   * **2.0 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
-     not in that IC's own circuit, so the IC can be soldered and reworked (hot air, iron). The IC's own parts (sharing
-     a non-GND net with it: decoupling, bootstrap, feedback) keep the 0.5 mm minimum, at the pins per the datasheet.
+3. **Spacing for hand assembly** (the user hand-assembles every board), between **bounding boxes** (pads + body
+   outline, no margin: `tight_courtyards()` writes them as the courtyards; PLACEMENT_GUIDELINES section 3):
+   * **1.5 mm preferred** wherever nothing constrains the placement.
+   * **1.0 mm minimum** where it is tight. **Anything below 1.0 mm is agreed with the user first** (`SPACING_OK`).
+   * **2.5 mm round special ICs** (pin pitch ≤ 0.65 mm) for every part not in that IC's own circuit; its own parts
+     keep the 1.0 mm minimum. (Same physical spacing as the earlier 1.0 / 0.5 / 2.0 mm between stock courtyards.)
    * Spread passives rather than pack them, rows included. When a part moves off copper built for it (a frame block's
      zone), the generator adds a same-net bridge zone (`zone_bridges()` in `Pico2W_TestBoard/tools/gen_pcb.py`) and
      checks every served pad still touches it (`zone_pad_check()`).

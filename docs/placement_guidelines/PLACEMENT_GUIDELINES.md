@@ -47,13 +47,19 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
 14. A part that cannot join its side's row because copper around the IC forbids it (e.g. a cap whose pin sits between
     two zones) stays on its own pin's line; say so in the generator comment.
 
-## 3. Spacing (courtyard to courtyard)
+## 3. Spacing (between bounding boxes)
 
-15. **1.0 mm preferred** wherever nothing constrains the placement.
-16. **0.5 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
-    **Anything below 0.5 mm is agreed with the user first**; record each agreed exception (`SPACING_OK`).
-17. **2.0 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
-    not in that IC's own circuit (soldering and rework room). The IC's own parts keep the 0.5 mm minimum.
+The **bounding box** of a part is the rectangle round its **pads and body outline (Fab), no margin** (user 1 Dec:
+tighter than the stock courtyard, which adds 0.25 mm); the generator writes it as the part's courtyard
+(`tight_courtyards()`). Parts whose box is a real body keep their own (battery holder, ESC seat: the ESC module
+overhangs it, mounting / motor holes); against those, a rule is 0.25 mm less. The numbers keep the physical spacing of
+the earlier courtyard rules (1.0 / 0.5 / 2.0 mm).
+
+15. **1.5 mm preferred** wherever nothing constrains the placement.
+16. **1.0 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
+    **Anything below 1.0 mm is agreed with the user first**; record each agreed exception (`SPACING_OK`).
+17. **2.5 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
+    not in that IC's own circuit (soldering and rework room). The IC's own parts keep the 1.0 mm minimum.
 18. **Room at fine-pitch parts:** 2-3 mm free beside 0.5 mm-pitch parts for escapes and vias; watch for same-net pins
     split by another pin (they need a via and room to reach it).
 19. When a part moves off copper built for it (a copied block's zone), add a same-net bridge zone and check every pad
@@ -78,7 +84,7 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
 
 25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
 26. **Value position: rotated with the part, on its top side, on its border.** The value reads along the part and sits
-    right on the part's courtyard edge, on the part's "top" side in its own frame: a horizontal part has its value
+    right on the part's bounding-box edge (pads + body, 0.2 mm clear of the pads), on the part's "top" side in its own frame: a horizontal part has its value
     horizontal, centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its
     **left**. Text sizes are fixed per category (section 5a of AGENTS.md / `SILK` in the generator) and never shrunk.
     The stock silkscreen body marks of passives (the short lines above / below an 0603 body) are removed: the value
@@ -124,7 +130,7 @@ Run after every placement change (`layout_check.py --opt`, KiCad 10 Python) and 
 |---|---|
 | 180° flips | `flip180: none` |
 | alignment round special ICs | 0 issues |
-| spacing | 0 pairs below 0.5 mm (or agreed), 0 unrelated parts within 2 mm of a special IC |
+| spacing (bounding boxes) | 0 pairs below 1.0 mm (or agreed), 0 unrelated parts within 2.5 mm of a special IC |
 | vias under parts | 0 (exceptions listed) |
 | silkscreen | every label placed (`not placed cleanly: none`) |
 | DRC before routing, pour preview without routes | 0 violations |

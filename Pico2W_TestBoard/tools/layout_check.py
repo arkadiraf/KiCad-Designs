@@ -201,7 +201,8 @@ b.Save(f'{ROOT}/build/airwires.kicad_pcb')
 # with the user and listed in SPACING_OK); 2.0 mm round special ICs (fine-pitch / leadless: QFN, LGA, WCSP, pitch
 # <= 0.65 mm) for anything that is not part of that IC's own circuit (parts sharing a non-GND net with it keep the
 # 0.5 mm minimum: decoupling, bootstrap, feedback parts sit at the pins per the datasheet).
-PREF, MINGAP, SPECIAL_GAP = 1.0, 0.5, 2.0
+PREF, MINGAP, SPECIAL_GAP = 1.5, 1.0, 2.5   # tight boxes (pads + body): same physical spacing as 1.0 / 0.5 / 2.0
+                                            # between stock courtyards (+0.25 mm each)
 SPACING_OK = {("J1", "SW1"): "the frame's USB-C + slide switch pair on the tab, as on the frame"}
 cbb, nets_of, special = {}, {}, set()
 for fp in b.GetFootprints():
@@ -223,6 +224,8 @@ for (r1, a), (r2, c) in itertools.combinations(sorted(cbb.items()), 2):
     dx = max(c[0] - a[2], a[0] - c[2], 0.0)
     dy = max(c[1] - a[3], a[1] - c[3], 0.0)
     gap = math.hypot(dx, dy)
+    if any(r == "BT1" or r == "J4" or r.startswith("H") for r in (r1, r2)):
+        gap += 0.25                                   # a stock courtyard (not tightened): one 0.25 mm margin less
     own = nets_of[r1] & nets_of[r2]
     if (r1 in special or r2 in special) and not own and gap < SPECIAL_GAP - 0.01:
         near_ic.append(f"{r1}-{r2} {gap:.2f}")
@@ -268,7 +271,7 @@ for ic in sorted(special):
     cx, cy = cent(ic)
     refs_xy = [cent(ic)] + [P(p.GetPosition()) for p in fps[ic].Pads()]
     cl = [r for r in cbb if r != ic and len(list(fps[r].Pads())) == 2 and r[0] in "CRLD" and
-          nets_of[r] & nets_of[ic] and cgap(r, ic) <= 5.0]
+          nets_of[r] & nets_of[ic] and cgap(r, ic) <= 5.5]
     sides = {}
     for r in cl:
         x, y = cent(r)
@@ -279,7 +282,7 @@ for ic in sorted(special):
         dec = [r for r in rs if r[0] == "C" and "GND" in {p.GetNetname() for p in fps[r].Pads()}]
         want = max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in dec)) if dec else None
         for r in rs:                                      # the ring next to the IC follows its side's caps;
-            if want and axis(r) != want and r[0] != "L" and cgap(r, ic) <= 2.5:   # outer rows set their own line
+            if want and axis(r) != want and r[0] != "L" and cgap(r, ic) <= 3.0:   # outer rows set their own line
                 rows.append(f"{r} turned against side {s} ({axis(r)}, decoupling caps {want})")
             if r[0] != "L" and not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
                                        for q in [cent(o) for o in cl if o != r] + refs_xy):
@@ -303,7 +306,7 @@ for t in b.GetTracks():
         if cy.OutlineCount() == 0:
             continue
         bb = cy.BBox()
-        env = (mm(bb.GetLeft()) + 0.25, mm(bb.GetTop()) + 0.25, mm(bb.GetRight()) - 0.25, mm(bb.GetBottom()) - 0.25)
+        env = (mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom()))   # tight box = envelope
         if not inbox(x, y, env, 0.3):
             continue
         if any(q[0] == fp.GetReference() and inbox(x, y, q[5]) and q[5][2] - q[5][0] > 2.0 and q[5][3] - q[5][1] > 2.0

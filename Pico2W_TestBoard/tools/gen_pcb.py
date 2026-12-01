@@ -245,7 +245,7 @@ PLACE_TOP = {
     # crystal beside its XIN / XOUT pins (right side) with the load caps in a column; strap resistors in two rows
     # moved 11 mm down (user 1 Dec): beside its SPI1 pins (Pico right edge, y 0.9..16.1), on the bus's way to P2
     "U6": (1.5, 8.5, 0), "Y1": (5.9, 8.88, 90), "C15": (8.9, 10.9, 90), "C16": (8.9, 6.85, 270),
-    "C17": (1.75, 13.45, 90), "C18": (4.3, 13.45, 90), "C19": (-2.0, 8.47, 270),
+    "C17": (1.75, 13.5, 90), "C18": (4.3, 13.5, 90), "C19": (-2.05, 8.47, 270),
     "R17": (11.45, 13.45, 90), "R18": (14.0, 13.45, 90), "R19": (16.55, 13.45, 90), "R20": (19.1, 13.45, 90),
     "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
     "TP1": (22.5, 13.45, 0), "TP2": (22.5, 17.4, 0),
@@ -423,8 +423,41 @@ def build_board(path):
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
         ol.Append(V(x, y))
     board.Add(z)
+    tight_courtyards(board)
     check_orientation(board)
     return board
+
+
+def tight_courtyards(board):
+    """Tight bounding boxes (user 1 Dec): each part's courtyard becomes the rectangle round its pads and body outline
+    (Fab), no margin, instead of the stock courtyard (+0.25 mm, IPC). Spacing rules are stated for this box
+    (PLACEMENT_GUIDELINES section 3: 1.5 / 1.0 / 2.5 mm keep the physical spacing of the 1.0 / 0.5 / 2.0 mm courtyard
+    rules); labels sit on it (0.2 mm silk-to-pad clearance kept)."""
+    n = 0
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        if ref == "BT1" or ref == "J4" or ref.startswith("H"):
+            continue
+        fab = pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab
+        crt = pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd
+        boxes = [p.GetBoundingBox() for p in fp.Pads()]
+        boxes += [it.GetBoundingBox() for it in fp.GraphicalItems()
+                  if it.GetLayer() == fab and it.GetClass() != "PCB_TEXT"]
+        if not boxes:
+            continue
+        x0 = min(b.GetLeft() for b in boxes); y0 = min(b.GetTop() for b in boxes)
+        x1 = max(b.GetRight() for b in boxes); y1 = max(b.GetBottom() for b in boxes)
+        for it in [it for it in fp.GraphicalItems() if it.GetLayer() == crt]:
+            fp.Remove(it)
+        s = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+        s.SetStart(pcbnew.VECTOR2I(x0, y0))
+        s.SetEnd(pcbnew.VECTOR2I(x1, y1))
+        s.SetLayer(crt)
+        s.SetWidth(pcbnew.FromMM(0.05))
+        fp.Add(s)
+        fp.BuildCourtyardCaches()
+        n += 1
+    print(f"  tight bounding boxes (pads + body, no margin): {n} parts")
 
 
 def check_orientation(board):
@@ -656,7 +689,7 @@ def holder_islands(board, zones):
     return [(n, "B", p) for n, p in isl] + [(n, "F", p) for n, p in isl] + [("GND", "F", GND_PATH)], vias
 
 
-def via_keepout(board, shrink=0.25, skip=()):
+def via_keepout(board, shrink=0.0, skip=()):
     """Layout rule (AGENTS.md 5b): no plane / fan-out via under a part. Each part's courtyard less its margin (= the
     pad and body envelope), on both sides. Left out: the cell holder (its contact via islands are the point); the
     Pico module only for its own underside GND test pads TP1 / SWD_GND (skip=("U3",), second fan-out pass).
