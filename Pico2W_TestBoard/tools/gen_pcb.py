@@ -61,43 +61,72 @@ def V(x, y):
 # ---------------------------------------------------------------------------
 # Board geometry
 # ---------------------------------------------------------------------------
-BODY = dict(x0=-48.0, x1=48.0, y0=-32.0, y1=32.0, r=3.0)
-TAB = dict(x0=-56.0, half_w=16.0, r=2.0)         # USB-C + power switch tab, left; J1 on the centre line
+BODY = dict(x0=-50.0, x1=50.0, y0=-35.0, y1=35.0, r=3.0)
+TAB = dict(x0=-58.0, half_w=16.0, r=2.0)         # USB-C + power switch tab, left; J1 on the centre line
 THICKNESS, LAYERS = 1.6, 4
-# ESC arm on the centre line: the frame's arm geometry (radial distances from its hub: ESC pins 38.28 / 55.72, ESC
-# centre 47.0, motor 70.0). ARM_OFF maps frame radius r -> board x = r + ARM_OFF; the seat's inner row sits 2 mm
-# inside the body edge, clear of the holder's contact on the bottom.
-ARM_Y, ARM_HALF_W, ARM_OFF = 0.0, 10.0, 7.72
-ESC_IN_X, ESC_OUT_X = 38.28 + ARM_OFF, 55.72 + ARM_OFF          # 46.00 / 63.44
-ESC_C_X, MOTOR_X = 47.0 + ARM_OFF, 70.0 + ARM_OFF               # 54.72 / 77.72
+# ESC arm on the centre line, a copy of the frame's arm (resonance test, user 2026-12-01): the frame's FL arm outline
+# from its DXF for r >= 43.5 mm (where the arm leaves the centre plate: 15.2 mm wide, widening to 18 mm at the motor,
+# 9 mm round end at r 79), with our body edge (x = 50) standing for the plate edge. Same 1.6 mm prototype thickness.
+# Frame radius r -> board x = r + ARM_OFF; the ESC seat, motor and switch keep the frame's radial positions.
+ARM_Y, ARM_ROOT_R = 0.0, 43.5
+ARM_OFF = 50.0 - ARM_ROOT_R                       # 6.5
+ESC_IN_X, ESC_OUT_X = 38.28 + ARM_OFF, 55.72 + ARM_OFF          # 44.78 / 62.22 (frame r 38.28 / 55.72)
+ESC_C_X, MOTOR_X = 47.0 + ARM_OFF, 70.0 + ARM_OFF               # 53.50 / 76.50 (frame r 47 / 70)
 # across the arm (frame DXF), frame pad order 1-4 (inner) and 5-7 (outer) for an ESC hanging UNDER the arm. The ESC
 # sits on TOP here (user 2026-12-01), mirrored, so the seat's net order is mirrored across the arm: pad n at -t.
 ESC_IN_T, ESC_OUT_T = (-3.81, -1.27, 1.27, 3.81), (-2.54, 0.0, 2.54)
 ESC_TOP = True
 ESC_PAD, ESC_DRILL = 1.7, 1.0
 SCAD = dict(esc_l=16.2, esc_w=11.0, motor_bell_d=15.76, prop_d=63.5, motor_m2=3.182)
-HOLDER = (0.0, -11.0)                            # 18650 holder (bottom), + contact at +x; pegs clear of the parts above
-M3 = [(-44.0, -28.0), (44.0, -28.0), (-44.0, 28.0), (44.0, 28.0)]   # 4 x M3 in the main body corners
+HOLDER = (-3.0, 0.0)                             # 18650 holder (bottom) on the centre line, + contact at +x; 5 mm toward
+                                                 # the USB (pegs miss the shunt; the frame's D+/D- crossover on B.Cu
+                                                 # stays clear of the - contact)
+M3 = [(-46.0, -31.0), (46.0, -31.0), (-46.0, 31.0), (46.0, 31.0)]   # 4 x M3 in the main body corners
 # Pico 2 W standing on its long axis: USB at the bottom edge (lip ~1 mm past it), pins 1-20 facing the sensors and the
 # deck (+x), antenna end up. With the USB at the left edge the module would fill the top-left corner hole.
-PICO_C, PICO_ROT = (-22.0, -5.0), 180
-ANT_KEEPOUT = (-29.0, 11.7, -15.0, 21.5)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1)
+PICO_C, PICO_ROT = (-17.4, -8.0), 180
+ANT_KEEPOUT = (-24.4, 8.7, -10.4, 18.5)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1)
 DECK_C = (26.5, -17.5)                           # Flow deck centre; rows 22 mm apart along y, pin 1 at +y (front)
 
 
+def frame_arm():
+    """The frame's FL arm outline beyond ARM_ROOT_R, as (x, y) here (x = r + ARM_OFF, y = across), from the root's
+    -y side round the tip to the +y side."""
+    import dxf_import
+    from design import MOTORS
+    outline, _h = dxf_import.load()
+    mx, my = MOTORS[0]
+    L = math.hypot(mx, my)
+    u, p = (mx / L, my / L), (-my / L, mx / L)
+    pts = [(x * u[0] + y * u[1], x * p[0] + y * p[1]) for x, y in outline]
+    n = len(pts)
+    arm = [i for i, (r, t) in enumerate(pts) if r >= ARM_ROOT_R and abs(t) < 12.0]
+    assert arm, "frame arm not found"
+    # the arm points form one run along the outline (possibly wrapping); rotate so the run is contiguous
+    s0 = next(i for i in arm if (i - 1) % n not in arm)
+    run = [pts[(s0 + k) % n] for k in range(len(arm))]
+    assert all(r >= ARM_ROOT_R for r, _t in run)
+
+    def cross(a, b):                                  # the outline edge crossing r = ARM_ROOT_R
+        (r1, t1), (r2, t2) = a, b
+        return ARM_ROOT_R, t1 + (t2 - t1) * (ARM_ROOT_R - r1) / (r2 - r1)
+    run = [cross(pts[(s0 - 1) % n], run[0])] + run + [cross(run[-1], pts[(s0 + len(arm)) % n])]
+    if run[0][1] > run[-1][1]:
+        run = run[::-1]
+    return [(r + ARM_OFF, t) for r, t in run]
+
+
 def outline_pts():
-    """Main body (rounded rectangle) + USB-C tab (left) + ESC arm with a round end (right), y up, CCW."""
+    """Main body (rounded rectangle) + USB-C tab (left) + the frame's arm (right), y up, CCW."""
     b, r, n = BODY, BODY["r"], 8
     t = TAB
 
     def arc(cx, cy, rad, a0, a1, m=n):
         return [(cx + rad * math.cos(math.radians(a0 + (a1 - a0) * k / m)),
                  cy + rad * math.sin(math.radians(a0 + (a1 - a0) * k / m))) for k in range(m + 1)]
-    ya0, ya1 = ARM_Y - ARM_HALF_W, ARM_Y + ARM_HALF_W
     pts = arc(b["x0"] + r, b["y0"] + r, r, 180, 270)                 # bottom-left
     pts += arc(b["x1"] - r, b["y0"] + r, r, 270, 360)                # bottom-right
-    pts += [(b["x1"], ya0), (MOTOR_X, ya0)] + arc(MOTOR_X, ARM_Y, ARM_HALF_W, -90, 90, 16)[1:-1]
-    pts += [(MOTOR_X, ya1), (b["x1"], ya1)]
+    pts += frame_arm()
     pts += arc(b["x1"] - r, b["y1"] - r, r, 0, 90)                   # top-right
     pts += arc(b["x0"] + r, b["y1"] - r, r, 90, 180)                 # top-left
     pts += [(b["x0"], t["half_w"])] + arc(t["x0"] + t["r"], t["half_w"] - t["r"], t["r"], 90, 180)
@@ -109,8 +138,8 @@ def outline_pts():
 # Placement
 # ---------------------------------------------------------------------------
 # Frame blocks mirrored onto the top: frame (x, y) -> (x + dx, dy - y)
-CHG_M = (-6.0, -4.9)        # charger: frame J10 at the frame's x = -50 tab edge, y -4.9 -> our tab edge -56, y 0
-SW_M = (16.0, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -8.6..2, y 6..-0.4
+CHG_M = (-8.0, -4.9)        # charger: frame J10 at the frame's x = -50 tab edge, y -4.9 -> our tab edge -58, y 0
+SW_M = (20.0, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
 BST_M = (4.0, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
     **{k: (v, CHG_M) for k, v in dict(J10="J1", SW1="SW1", U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
@@ -124,19 +153,19 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
 # mirrored to the top: (x, y) -> (x + 2, 12 - y). The WSK2512's Kelvin pads are diagonal and the ESC's + pad is the
 # outermost inner-row pin, so the shunt sits beside the arm axis with its current pad 4 level with seat pad 1
 # (straight 10 A run); the MCP6C04 sits beyond it with Kelvin traces from pads 2 / 3.
-ESC_M = (2.0, 12.0)
+ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
     "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (26.8, 12.0, 90),
     "R28": (38.0, 7.55, 0),
-    "U9": (37.0, 2.6, 0), "C27": (34.2, 2.6, 90), "C28": (40.6, 2.0, 90), "R29": (35.0, -0.6, 0), "C29": (38.2, -0.6, 0),
+    "U9": (38.5, 2.6, 0), "C27": (35.7, 2.6, 90), "C28": (42.1, 2.0, 90), "R29": (36.5, -0.6, 0), "C29": (39.7, -0.6, 0),
 }
 
 PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-38.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-3.0, -24.0, 0), "C12": (-3.0, -20.4, 0), "L2": (-7.5, -15.5, 0), "C14": (-7.5, -18.0, 0),
-    "U5": (6.5, -24.0, 0), "C13": (6.5, -21.2, 0), "R13": (5.0, -16.0, 0), "R14": (8.0, -16.0, 0),
+    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "L2": (-4.0, -17.5, 0), "C14": (-4.0, -20.0, 0),
+    "U5": (9.0, -26.0, 0), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 0), "R14": (10.5, -18.0, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end
     "U6": (0.0, 19.0, 0), "Y1": (0.0, 13.5, 0), "C15": (-3.5, 13.5, 90), "C16": (3.5, 13.5, 90),
     "C17": (-4.2, 22.0, 90), "C18": (4.2, 22.0, 90), "C19": (-4.2, 16.5, 90),
@@ -144,8 +173,8 @@ PLACE_TOP = {
     "R21": (7.5, 18.5, 90), "R22": (9.2, 18.5, 90), "R23": (10.9, 18.5, 90),
     "TP1": (15.0, 15.5, 0), "TP2": (15.0, 12.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
-    "J3": (20.0, 29.5, 180), "J2": (27.0, 29.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
-    "TH1": (-38.0, -23.5, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
+    "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
+    "TH1": (-40.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
     "R8": (-38.0, -14.6, 0),                             # TS 10k stand-in below the frame's R5 / R6
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
@@ -497,10 +526,9 @@ def silk(board):
     fixed = [(f"PICO 2W TEST BOARD {rev}", "F", 30.0, 22.0, 1.2, True, 0),
              (f"PICO 2W TEST BOARD {rev}", "B", 0.0, 14.0, 1.2, True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
-             ("CHARGER", "F", -41.0, 7.0, 1.0, True, 0), ("PICO SWITCH", "F", -3.0, 7.5, 1.0, True, 0),
-             ("BOOST 5V1", "F", 17.0, 7.0, 1.0, True, 0), ("ESC SWITCH + SENSE", "F", 37.0, -6.0, 1.0, True, 0),
-             ("ESC XSD7A (top)", "F", ESC_C_X, ARM_Y + 7.0, 1.0, True, 0),
-             ("MOTOR 1203", "F", MOTOR_X, ARM_Y - 8.0, 1.0, True, 0),
+             ("CHARGER", "F", -41.0, 7.0, 1.0, True, 0), ("PICO SWITCH", "F", 1.0, -3.0, 1.0, True, 0),
+             ("BOOST 5V1", "F", 17.0, 7.0, 1.0, True, 0), ("ESC SWITCH + SENSE", "F", 33.0, -6.5, 1.0, True, 0),
+             ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
              ("SENSORS", "F", 0.0, -30.0, 1.0, True, 0), ("BNO086", "F", 0.0, 26.0, 1.0, True, 0),
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] - 11.5, 1.0, True, 0)]
     return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels,

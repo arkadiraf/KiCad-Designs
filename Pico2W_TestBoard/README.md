@@ -8,9 +8,17 @@ also the first board drawn in the SparkFun schematic style
 **Schematic:** [docs/Pico2W_TestBoard_Schematic.pdf](docs/Pico2W_TestBoard_Schematic.pdf) (2 A3 sheets: Power,
 MCU & Sensors). **Status:** see the bottom of this page.
 
-**Layout (user, 1 Dec 2026):** a rectangular main body (96 x 64 mm) with four M3 holes in its corners; **every
-component on top, only the 18650 holder on the bottom**; the USB-C on a tab at the left and the ESC + motor on an arm
-at the right, both on the board's centre line. 143.8 x 64.1 mm overall, 1.6 mm, 4 layers.
+**Layout (user, 1 Dec 2026):** a rectangular main body (100 x 70 mm) with four M3 holes in its corners; **every
+component on top, only the 18650 holder on the bottom, on the centre line**; the USB-C with the power switch beside it
+on a tab at the left (the frame's arrangement), and the ESC + motor on an arm at the right, both on the centre line.
+143.6 x 70.1 mm overall, 1.6 mm, 4 layers.
+
+**The arm is a copy of the frame's arm**, for a first look at motor-induced resonance: the frame's FL arm outline from
+its DXF beyond r = 43.5 mm (where it leaves the centre plate: 15.2 mm wide, 18 mm at the motor, 9 mm round end),
+with the body edge standing for the plate edge. The ESC seat (r 38.28 / 55.72, centre 47) and the motor (r 70) keep
+the frame's radial positions, so the cantilever (35.5 mm) and the masses on it match the frame at the same 1.6 mm
+thickness. Differences: the ESC sits on top (frame: underneath), and the root is a straight edge of a board clamped by
+four M3 holes, not the frame's centre plate.
 
 | Side | Carries |
 |---|---|
@@ -99,8 +107,9 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 * The ESC path is the frame's: cell + contact -> BAT plane -> via field -> BAT zone at the TPS22998 -> ESC zones -> seat
   pad 1; return through the seat's GND pins into the GND plane and pours. Holder contacts and seat GND pins connect
   solid (no thermal spokes).
-* The holder's locating pegs pass through the board: the holder sits 11 mm below the centre line so the three peg holes
-  land between parts (one between the Pico's pin rows).
+* The holder's locating pegs pass through the board: the holder sits on the centre line, 3 mm toward the USB end, so
+  the three peg holes land between parts (one between the Pico's pin rows) and the frame's D+/D- crossover (B.Cu)
+  stays clear of its - contact.
 * The Pico 2 W antenna end has a copper keep-out on every layer.
 * The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
   approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).
