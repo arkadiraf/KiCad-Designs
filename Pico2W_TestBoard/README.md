@@ -162,7 +162,8 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   the Pico ADC pin (GP27, pin 32), on the pin's line (routing guideline rule 19), and the VBAT / 2 filter cap C11
   at GP26 (pin 31) in the same column (R15 / R16 stay at the battery end); the Pico
   switch (TPS22810 block) moved to the bottom edge between the charger and the Pico, one line ending at Pico pin 39
-  (VSYS): air wires 1903 -> 1821 mm; C6 stays on U1's REGN pin line. Frame-block parts have absolute
+  (VSYS): air wires 1903 -> 1821 mm; sensors at their buses: BMI088 centred on its SPI0 pins, BNO086 beside its SPI1
+  pins on the bus's way to the deck header, BMP390 and the I2C pull-ups at the I2C pins (Pico left edge): 1785 mm; C6 stays on U1's REGN pin line. Frame-block parts have absolute
   positions (`PART_SET`); their copper areas follow through same-net bridge zones (`zone_bridges()`). Pour preview
   without routes: DRC 0 ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only).
 * Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.

@@ -228,17 +228,22 @@ PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-34.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-0.5, -26.0, 180), "C12": (-0.22, -22.6, 0), "C30": (-0.22, -29.4, 180), "L2": (-0.22, -17.5, 180),
-    "C14": (-0.22, -20.05, 0),   # BMI088: C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
-    "U5": (9.0, -26.0, 270), "C13": (9.0, -23.2, 0), "R13": (5.95, -18.0, 0), "R14": (10.0, -18.0, 0),
+    # SPI / I2C sensors at their buses (user 1 Dec): BMI088 centred on its SPI0 pin span (Pico right edge, y -6.7..-22)
+    # with a 3.6 mm fan-out channel; C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
+    "U4": (1.5, -15.0, 180), "C12": (1.78, -11.6, 0), "C30": (1.78, -18.4, 180), "L2": (1.78, -6.5, 180),
+    "C14": (1.78, -9.05, 0),
+    # BMP390 at the I2C pins (Pico left edge, SCL pin 27 y 0.9, SDA pin 26 y 3.4); pull-ups at the master side, on the
+    # pin lines (R14 SCL, R13 SDA); C13 on top of U5. 3V3_SENS reaches it from the L2 / C14 filter
+    "U5": (-35.6, 2.15, 270), "C13": (-35.6, 4.95, 0), "R13": (-30.55, 3.4, 0), "R14": (-30.55, 0.9, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
     # BNO086 (final, 1 Dec): C17 (VDD pin 3) and C18 (VDDIO pin 28) in a row above; C19 on the CAP pin's line; the
     # crystal beside its XIN / XOUT pins (right side) with the load caps in a column; strap resistors in two rows
-    "U6": (1.5, 19.5, 0), "Y1": (5.9, 19.88, 90), "C15": (8.9, 21.9, 90), "C16": (8.9, 17.85, 270),
-    "C17": (1.75, 24.45, 90), "C18": (4.3, 24.45, 90), "C19": (-2.0, 19.47, 270),
-    "R17": (11.45, 24.45, 90), "R18": (14.0, 24.45, 90), "R19": (16.55, 24.45, 90), "R20": (19.1, 24.45, 90),
-    "R21": (11.45, 18.9, 270), "R22": (14.0, 18.9, 90), "R23": (16.55, 18.9, 90),
-    "TP1": (22.5, 24.45, 0), "TP2": (22.5, 20.8, 0),
+    # moved 11 mm down (user 1 Dec): beside its SPI1 pins (Pico right edge, y 0.9..16.1), on the bus's way to P2
+    "U6": (1.5, 8.5, 0), "Y1": (5.9, 8.88, 90), "C15": (8.9, 10.9, 90), "C16": (8.9, 6.85, 270),
+    "C17": (1.75, 13.45, 90), "C18": (4.3, 13.45, 90), "C19": (-2.0, 8.47, 270),
+    "R17": (11.45, 13.45, 90), "R18": (14.0, 13.45, 90), "R19": (16.55, 13.45, 90), "R20": (19.1, 13.45, 90),
+    "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
+    "TP1": (22.5, 13.45, 0), "TP2": (22.5, 16.9, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.5, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-34.5, -15.5, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
