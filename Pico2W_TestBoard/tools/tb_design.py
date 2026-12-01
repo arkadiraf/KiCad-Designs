@@ -9,9 +9,10 @@ hardware before the drone frame / FC (Drone_1S_Pico2W) and PicoBalancer are buil
   * Deck    Crazyflie Flow deck v2 headers P1 / P2 (FC pinout, rows 22 mm)                                 top
   * Power   one 18650 in a Keystone 1042 holder; BQ25606 USB-C charger + power path; TPS22810 Pico switch
             with the slide switch SW1 (it powers the Pico, and the Pico enables everything else);
-            TPS61235P 5.1 V boost for a Pi Zero 2 W                                                       bottom
+            TPS61235P 5.1 V boost for a Pi Zero 2 W                    top (holder: bottom)
   * ESC     one frame motor channel: TPS22998 high-side switch -> 5 mOhm Kelvin shunt (MCP6C04-050 current
-            sense, new) -> DYS XSD7A seat, and the 1203 motor mount on an arm, spacings copied from the frame  bottom / arm
+            sense, new; measures the ESC + motor only, user 2026-12-01) -> DYS XSD7A seat, and the 1203 motor mount
+            on an arm, spacings copied from the frame                                                    top / arm
 
 Every circuit is copied from its source design (cited per block below); what is new is marked NEW.
 Pin numbers = symbol pin numbers = footprint pad names.
@@ -77,7 +78,9 @@ DECK_P1 = {1: "3V3", 4: "I2C_SDA", 5: "I2C_SCL", 8: "FLOW_CS", 10: "GND"}
 DECK_P2 = {3: "SPI1_SCK", 4: "SPI1_MISO", 5: "SPI1_MOSI", 9: "VSYS"}
 
 # ESC seat (frame_design.ESC_PADS, checked by the user on the bottom view 2026-11-29): pad 1 (square) = + big,
-# 2 = S, 3 = - small, 4 = - big; 5-7 motor phases (no net: the motor leads solder to the ESC)
+# 2 = S, 3 = - small, 4 = - big; 5-7 motor phases (no net: the motor leads solder to the ESC). Here the ESC sits ON TOP
+# of the arm (user 2026-12-01: all components on top), so gen_pcb.py mirrors the pad positions across the arm: the
+# ESC's own + / S / - / - pads still meet pads 1-4. Re-check the order on the real ESC before soldering it.
 ESC_PADS = {1: "ESC_V", 2: "DSHOT1", 3: "GND", 4: "GND"}
 ESC_PAD_ROLE = {1: "+", 2: "S", 3: "-", 4: "-"}
 

@@ -8,12 +8,16 @@ also the first board drawn in the SparkFun schematic style
 **Schematic:** [docs/Pico2W_TestBoard_Schematic.pdf](docs/Pico2W_TestBoard_Schematic.pdf) (2 A3 sheets: Power,
 MCU & Sensors). **Status:** see the bottom of this page.
 
+**Layout (user, 1 Dec 2026):** a rectangular main body (96 x 64 mm) with four M3 holes in its corners; **every
+component on top, only the 18650 holder on the bottom**; the USB-C on a tab at the left and the ESC + motor on an arm
+at the right, both on the board's centre line. 143.8 x 64.1 mm overall, 1.6 mm, 4 layers.
+
 | Side | Carries |
 |---|---|
-| **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint), BMI088 + BMP390 (FC circuit, 3V3_SENS filter), BNO086 (PicoBalancer circuit), Crazyflie Flow deck v2 headers P1 / P2 (FC pinout), Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2), 1203 motor on the arm end |
-| **Bottom** | 18650 in a Keystone 1042 holder, USB-C + BQ25606 charger and power path, slide switch + TPS22810 Pico switch, TPS61235P 5.1 V boost, ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 current sense -> DYS XSD7A seat on the arm |
+| **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint) standing with its USB at the bottom edge; BMI088 + BMP390 (FC circuit, 3V3_SENS filter); BNO086 (PicoBalancer circuit); Crazyflie Flow deck v2 headers P1 / P2 (FC pinout); USB-C + BQ25606 charger; slide switch + TPS22810 Pico switch; TPS61235P 5.1 V boost; Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2); ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 -> DYS XSD7A on the arm, 1203 motor on the arm end |
+| **Bottom** | 18650 in a Keystone 1042 holder, + contact toward the ESC |
 
-Size: 100 x 57 mm body plus the ESC arm (135.8 x 57.1 mm overall), 1.6 mm, 4 layers. Three M3 bench holes.
+![top](docs/pcb_top.png) ![bottom](docs/pcb_bottom.png)
 
 ## Where each circuit comes from
 
@@ -22,7 +26,7 @@ Size: 100 x 57 mm body plus the ESC arm (135.8 x 57.1 mm overall), 1.6 mm, 4 lay
 | USB-C + BQ25606 charger | frame (`frame_design.py`, `FRAME_PLACE`) | netlist, values, placement and copper areas (translated) | R8 10k in place of the NTC (TH1 DNP: the cell sits in a holder) |
 | Pico switch | frame logic rail: SW1 -> R9 -> TPS22810 EN, VOUT -> D2 -> VSYS | netlist, placement (translated) | SW1 at the top edge near the arm (it carries only EN) |
 | 5.1 V boost | frame U7 block | netlist, placement, copper areas | - |
-| ESC channel | frame motor switch block (TPS22998, CT 0R, ON 100k) and the frame's arm geometry from its DXF (ESC pins at 38.28 / 55.72 mm, motor at 70 mm from the hub, pad order + S - -) | netlist, pad geometry, zone layout | **current sense** (below); the shunt sits between switch and seat, so the switch is 8 mm further in than on the frame |
+| ESC channel | frame motor switch block (TPS22998, CT 0R, ON 100k) and the frame's arm geometry from its DXF (ESC pins at 38.28 / 55.72 mm, motor at 70 mm from the hub, pad order + S - -) | netlist, pad geometry, zone layout | **current sense** (below); the shunt sits between switch and seat, so the switch is 8 mm further in than on the frame. **The ESC sits on top** (frame: under the arm), so the seat's pad positions are mirrored across the arm: the ESC's + / S / - / - pads still meet nets ESC_V / DSHOT1 / GND / GND. Re-check on the real ESC before soldering |
 | Pico 2 W + BMI088 + BMP390 + deck headers | FC (`fc_design.py`) | netlist, pin map | GP26 / GP27 used as ADC (see pin map) |
 | BNO086 | PicoBalancer (SparkFun BNO086 breakout v10 reference) | netlist (nets renamed IMU2_*) | on SPI1, shared with the Flow deck |
 | Pi Zero 2 W links | frame J7 (USB from the Pico's underside TP2 / TP3) and J8 (5V1) | | |
@@ -43,7 +47,11 @@ USB-C J1 -> BQ25606 U1 -> SYS -> SW1 (EN) -> TPS22810 U2 -> D2 -> VSYS -> Pico 2
   with the Pico off the Pi and the motor are off.
 * **Charger:** BQ25606, 2.82 A charge (R3 240 R), 3.2 A input limit, VSET open (4.208 V), boost input on BAT
   (<= 20 uF on SYS), all as the frame. The TS pin sees R8 10 k (25 C) instead of the NTC; fit either R8 or TH1.
-* **ESC current sense (new, user 2026-12-01):** the MCP6C04 used in
+* **ESC switch limits (TPS22998, SLVSG05A):** 10 A maximum continuous (absolute maximum), RON 7 mOhm max (4 mOhm
+  typ), thermal shutdown 150 C typ, RthJA 84 C/W (JEDEC board). **No current limit**: only the thermal shutdown
+  protects it. The DYS XSD7A takes 7 A continuous / 9 A burst (10 s): 0.34 W in the switch at 7 A, 0.57 W at 9 A, within
+  its rating, so the switch powers the ESC directly, as on the frame. The Molicel P28A cell allows 35 A.
+* **ESC current sense (new, user 2026-12-01; measures the ESC + motor only, after the TPS22998):** the MCP6C04 used in
   [TALs-Education BuckConverter_Pico v8](https://github.com/TALs-Education/HomeExperiments/tree/main/BuckConverter/PicoController),
   adapted to 10 A. Datasheet: Microchip DS20006179A (supplied by the user; pinout 1 VOUT, 2 VSS, 3 VIP, 4 VIM, 5 VREF,
   6 VDD, the same as the TALs schematic).
@@ -79,16 +87,21 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 
 | Layer | Use |
 |---|---|
-| L1 F.Cu | top parts, signals, GND pour (the frame has a BAT pour here because its cell is on top) |
+| L1 F.Cu | all parts, signals, GND pour, solid power zones: charger (SW_CHG, SYS, BAT, PMID, VBUS - the frame's areas), boost (SW_BST, 5V1), ESC (BAT at the TPS22998 VIN with a via field to the BAT plane, ESC_SW, ESC_V) |
 | L2 In1 | GND plane |
 | L3 In2 | BAT plane |
-| L4 B.Cu | bottom parts, GND pour, solid power zones: charger (SW_CHG, SYS, BAT, PMID, VBUS - the frame's areas), boost (SW_BST, 5V1), ESC (BAT at the TPS22998 VIN with a via field, ESC_SW, ESC_V; ESC_SW / ESC_V also copied on F.Cu with vias) |
+| L4 B.Cu | the 18650 holder, GND pour |
 
-* The ESC path is the frame's: cell + contact -> BAT plane -> via field -> B.Cu BAT zone -> TPS22998 -> ESC zones ->
-  seat pad 1; return through the seat's GND pins into the GND plane and pours. The holder's contacts and the seat's
-  GND pins connect solid (no thermal spokes).
-* The Pico 2 W antenna end has a copper keep-out on every layer. Bottom parts under the Pico sit between its two pin
-  rows, so their vias don't hit the module's pads.
+* **The frame's blocks, mirrored to the top.** The frame's charger, Pico-switch and boost blocks are bottom-side
+  layouts. Mirroring a bottom layout across a horizontal line gives a valid top-side layout with the same pad geometry,
+  so `gen_pcb.py` copies them as (x + dx, dy - y), finds each part's top rotation by matching its pads, and mirrors
+  their copper areas the same way. The ESC block is mirrored in the same way.
+* The ESC path is the frame's: cell + contact -> BAT plane -> via field -> BAT zone at the TPS22998 -> ESC zones -> seat
+  pad 1; return through the seat's GND pins into the GND plane and pours. Holder contacts and seat GND pins connect
+  solid (no thermal spokes).
+* The holder's locating pegs pass through the board: the holder sits 11 mm below the centre line so the three peg holes
+  land between parts (one between the Pico's pin rows).
+* The Pico 2 W antenna end has a copper keep-out on every layer.
 * The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
   approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).
 

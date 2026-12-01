@@ -60,9 +60,11 @@ POWER = dict(
                      "TPS22998: CT strapped to GND (R26 0R) = ~2.5 ms soft start; ON pull-down R27.", 5.08, 112.0)]),
         dict(title="ESC + Motor", cell=(292.1, 127.0, 406.4, 203.2),
              parts={"J4": (25.4, 38.1, 0)},
-             notes=[("DYS XSD7A seat on the arm (bottom), frame spacing:\n"
-                     "1 = + (ESC_V), 2 = S (DShot), 3 / 4 = GND,\n5-7 = motor phases (motor wires solder to the ESC).\n"
-                     "1203 motor on the arm end (top), 9 mm PCD M2.", 45.72, 25.4)]),
+             notes=[("DYS XSD7A on top of the arm, frame spacing; seat mirrored\n"
+                     "across the arm for an ESC on top: 1 = + (ESC_V), 2 = S (DShot),\n"
+                     "3 / 4 = GND, 5-7 = motor phases (motor wires solder to the ESC).\n"
+                     "TPS22998: 10 A max continuous, 7 mOhm max (XSD7A: 7 A cont, 9 A burst).\n"
+                     "1203 motor on the arm end, 9 mm PCD M2.", 45.72, 25.4)]),
         dict(title="MCU & Sensors", cell=(292.1, 203.2, 406.4, 248.92), parts={},
              notes=[("Sheet 2: Pico 2 W, BMI088, BMP390, BNO086,\nFlow deck v2 headers, Pi Zero USB", 55.88, 18.0)]),
     ],
