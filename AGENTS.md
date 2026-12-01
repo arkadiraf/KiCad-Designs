@@ -143,8 +143,9 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
 4. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
    and find each part's top rotation by matching its pads (`mirror_rot` in `Pico2W_TestBoard/tools/gen_pcb.py`); its
    copper areas mirror the same way. That keeps the block's geometry (and its routing) intact.
-5. **Long router runs:** background jobs stop after 2 hours. Give the router a cap on A* expansions per attempt (an
-   unreachable target in a wide window otherwise searches for half an hour) and a checkpoint after every net; route the
+5. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
+   unreachable target in a wide window otherwise searches for half an hour; but at a 0.05 mm grid a long valid net needs
+   ~10 M expansions, so a 1.5 M cap failed 27 of 63 nets) and a checkpoint after every net; route the
    rest incrementally with the saved routes as fixed copper (`TB_FIXED` + `merge_routes.py`). If a net fails, spread
    the parts round it before re-running: more passes rarely help.
 

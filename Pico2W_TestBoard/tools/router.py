@@ -38,7 +38,7 @@ DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 POWER_KIND = set()
 # Pico2W_TestBoard additions: a cap on A* expansions per connection attempt (an unreachable target in the 90 mm window
 # otherwise searches millions of 0.05 mm cells in Python for half an hour), and a checkpoint after every net
-MAX_EXP = int(os.environ.get("ROUTER_MAX_EXP", "1500000"))         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
+MAX_EXP = int(os.environ.get("ROUTER_MAX_EXP", "12000000"))   # 1.5e6 failed long cross-board nets         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
 
 
 def point_in_poly(X, Y, poly):
