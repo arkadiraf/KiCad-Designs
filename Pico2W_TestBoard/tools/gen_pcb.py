@@ -186,8 +186,13 @@ PART_SET = {
     "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.55, 270), "R7": (-51.0, -25.8, 90),
     "R4": (-48.2, -25.8, None), "R3": (-45.65, -25.8, None), "R6": (-43.1, -25.8, None), "R5": (-40.55, -25.8, None),
     "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
-    # U2 TPS22810: UVLO divider row, C10 clear of D2
-    "R9": (-2.95, 6.9, None), "R10": (-0.4, 6.9, None), "R11": (2.15, 6.9, None), "C10": (6.9, 2.6, None),
+    # U2 TPS22810 Pico switch (moved 1 Dec, best routing position): its inputs come from the left (SYS from the charger
+    # and SW1, PWR_SW from SW1 on the tab) and its output VSYS goes to Pico pin 39 (bottom-left), so the block runs
+    # left -> right along the bottom edge on one centre line y -31.0, ending at pin 39: UVLO divider R9 / R10 / R11
+    # (UVLO pads down, joined along the bottom), C9 (SYS in), U2, C10 (VSYS_SW out), D2 (VSYS pad on pin 39's line)
+    "R9": (-48.625, -31.0, 270), "R10": (-46.075, -31.0, 90), "R11": (-43.525, -31.0, 90),
+    "C9": (-40.975, -31.0, 270), "U2": (-37.105, -31.0, None), "C10": (-33.235, -31.0, 270),
+    "D2": (-30.265, -31.0, 270),
     # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
     "C22": (19.4, 6.7, None), "C23": (22.8, 6.7, None), "C24": (26.2, 6.7, None),
     "C20": (18.3, -3.2, None), "C21": (22.8, -3.2, None),
