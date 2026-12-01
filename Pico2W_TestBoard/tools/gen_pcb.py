@@ -875,7 +875,7 @@ def pours(board, zones):
 # not fit at its size is reported and discussed with the user. (height mm, stroke mm)
 SILK = {"value": (0.7, 0.15),         # 0.7: the largest that fits between two 0603 at 2.55 mm (silk box 0.05 mm)
          "pin": (0.7, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
-        "block": (1.2, 0.2), "board": (1.5, 0.25)}
+        "block": (1.2, 0.2), "board": (3.0, 0.5)}          # board title twice the earlier 1.5 mm (user 1 Dec)
 # production method (user 1 Dec): "hand" (default) prints values / IC names on the silkscreen and the reference
 # designators on Fab; "machine" swaps them. Both sit at the same spots, so both assembly PDFs always exist.
 ASSEMBLY = os.environ.get("TB_ASSEMBLY", "hand")
@@ -955,8 +955,9 @@ def silk(board):
     x0, y0, x1, y1 = ANT_KEEPOUT
     dp.poly(board, [V(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], pcbnew.F_SilkS, SILK_BOX[1])
     fixed = [("ANTENNA", "F", (x0 + x1) / 2, (y1 + 17.8) / 2, SILK["block"][0], True, 0)]
-    fixed += [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
-             (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, SILK["board"][0], True, 0),
+    # board title without TOP / BOTTOM on this board (user 1 Dec), mid top; the same on the bottom (mirrored)
+    fixed += [(f"PICO 2W TEST BOARD {rev}", "F", 0.0, 31.0, SILK["board"][0], True, 0),
+             (f"PICO 2W TEST BOARD {rev}", "B", 0.0, 14.0, SILK["board"][0], True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, SILK["block"][0], True, 0),   # bottom block note
              # MOTOR vertical beside the motor mount: agreed exception to the horizontal titles (user 1 Dec), the arm
              # leaves 4.75 mm between the ESC seat and the motor
