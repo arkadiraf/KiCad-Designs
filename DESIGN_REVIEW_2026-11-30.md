@@ -164,6 +164,7 @@ Findings:
 | 26 | Frame: dangling DSHOT2 via | **To do**, with 23 | [ ] with 23 |
 | 27 | Pico_Alvik_Adapter: power-pin direction and 3V3 load on the real robot | **To do before ordering** the adapter: on the Alvik with the original Nano ESP32 fitted, measure VIN (pin 30), VUSB (pin 27) and 3V3 (pin 17) with the robot on / off and with / without USB on the Nano, and note which side drives each (confirms D1's direction, the VBUS link and JP2) | [ ] Measurement before the v1.8 order |
 | 28 | Frame ESC seats J1-J4 (DYS XSD7A): no vendor pad drawing | **Approved (user, 1 Dec):** pad functions (`+ S - -`) and seat spacing verified visually and with a caliper on the real ESC | [ ] Test the ESC fit and pad order on the fabricated frame |
+| 29 | Part orientation not optimised for routing (found on Pico2W_TestBoard, 1 Dec: a crystal with XIN / XOUT facing the wrong IC pins cost the router 26 min; six parts turned there) | **To do: run the rotation check on every board** before its next re-route (`Pico2W_TestBoard/tools/rotcheck.py`, AGENTS.md section 5b: airwire length + crossings over the four rotations; apply turns that remove crossings or save > 1 mm and still fit) | [ ] Pico2W_TestBoard: done (Y1, U4, U5, L2, R13, C19); [ ] Drone FC; [ ] Drone frame; [ ] Qwiic deck; [ ] PicoBalancer; [ ] Pico_Alvik_Adapter |
 
 ## 6. PicoBalancer – detailed review (30 Nov)
 
