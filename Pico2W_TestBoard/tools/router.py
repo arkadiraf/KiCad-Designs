@@ -35,7 +35,10 @@ WIDTH = {"signal": 0.25, "power": 0.4, "GND": 0.4}
 VIA = {"signal": (0.6, 0.3), "power": (0.6, 0.3), "GND": (0.6, 0.3)}
 LAYERS = ("F", "B")
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
-POWER_KIND = set()         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
+POWER_KIND = set()
+# Pico2W_TestBoard additions: a cap on A* expansions per connection attempt (an unreachable target in the 90 mm window
+# otherwise searches millions of 0.05 mm cells in Python for half an hour), and a checkpoint after every net
+MAX_EXP = int(os.environ.get("ROUTER_MAX_EXP", "1500000"))         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
 
 
 def point_in_poly(X, Y, poly):
@@ -196,7 +199,11 @@ class Board:
                 s = (li[l], j, i, 8)
                 gs[s] = 0.0
                 heapq.heappush(heap, (h(i, j), 0.0, s))
+        n_exp = 0
         while heap:
+            n_exp += 1
+            if n_exp > MAX_EXP:
+                return None
             f, g, s = heapq.heappop(heap)
             if g > gs.get(s, INF):
                 continue
@@ -404,10 +411,15 @@ def main():
         board.reset()
         failed = []
         print(f"pass {it + 1}: {len(order)} nets")
+        done = []
         for k, net in enumerate(order):
             print(f"  [{k + 1}/{len(order)}] {net}", flush=True)
             if not board.route_net(net):
                 failed.append(net)
+            done.append(net)
+            with open(os.path.join(BUILD, f"{name}_routes_partial.json"), "w") as f:     # checkpoint
+                json.dump({"tracks": board.tracks, "vias": board.vias, "failed": failed, "done": done,
+                           "failed_pins": board.failed_pins, "pass": it + 1}, f)
         real = [n for n in failed if n != "GND"]
         gnd_fail = [p for n, p in board.failed_pins if n == "GND"]
         print(f"pass {it + 1}: failed {failed}, GND groups left to the pours: {len(gnd_fail)}")

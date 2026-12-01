@@ -195,18 +195,18 @@ PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-38.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "C30": (-0.5, -29.6, 0), "L2": (-2.5, -17.5, 0), "C14": (-2.5, -20.0, 0),
+    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "C30": (1.5, -31.0, 0), "L2": (-2.5, -17.5, 0), "C14": (-2.5, -20.0, 0),
     "U5": (9.0, -26.0, 0), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 0), "R14": (10.5, -18.0, 0),
-    # BNO086 cluster: top band, right of the Pico's antenna end
-    "U6": (1.5, 19.0, 0), "Y1": (1.5, 13.5, 0), "C15": (-2.0, 13.5, 90), "C16": (5.0, 13.5, 90),
-    "C17": (-2.7, 22.0, 90), "C18": (5.7, 22.0, 90), "C19": (-2.7, 16.5, 90),
-    "R17": (9.0, 23.0, 90), "R18": (10.7, 23.0, 90), "R19": (12.4, 23.0, 90), "R20": (14.1, 23.0, 90),
-    "R21": (9.0, 18.5, 90), "R22": (10.7, 18.5, 90), "R23": (12.4, 18.5, 90),
-    "TP1": (16.5, 15.5, 0), "TP2": (16.5, 12.5, 0),
+    # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
+    "U6": (1.5, 19.5, 0), "Y1": (1.5, 12.5, 0), "C15": (-2.5, 12.5, 90), "C16": (5.5, 12.5, 90),
+    "C17": (-3.0, 23.0, 90), "C18": (6.0, 23.5, 90), "C19": (-3.4, 16.5, 90),
+    "R17": (9.5, 24.0, 90), "R18": (11.5, 24.0, 90), "R19": (13.5, 24.0, 90), "R20": (15.5, 24.0, 90),
+    "R21": (9.5, 18.5, 90), "R22": (11.5, 18.5, 90), "R23": (13.5, 18.5, 90),
+    "TP1": (18.0, 21.5, 0), "TP2": (18.0, 18.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-40.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
-    "R8": (-38.0, -14.6, 0),                             # TS 10k stand-in below the frame's R5 / R6
+    "R8": (-41.4, -8.4, 270),                            # TS 10k stand-in under the frame's R6 (spread 1 Dec)
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
 
@@ -663,6 +663,8 @@ def build(stage):
         return dp.finish(board, pcb, D.PROJECT, refill=False, prune_vias=False)
     zones = power_copper(board)
     if stage == "geom":
+        if os.environ.get("TB_FIXED"):                 # incremental: routes of earlier runs become fixed copper
+            dp.import_routes(board, os.environ["TB_FIXED"])
         dp.export_geom(board, nets, os.path.join(BUILD, f"{TB_GEOM_NAME}_geometry.json"), power=set(D.POWER_NETS),
                        keepouts=keepouts(), areas=[{"net": n, "layer": l, "pts": kpts(p)} for n, l, p in zones],
                        extra={n: {"width": w, "via_cost": 8.0} for n, w in WIDTHS.items()},
