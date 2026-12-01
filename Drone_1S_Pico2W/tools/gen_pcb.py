@@ -353,7 +353,7 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None):
+              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None, ink_box=False):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
@@ -361,7 +361,9 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
     (IC / connector title) is only placed horizontally; when no horizontal spot is free it is reported, not rotated.
     record: a dict filled with ref -> the label text placed for that part (value / IC name), e.g. to put the reference
     designator on another layer at the same spot (two assembly PDFs). fixed_sizes: {"value", "ic", "connector", "pin"}
-    -> one text size per category, never shrunk: a label that does not fit at its size is reported (for review)."""
+    -> one text size per category, never shrunk: a label that does not fit at its size is reported (for review).
+    ink_box: measure a label by its printed glyphs (1.2 x height + stroke across the text line) instead of KiCad's text
+    box, which includes the line spacing (~1.4 x height)."""
     import re
     labels = labels or {}
     prefer = prefer or {}
@@ -419,11 +421,21 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             print(f"    {owner} {tuple(round(v, 1) for v in box)}: {why or 'FREE'}")
         return why is None
 
+    def tbox(t):
+        b = _bbm(t)
+        if not ink_box:
+            return b
+        h = (pcbnew.ToMM(t.GetTextSize().y) * 1.2 + pcbnew.ToMM(t.GetTextThickness())) / 2
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        if round(t.GetTextAngleDegrees()) % 180 == 90:
+            return (cx - h, b[1], cx + h, b[3])
+        return (b[0], cy - h, b[2], cy + h)
+
     def put(t, s, cands, owner, use_crt=True, pad_m=0.2, lab_m=0.25):
         for ang, x, y in cands:
             t.SetTextAngleDegrees(ang)
             t.SetPosition(V(x, y))
-            box = _bbm(t)
+            box = tbox(t)
             if free(box, owner, s, use_crt, pad_m, lab_m):
                 placed[s].append(box)
                 return True
@@ -641,10 +653,10 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 side, ang, size = prefer[ref]
                 t = _silk_text(board, txt, mx, my, s, size)
                 t.SetTextAngleDegrees(0)
-                tb = _bbm(t)
+                tb = tbox(t)
                 tw, th = (tb[3] - tb[1], tb[2] - tb[0]) if ang == 90 else (tb[2] - tb[0], tb[3] - tb[1])
                 cands = []
-                for g in (0.25, 0.45, 0.7):
+                for g in ((0.0, 0.1, 0.25, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7)):   # bbox includes the courtyard
                     cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                   "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)
@@ -664,7 +676,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             for size, use_crt, near in steps:
                 t = _silk_text(board, txt, mx, my, s, size)
                 t.SetTextAngleDegrees(0)
-                tb = _bbm(t)
+                tb = tbox(t)
                 w, h = tb[2] - tb[0], tb[3] - tb[1]
                 vertical = round(fp.GetOrientationDegrees()) % 180 == 90
                 cands = []

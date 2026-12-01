@@ -188,14 +188,15 @@ PART_SET = {
     "C8": (-53.3, -13.3, None), "C2": (-50.25, -13.3, None), "C7": (-44.9, -13.3, None), "C6": (-46.25, -9.6, None),
     "L1": (-42.5, -8.4, None),
     "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.1, 270), "R7": (-51.0, -24.85, 90),
-    "R4": (-48.2, -24.85, None), "R3": (-45.65, -24.85, None), "R6": (-43.1, -24.85, None), "R5": (-40.55, -24.85, None),
+    # 2.85 mm pitch (1.25 mm courtyard gaps): room for each vertical part's value to its left (label rule, 1 Dec)
+    "R4": (-48.1, -24.85, None), "R3": (-45.25, -24.85, None), "R6": (-42.4, -24.85, None), "R5": (-39.55, -24.85, None),
     "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
     # U2 TPS22810 Pico switch (moved 1 Dec, best routing position): its inputs come from the left (SYS from the charger
     # and SW1, PWR_SW from SW1 on the tab) and its output VSYS goes to Pico pin 39 (bottom-left), so the block runs
     # left -> right along the bottom edge on one line y -31.2 (D2 at -31.0), ending at pin 39: UVLO divider R9 / R10 / R11
     # (UVLO pads down, joined along the bottom), C9 (SYS in), U2, C10 (VSYS_SW out), D2 (VSYS pad on pin 39's line)
-    "R9": (-48.625, -31.2, 270), "R10": (-46.075, -31.2, 90), "R11": (-43.525, -31.2, 90),
-    "C9": (-40.975, -31.2, 270), "U2": (-37.105, -31.2, None), "C10": (-33.235, -31.2, 270),
+    "R9": (-49.825, -31.2, 270), "R10": (-46.975, -31.2, 90), "R11": (-44.125, -31.2, 90),   # 2.85 mm pitch
+    "C9": (-41.275, -31.2, 270), "U2": (-37.405, -31.2, None), "C10": (-33.3, -31.2, 270),
     "D2": (-30.265, -31.0, 270),
     # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
     "C22": (19.4, 6.7, None), "C23": (22.8, 6.7, None), "C24": (26.2, 6.7, None),
@@ -258,7 +259,7 @@ PLACE_TOP = {
     "R29": (-33.3, -11.81, 0), "C29": (-30.0, -12.59, 270),
     # VBAT / 2 filter cap at the ADC as well (pin 31, GP26): same column as C29, VBAT_SENSE pad on the pin's line
     "C11": (-30.0, -8.49, 90),
-    "R8": (-38.0, -24.85, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
+    "R8": (-36.7, -24.85, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0),   # VBAT / 2
 }
 
@@ -931,9 +932,10 @@ def silk(board):
         if re.match(r"[RCLD]\d+$", r) and len(list(fp.Pads())) == 2 and not fp.IsFlipped():
             v = SILK["value"][0]
             prefer[r] = ("left", 90, v) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, v)
-    # exceptions, rows too tight for a value beside each part: the charger's resistor row into the lane below it
-    # (rotated), the Pico switch row below the row (horizontal, along the board edge)
-    prefer.update({r: ("down", 90, SILK["value"][0]) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})
+    # ICs: name above the part, horizontal
+    for fp in board.GetFootprints():
+        if fp.GetReference()[:1] == "U" and fp.GetReference() != "U3":
+            prefer[fp.GetReference()] = ("up", 0, SILK["ic"][0])
     # connectors and test pads are labelled like parts: along their direction (pad rows), left of a vertical one
     for fp in board.GetFootprints():
         r = fp.GetReference()
@@ -942,7 +944,6 @@ def silk(board):
             vert = max(pp[0]) - min(pp[0]) > max(pp[1]) - min(pp[1])
             c = SILK["connector"][0]
             prefer[r] = ("left", 90, c) if vert else ("up", 0, c)
-    prefer.update({r: ("down", 0, SILK["value"][0]) for r in ("R9", "C9", "C10", "R10", "R11")})
     pin = SILK["pin"][0]
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", pin) for n in (1, 2, 3, 4)]
     pad_labels += [("SW1", 1, "ON", "F", pin), ("SW1", 3, "OFF", "F", pin)]
@@ -960,7 +961,7 @@ def silk(board):
     record = {}
     failed = dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
                         prefer=prefer, horizontal=horizontal, record=record,
-                        fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")},
+                        fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")}, ink_box=True,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
     titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)"}
@@ -969,6 +970,20 @@ def silk(board):
             k = "board" if "TEST BOARD" in t.GetText() else "block" if t.GetText() in titles else None
             if k:
                 t.SetTextThickness(pcbnew.FromMM(SILK[k][1]))
+    off = []                                           # labels that could not take their rule spot (for review)
+    for ref, (side, ang, _s) in prefer.items():
+        t = record.get(ref)
+        fp = board.FindFootprintByReference(ref)
+        if t is None or fp is None:
+            continue
+        bb = fp.GetBoundingBox(False, False)
+        p = t.GetPosition()
+        ok = round(t.GetTextAngleDegrees()) % 180 == ang % 180 and (
+            (side == "up" and p.y < bb.GetTop()) or (side == "left" and p.x < bb.GetLeft()) or
+            (side == "down" and p.y > bb.GetBottom()) or (side == "right" and p.x > bb.GetRight()))
+        if not ok:
+            off.append(ref)
+    print(f"  labels off their rule spot (placed at the nearest free spot): {sorted(off) or 'none'}")
     designators(board, record)
     return failed
 
