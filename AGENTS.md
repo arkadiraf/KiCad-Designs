@@ -122,6 +122,14 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
   (SparkFun-style: one dashed block per function, power path left to right, rails as power symbols, wires
   inside blocks and global labels between them). Apply it to a board's schematic the next time it changes.
 
+## 5c. Routing guidelines
+
+Route in this order and size power for its current: see [docs/routing_guidelines/ROUTING_GUIDELINES.md](docs/routing_guidelines/ROUTING_GUIDELINES.md).
+1. power paths (width from the current: IPC-2221 table; zones above 3 A; one via per amp; small switching loops),
+2. fast data lines (USB pairs, SPI clock, DShot, crystals: short, over an unbroken GND plane),
+3. analog paths (ADC, shunt Kelvin lines, filtered sensor rails: >= 2 mm from SW nodes, motor copper and clocks),
+4. regular signals. Write each power net's current in the design file next to its width.
+
 ## 5b. Placement checks before routing
 
 Routing time and success are decided at placement. Do these before starting the router, and again after any
