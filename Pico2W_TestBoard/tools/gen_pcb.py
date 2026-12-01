@@ -950,7 +950,12 @@ def silk(board):
     pad_labels += [("SW1", 1, "ON", "F", pin), ("SW1", 3, "OFF", "F", pin)]
     # review decision 19: power pins named on the deck headers (P1: 3V3 / GND, P2: VSYS)
     pad_labels += [("P1", 1, "3V3", "F", pin), ("P1", 10, "GND", "F", pin), ("P2", 9, "VSYS", "F", pin)]
-    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
+    # antenna keep-out marked on the silkscreen (user 1 Dec): its outline (silk-box line) and the name in the strip
+    # past the Pico's end, where it stays visible with the module fitted
+    x0, y0, x1, y1 = ANT_KEEPOUT
+    dp.poly(board, [V(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))], pcbnew.F_SilkS, SILK_BOX[1])
+    fixed = [("ANTENNA", "F", (x0 + x1) / 2, (y1 + 17.8) / 2, SILK["block"][0], True, 0)]
+    fixed += [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
              (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, SILK["board"][0], True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, SILK["block"][0], True, 0),   # bottom block note
              # MOTOR vertical beside the motor mount: agreed exception to the horizontal titles (user 1 Dec), the arm
@@ -979,7 +984,7 @@ def silk(board):
                         anchor=anchor,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1", "R28"},   # R28: symmetric shunt, no pin 1,
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
-    titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)", "18650: + toward the ESC"}
+    titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)", "18650: + toward the ESC", "ANTENNA"}
     for t in board.Drawings():                         # title strokes per SILK (bold text would be 0.2 x height)
         if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             k = "board" if "TEST BOARD" in t.GetText() else "block" if t.GetText() in titles else None

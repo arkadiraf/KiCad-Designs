@@ -25,7 +25,8 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
    (5V1 on B.Cu, 1.0 mm, one via per amp).
 5. **Mechanical parts and add-on boards at the edge:** deck headers, switches, connectors that a cable plugs into.
 6. **Keep-outs grow toward the open side:** an antenna keep-out covers the module's antenna end and extends past it
-   toward the board edge (test board: +2.5 mm toward the top).
+   toward the board edge (test board: +2.5 mm toward the top). **Mark keep-outs on the silkscreen**: the area's outline (silk-box
+   line, 0.1 mm) and its name (`ANTENNA`, block-title style) where it stays visible with the module fitted.
 7. **High-current copper first and kept clear:** battery contact via islands, ESC path, switching hot loops. No part
    sits over a via island (the island is trimmed to the parts, not the parts to the island; its via grid runs
    uniformly up to the switch it feeds, no second via field next to it). Keep a direct top-layer GND path from the USB
