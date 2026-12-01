@@ -86,8 +86,9 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 
 25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
 26. **Value position: rotated with the part, on its top side, 0.1 mm above its silk box.** Every passive (R / C / L)
-    gets a **silkscreen box round its pads**, **0.05 mm off the pad edges**, 0.1 mm line (clear of the solder-mask
-    openings, so the fab does not clip it; it replaces the stock body marks). The value reads along the part and sits
+    **and every IC** (not modules) gets a **silkscreen box round its pads**, **0.05 mm off the pad edges**, 0.1 mm line (clear of the solder-mask
+    openings, so the fab does not clip it; it replaces the stock body marks / IC outlines; an IC's pin-1 dot sits
+    outside its box corner, 0.1 mm clear of it). The value reads along the part and sits
     **0.1 mm outside that box** on the part's "top" side in its own frame: a horizontal part has its value horizontal,
     centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its **left**. It
     stays 0.15 mm clear of a neighbour's box. Parts without a silk box (diodes, connectors, test pads) keep the value

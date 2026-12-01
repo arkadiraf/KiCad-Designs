@@ -962,7 +962,7 @@ def silk(board):
     # marks would leave no room for a value on the border between stacked parts; diode / LED polarity marks stay
     n_marks = 0
     for fp in board.GetFootprints():
-        if re.match(r"[RCL]\d+$", fp.GetReference()) and len(list(fp.Pads())) == 2:
+        if (re.match(r"[RCL]\d+$", fp.GetReference()) and len(list(fp.Pads())) == 2) or boxed_ic(fp):
             for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
                        and it.GetClass() != "PCB_TEXT"]:
                 fp.Remove(it)
@@ -996,8 +996,50 @@ def silk(board):
         if not ok:
             off.append(ref)
     print(f"  labels off their rule spot (placed at the nearest free spot): {sorted(off) or 'none'}")
+    pin1_clear_of_boxes(board)
     designators(board, record)
     return failed
+
+
+def pin1_clear_of_boxes(board, clr=0.1):
+    """A pin-1 dot that touches its IC's silk box moves diagonally outward until it is `clr` clear of the box."""
+    boxes = {}
+    for fp in board.GetFootprints():
+        if boxed_ic(fp):
+            for it in fp.GraphicalItems():
+                if it.GetLayer() == pcbnew.F_SilkS and it.GetClass() == "PCB_SHAPE" and it.GetShape() == pcbnew.SHAPE_T_RECT:
+                    b = it.GetBoundingBox()
+                    boxes[fp.GetReference()] = (pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()),
+                                                pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))
+    moved = []
+    for d in board.Drawings():
+        if d.GetClass() != "PCB_SHAPE" or d.GetLayer() != pcbnew.F_SilkS or d.GetShape() != pcbnew.SHAPE_T_CIRCLE:
+            continue
+        c = d.GetCenter()
+        cx, cy = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
+        r = pcbnew.ToMM(d.GetRadius()) + pcbnew.ToMM(d.GetWidth()) / 2
+        for ref, (x0, y0, x1, y1) in boxes.items():
+            if not (x0 - r - clr - 1.0 < cx < x1 + r + clr + 1.0 and y0 - r - clr - 1.0 < cy < y1 + r + clr + 1.0):
+                continue
+            def gap(x, y):
+                return math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - r
+            if gap(cx, cy) >= clr:
+                break
+            ux = -1 if cx < (x0 + x1) / 2 else 1
+            uy = -1 if cy < (y0 + y1) / 2 else 1
+            k = 0.0
+            while gap(cx + ux * k, cy + uy * k) < clr and k < 1.5:
+                k += 0.02
+            d.Move(pcbnew.VECTOR2I(pcbnew.FromMM(ux * k), pcbnew.FromMM(uy * k)))
+            moved.append(ref)
+            break
+    print(f"  pin-1 dots moved clear of the IC silk boxes: {moved or 'none'}")
+
+
+def boxed_ic(fp):
+    """ICs that get a silk box round their pads instead of their stock outline (user 1 Dec); the Pico module keeps
+    its own outline (it marks where the module sits)."""
+    return re.match(r"U\d+$", fp.GetReference()) is not None and fp.GetReference() != "U3" and not fp.IsFlipped()
 
 
 SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.05")), 0.1)   # passives' silk box: offset from the pads, line (mm)
@@ -1008,10 +1050,11 @@ def silk_boxes(board):
     line SILK_BOX[1] wide, part of the footprint (replaces the stock body marks). Returns {ref: outer box in mm,
     KiCad coordinates}, the anchor its value label is placed from (0.1 mm out)."""
     off, w = SILK_BOX
-    out = {}
+    out, n = {}, 0
     for fp in board.GetFootprints():
         ref = fp.GetReference()
-        if not re.match(r"[RCL]\d+$", ref) or len(list(fp.Pads())) != 2 or fp.IsFlipped():
+        passive = re.match(r"[RCL]\d+$", ref) and len(list(fp.Pads())) == 2 and not fp.IsFlipped()
+        if not (passive or boxed_ic(fp)):
             continue
         bs = [p.GetBoundingBox() for p in fp.Pads()]
         x0 = pcbnew.ToMM(min(b.GetLeft() for b in bs)) - off - w / 2
@@ -1024,8 +1067,10 @@ def silk_boxes(board):
         s.SetLayer(pcbnew.F_SilkS)
         s.SetWidth(pcbnew.FromMM(w))
         fp.Add(s)
-        out[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
-    print(f"  passive silk boxes: {len(out)}")
+        if passive:                                   # value labels are placed from the passives' boxes
+            out[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
+        n += 1
+    print(f"  silk boxes: {n} ({len(out)} passives, {n - len(out)} ICs)")
     return out
 
 
