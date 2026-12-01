@@ -240,8 +240,10 @@ PLACE_TOP = {
     # ESC current-sense RC filter at the receiving end (ROUTING_GUIDELINES rule 19, user 1 Dec): on the line of Pico
     # pin 32 (GP27, ESC_ISENSE): R29 in series, C29 standing at the pin, R29.2 -> C29.1 -> pin straight along y -11.81
     "R29": (-33.3, -11.81, 0), "C29": (-30.0, -12.59, 270),
+    # VBAT / 2 filter cap at the ADC as well (pin 31, GP26): same column as C29, VBAT_SENSE pad on the pin's line
+    "C11": (-30.0, -8.49, 90),
     "R8": (-38.0, -25.8, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
-    "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0), "C11": (35.6, 16.0, 0),   # VBAT / 2
+    "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0),   # VBAT / 2
 }
 
 
