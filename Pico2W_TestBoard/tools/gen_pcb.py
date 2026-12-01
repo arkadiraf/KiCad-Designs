@@ -930,7 +930,7 @@ def silk(board):
     prefer = {}
     for fp in board.GetFootprints():
         r = fp.GetReference()
-        if re.match(r"[RCLD]\d+$", r) and len(list(fp.Pads())) == 2 and not fp.IsFlipped():
+        if (re.match(r"[RCL]\d+$", r) or (re.match(r"D\d+$", r) and len(list(fp.Pads())) == 2)) and not fp.IsFlipped():
             v = SILK["value"][0]
             prefer[r] = ("left", 90, v) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, v)
     # ICs: name at the nearest free spot, horizontal (user 1 Dec: their caps sit on the IC's sides)
@@ -962,7 +962,7 @@ def silk(board):
     # marks would leave no room for a value on the border between stacked parts; diode / LED polarity marks stay
     n_marks = 0
     for fp in board.GetFootprints():
-        if (re.match(r"[RCL]\d+$", fp.GetReference()) and len(list(fp.Pads())) == 2) or boxed_ic(fp):
+        if re.match(r"[RCL]\d+$", fp.GetReference()) or boxed_ic(fp):
             for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
                        and it.GetClass() != "PCB_TEXT"]:
                 fp.Remove(it)
@@ -1053,7 +1053,7 @@ def silk_boxes(board):
     out, n = {}, 0
     for fp in board.GetFootprints():
         ref = fp.GetReference()
-        passive = re.match(r"[RCL]\d+$", ref) and len(list(fp.Pads())) == 2 and not fp.IsFlipped()
+        passive = re.match(r"[RCL]\d+$", ref) and not fp.IsFlipped()      # any pad count (shunt R28: 4)
         if not (passive or boxed_ic(fp)):
             continue
         bs = [p.GetBoundingBox() for p in fp.Pads()]
