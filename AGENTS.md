@@ -122,6 +122,32 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
   (SparkFun-style: one dashed block per function, power path left to right, rails as power symbols, wires
   inside blocks and global labels between them). Apply it to a board's schematic the next time it changes.
 
+## 5b. Placement checks before routing
+
+Routing time and success are decided at placement. Do these before starting the router, and again after any
+placement change (reference: `Pico2W_TestBoard/tools/`).
+
+1. **Rotation check** (`rotcheck.py`, run with KiCad 10's Python): for each part the generator places itself, try the
+   four rotations and score (a) the airwire length from each pad to the nearest pad of the same net and (b) the
+   crossings between the part's own airwires. Skip the plane nets (GND, BAT): they drop to a via. Apply a rotation
+   when it removes crossings or saves more than ~1 mm, unless it overlaps a neighbour (e.g. a 90° turn in a 2 mm-pitch
+   resistor row) or breaks copper built around the part (power-switch zones). Typical wins: a crystal whose XIN / XOUT
+   face the wrong pins (one crossing that cost the router 26 minutes), an LGA sensor turned 180° toward its MCU pins.
+   Run the check again afterwards: no applied part should still be listed.
+2. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
+   same-net pins split by another pin (BMI088 MISO on pins 10 and 15 round VDDIO 11): they need a via and space to
+   reach it. Keep decoupling caps close but not in that escape path.
+3. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
+   module's pads. Under a castellated Pico, put such parts between the two pin rows. Likewise, holder / connector pegs
+   (NPTH) and THT pins pass through: keep them clear of the other side's pads and test pads.
+4. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
+   and find each part's top rotation by matching its pads (`mirror_rot` in `Pico2W_TestBoard/tools/gen_pcb.py`); its
+   copper areas mirror the same way. That keeps the block's geometry (and its routing) intact.
+5. **Long router runs:** background jobs stop after 2 hours. Give the router a cap on A* expansions per attempt (an
+   unreachable target in a wide window otherwise searches for half an hour) and a checkpoint after every net; route the
+   rest incrementally with the saved routes as fixed copper (`TB_FIXED` + `merge_routes.py`). If a net fails, spread
+   the parts round it before re-running: more passes rarely help.
+
 ## 5a. Silkscreen for hand assembly (required)
 
 The user hand-assembles every board from the silkscreen, so a board is not ready for fabrication until
@@ -208,7 +234,8 @@ one extra thread).
    board geometry, keep-outs and the power design (state assumptions in comments).
 4. Adapt `gen_libs.py` (custom symbols/footprints), `gen_schematic.py` (placement, notes) and
    `gen_pcb.py` (`BOTTOM_PARTS`, outline, keep-outs, silkscreen).
-5. Run the pipeline (section 3) until all gates pass. Review the schematic PDF and the renders.
+5. Run the pipeline (section 3) until all gates pass; before routing, do the placement checks of section 5b
+   (rotation check, room at fine-pitch parts, vias / pegs vs the other side). Review the schematic PDF and the renders.
 6. Write `<NewProject>/README.md` (overview, pin map, power design with sources, mechanical notes,
    regenerate steps) and `tools/fabrication_README.md` (fab table, stencils, hand assembly).
 7. Add the project to the root `README.md` table. Commit and push the branch. Push `main` when
