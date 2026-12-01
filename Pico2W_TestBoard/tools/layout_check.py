@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Placement check before routing (AGENTS.md 5b), KiCad 10 Python: `bash k10.sh python3 layout_check.py [--opt]`.
 
-1. Air wires: per signal net, a minimum spanning tree between its connected groups (pads already joined by hand
-   tracks, vias or a same-net power zone count as one group). GND / BAT go to the planes and are not drawn. Total
+1. Air wires: per signal net, a minimum spanning tree between its pads, pad to pad. All tracks and vias on the
+   board (generator stubs, hand routes, fan-out stubs, imported routes) are ignored, so a stub never shortens or
+   hides a wire; the run lists the copper it ignored. GND / BAT go to the planes and are not drawn. Total
    length per net and for the board; the wires are drawn on Eco1.User in build/airwires.kicad_pcb (render_place.sh
    shows them).
 2. Orientation (--opt): parts stay aligned to their neighbours, so only the 180 degree flip is tried (90 / 270 would
-   break the rows). For every free part (no hand track / zone on its pads, not a connector or the module) the flip is
+   break the rows). For every free part (not a connector, the module or a part whose copper is built round its pads:
+   ZONE_BUILT) the flip is
    kept when it shortens the board's air wires by more than MIN_GAIN; repeated until nothing improves. The result
    goes to build/flips.json and is printed for gen_pcb.py.
 3. Vias under parts: any via inside a part's pad / body envelope (courtyard less its margin), except thermal vias
@@ -39,14 +41,19 @@ for fp in b.GetFootprints():
         bb = p.GetBoundingBox()
         pads.append([fp.GetReference(), p.GetNumber(), p.GetNetname(), *P(p.GetPosition()),
                      (mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom()))])
-copper = []                                          # (net, [points]) tracks and vias
+copper = []                                          # (net, [points]) tracks and vias: ignored for the air wires
+ignored = {}
 for t in b.GetTracks():
+    ignored.setdefault(t.GetNetname(), [0, 0])[t.GetClass() == "PCB_VIA"] += 1
+for t in []:
     if t.GetClass() == "PCB_VIA":
         copper.append((t.GetNetname(), [P(t.GetPosition())], mm(t.GetWidth(pcbnew.F_Cu)) / 2))
     else:
         copper.append((t.GetNetname(), [P(t.GetStart()), P(t.GetEnd())], mm(t.GetWidth()) / 2))
-zones = [(z.GetNetname(), z.Outline()) for z in b.Zones() if not z.GetIsRuleArea()]
-hand = set()                                         # pads touched by a hand track / zone: not free to flip
+zones = []                                           # zones ignored too: pad to pad
+# parts whose copper (zones, via fields, Kelvin geometry) the generator builds round fixed pad positions: not flipped
+ZONE_BUILT = {"U8", "R28"}
+hand = set(ZONE_BUILT)
 
 
 def inbox(x, y, bb, m=0.0):
@@ -122,16 +129,6 @@ nets = sorted({q[2] for q in pads} - PLANE)
 pos = {(q[0], q[1]): (q[3], q[4]) for q in pads}
 netpads = {n: [(q[0], q[1]) for q in pads if q[2] == n] for n in nets}
 
-for n, pts, w in copper:                             # mark hand-routed pads (plane fan-out stubs don't count)
-    if n in PLANE:
-        continue
-    for q in pads:
-        if q[2] == n and any(inbox(px, py, q[5], 0.05) for px, py in pts):
-            hand.add(q[0])
-for zn, poly in zones:
-    for q in pads:
-        if q[2] == zn and q[2] not in PLANE and poly.Contains(pcbnew.VECTOR2I(pcbnew.FromMM(q[3]), pcbnew.FromMM(q[4]))):
-            hand.add(q[0])
 
 
 def net_len(n, over=None):
@@ -172,11 +169,13 @@ if "--opt" in sys.argv:
     final = sorted(r for r, k in cnt.items() if k % 2)
     pos.update(over)
     json.dump({"flip180": final}, open(f'{ROOT}/build/flips.json', 'w'), indent=1)
-    print("free parts:", len(cands), " hand-routed (kept):", sorted(hand & (set(g.PLACE_TOP) | set(g.ESC_BOTTOM))))
+    print("free parts:", len(cands), " zone-built (kept):", sorted(ZONE_BUILT))
     for r, l0, l1 in flips:
         print(f"  flip {r:5s} 180: its nets' air wires {l0:6.1f} -> {l1:6.1f} mm")
     print("flip180:", final or "none")
 
+print("copper ignored for the air wires (tracks, vias per net):",
+      {n: tuple(v) for n, v in sorted(ignored.items())})
 # ---- 1. air wires ------------------------------------------------------------------------------------------------
 tot, rows, lines = 0.0, [], []
 for n in nets:

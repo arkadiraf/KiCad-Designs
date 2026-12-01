@@ -148,7 +148,7 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 * Main body extended to 120 x 70 mm (163.6 x 70.1 mm with the USB tab and the motor arm), parts pushed outwards, the
   holder's BAT / GND via islands trimmed until no part sits over them (77 vias each).
 * Placement checks (AGENTS.md 5b, `tools/layout_check.py --opt`): air wires drawn
-  ([docs/layout_airwires.png](docs/layout_airwires.png), 134 wires, 1772 mm); parts kept aligned, 180° flips chosen by
+  ([docs/layout_airwires.png](docs/layout_airwires.png), pad to pad with every stub, via and zone ignored: 142 wires, 1810 mm); parts kept aligned, 180° flips chosen by
   air-wire length (R21, C27 flipped; `flip180: none` now; flipping the Pico gains nothing); no plane / fan-out via under
   a part (`vias under parts: 0`; exceptions: the USB-C A/B joins, the Pico's underside GND pads, exposed-pad thermal
   vias, the holder islands).

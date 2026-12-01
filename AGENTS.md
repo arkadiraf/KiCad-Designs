@@ -141,7 +141,7 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
      choice comes from that alignment and the block's arrangement, not from a search: don't turn a part out of its row.
    * **180° is decided by the air wires**: for every free part (no hand track or power zone on its pads, not a
      connector, module or mechanically placed part) try the flip and keep it when the board's air-wire length
-     (minimum spanning tree per signal net, groups already joined by tracks / zones counted as one) drops by more than
+     (minimum spanning tree per signal net, pad to pad: every track, via, stub and zone ignored) drops by more than
      0.5 mm. Repeat until nothing improves; then run the check again: it must report `flip180: none`. Typical wins: a
      crystal whose XIN / XOUT face the wrong pins (one crossing that cost the router 26 minutes), an LGA sensor turned
      toward its MCU pins, a 2-pin part whose signal pad faced away from its net.
