@@ -77,6 +77,7 @@ class Board:
                 (self.Y >= y0 - e) & (self.Y <= y1 + e))
 
     def reset(self):
+        self.pre = {}                            # copper of the decoupling pairs routed first: net -> {layer: mask}
         self.own = {l: np.zeros((self.ny, self.nx), np.int32) for l in LAYERS}
         self.failed_pins = []
         self.groups = {}
@@ -299,6 +300,8 @@ class Board:
                     joint |= m
         for l, m in self.exist.get(net, {}).items():
             lay[l] |= m
+        for l, m in self.pre.get(net, {}).items():
+            lay[l] |= m
         for l, m in self.area_mask.get(net, {}).items():
             lay[l] |= m
         st = np.ones((3, 3), bool)
@@ -383,6 +386,37 @@ class Board:
         return ok
 
 
+    def route_pair(self, net, a, b):
+        """Decoupling first (ROUTING_GUIDELINES 1.4): the cap pad b to its IC pin a, as a two-pin route, before the
+        rest of the rail. Skipped when both are already in one group (a shared zone)."""
+        kind = "GND" if net == "GND" else ("power" if (net in POWER_KIND or self.geom["nets"][net]["power"]) else "signal")
+
+        def mask(pin):
+            c = {l: np.zeros((self.ny, self.nx), bool) for l in LAYERS}
+            for layers, m in self.pad_cells.get(tuple(pin), []):
+                for l in layers:
+                    c[l] |= m
+            return c
+        for grp in self.groups_of(net):
+            if all(any((grp[l] & m).any() for l in LAYERS for m in [mask(p)[l]]) for p in (a, b)):
+                return True
+        tree, c = mask(a), mask(b)
+        if not any(tree[l].any() for l in LAYERS) or not any(c[l].any() for l in LAYERS):
+            return False
+        free, via_ok = self.free_maps(net, kind)
+        for margin in self.geom.get("margins", (6.0, 15.0, 40.0, None))[:2]:
+            path = self.astar(free, via_ok, tree, c, margin, self.geom["nets"][net].get("via_cost", VIA_COST))
+            if path is not None:
+                self.commit(net, kind, path, tree)
+                for l in LAYERS:
+                    tree[l] |= c[l]
+                    p = self.pre.setdefault(net, {ll: np.zeros((self.ny, self.nx), bool) for ll in LAYERS})
+                    p[l] |= tree[l]
+                return True
+        print(f"   decoupling pair {net} {a} - {b}: not routed (left to the net)")
+        return False
+
+
 def net_order(geom, board):
     def length(net):
         xs = [(np.nonzero(m)[1].mean(), np.nonzero(m)[0].mean()) for p in geom["nets"][net]["pins"]
@@ -412,6 +446,10 @@ def main():
         failed = []
         print(f"pass {it + 1}: {len(order)} nets")
         done = []
+        pairs = [d for d in geom.get("decouple", []) if d[0] in order]
+        if pairs:                                # decoupling caps first, after the power copper (zones / stubs)
+            ok = sum(board.route_pair(n, a, b) for n, a, b in pairs)
+            print(f"  decoupling pairs: {ok}/{len(pairs)} routed first")
         for k, net in enumerate(order):
             print(f"  [{k + 1}/{len(order)}] {net}", flush=True)
             if not board.route_net(net):

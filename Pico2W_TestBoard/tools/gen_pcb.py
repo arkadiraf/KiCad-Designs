@@ -707,6 +707,34 @@ def power_copper(board):
     return zones
 
 
+def decoupling_pairs(board, reach=6.0):
+    """Decoupling caps and their IC pins: a 2-pad C with one pad on GND, paired with the nearest IC (U*) pin of the
+    same net within `reach` mm. The router routes these first, after the power copper (ROUTING_GUIDELINES 1.4)."""
+    ics = [(fp.GetReference(), p.GetNumber(), p.GetNetname(), pad_xy(board, fp.GetReference(), p.GetNumber()))
+           for fp in board.GetFootprints() if fp.GetReference().startswith("U") for p in fp.Pads() if p.GetNumber()]
+    out = []
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        pads = list(fp.Pads())
+        if not ref.startswith("C") or len(pads) != 2 or "GND" not in {p.GetNetname() for p in pads}:
+            continue
+        sp = [p for p in pads if p.GetNetname() != "GND"][0]
+        net, xy = sp.GetNetname(), pad_xy(board, ref, sp.GetNumber())
+        cand = [(math.dist(xy, q), r, n) for r, n, nn, q in ics if nn == net]
+        if cand and min(cand)[0] <= reach:
+            d, r, n = min(cand)
+            out.append((d, [net, [r, n], [ref, sp.GetNumber()]]))
+    return [p for _d, p in sorted(out)]
+
+
+def add_decoupling(board, path):
+    g = json.load(open(path))
+    g["decouple"] = decoupling_pairs(board)
+    json.dump(g, open(path, "w"))
+    print(f"  decoupling pairs for the router: {len(g['decouple'])} "
+          f"({', '.join(f'{c[0]}-{i[0]}.{i[1]}' for _n, i, c in g['decouple'])})")
+
+
 def keepouts():
     x0, y0, x1, y1 = ANT_KEEPOUT
     return [{"pts": kpts([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), "layers": ["F", "B"]}]
@@ -828,6 +856,7 @@ def build(stage):
                        extra={n: {"width": w, "via_cost": 8.0} for n, w in WIDTHS.items()},
                        planes=PLANES, grid=0.05, widths={"signal": 0.2, "power": 0.5, "GND": 0.4}, diag=0.0,
                        margins=(6.0, 15.0, 40.0, 90.0))
+        add_decoupling(board, os.path.join(BUILD, f"{TB_GEOM_NAME}_geometry.json"))
         return dp.finish(board, pcb, D.PROJECT, refill=False, prune_vias=False)
     if stage == "finish":
         dp.import_routes(board, os.environ.get("TB_ROUTES") or os.path.join(HERE, "routes.json"))   # TB_ROUTES: pour preview

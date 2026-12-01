@@ -3,9 +3,10 @@
 How the boards in this repository are routed, in the order they are routed:
 
 1. **Power paths**: battery, charger, regulators, motor / ESC current. Width sized for the current.
-2. **Fast data lines**: SPI, USB, DShot, crystals.
-3. **Analog paths**: ADC inputs, current-sense, filtered sensor supplies, kept clear of noisy copper.
-4. **Regular signals**: everything else.
+2. **Decoupling caps**: each cap to its IC pin (and its GND via), right after the main power path (section 1.4).
+3. **Fast data lines**: SPI, USB, DShot, crystals.
+4. **Analog paths**: ADC inputs, current-sense, filtered sensor supplies, kept clear of noisy copper.
+5. **Regular signals**: everything else.
 
 Each section gives the rules, then how the generators and `router.py` apply them. The worked example is
 [Pico2W_TestBoard](../../Pico2W_TestBoard/) (section 6). Placement comes first and decides most of this: see AGENTS.md
@@ -67,6 +68,15 @@ Rules:
     leave the sense pads as a pair**, run together to the amplifier, never share copper with the current path, and
     get the bypass cap at the amplifier input (MCP6C04 datasheet 5.1.3 - 5.1.5).
 
+### 1.4 Decoupling caps (routed second)
+
+14a. **Right after the main power path, route every decoupling cap to its IC pin**, before any signal takes the space:
+     pin -> cap pad as short and wide as the pin allows, on the IC's layer, no via between pin and cap; the cap's GND
+     pad straight to the plane with its own via (not shared with the IC's GND pin when a separate one fits).
+14b. The rail then reaches the cap, not the pin: the supply track lands on the cap pad, so the cap sits between the
+     supply and the pin.
+14c. Placement makes this possible: caps placed first at their pins, aligned per side (AGENTS.md 5b item 4).
+
 ---
 
 ## 2. Fast data lines
@@ -118,7 +128,7 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 
 | Guideline | How it is applied |
 |---|---|
-| Order power -> fast -> analog -> regular | power copper is drawn by `gen_pcb.py` as zones, via fields and hand stubs before the router runs (`power_copper`); `router.py` routes `POWER_NETS` first, then signals by length. **To do:** give the router a class order (fast, analog, regular) from a `NET_CLASS` map in the design file |
+| Order power -> decoupling -> fast -> analog -> regular | power copper is drawn by `gen_pcb.py` as zones, via fields and hand stubs before the router runs (`power_copper`); then `router.py` routes the **decoupling pairs** first (`decoupling_pairs()` in `gen_pcb.py` writes them to the geometry: each 2-pad cap with a GND pad and the nearest IC pin of its net within 6 mm; `Board.route_pair()` routes cap -> pin as a two-pin connection, skipped when a zone already joins them), then `POWER_NETS`, then signals by length. **To do:** give the router a class order (fast, analog, regular) from a `NET_CLASS` map in the design file |
 | Width per current | `WIDTHS` (per net) and `POWER_NETS` in the design file -> `export_geom(extra=...)`; zones for > 3 A. **To do:** derive the width from a per-net current (`NET_CURRENT`) with the table above, and fail the export if a track width is below it |
 | Vias per amp | via fields in `power_copper` / `holder_islands`; `plane_fanout` adds `FANOUT_N` vias at high-current pads |
 | Distance of analog from noise | **To do:** per-net extra clearance in `router.py` (the geometry already carries per-net settings) for analog nets against `NOISY` nets (SW nodes, motor, SPI SCK, DShot) |

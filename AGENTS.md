@@ -126,9 +126,10 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
 
 Route in this order and size power for its current: see [docs/routing_guidelines/ROUTING_GUIDELINES.md](docs/routing_guidelines/ROUTING_GUIDELINES.md).
 1. power paths (width from the current: IPC-2221 table; zones above 3 A; one via per amp; small switching loops),
-2. fast data lines (USB pairs, SPI clock, DShot, crystals: short, over an unbroken GND plane),
-3. analog paths (ADC, shunt Kelvin lines, filtered sensor rails: >= 2 mm from SW nodes, motor copper and clocks),
-4. regular signals. Write each power net's current in the design file next to its width.
+2. decoupling caps, each to its IC pin, right after the main power path (the router does them first: `route_pair`),
+3. fast data lines (USB pairs, SPI clock, DShot, crystals: short, over an unbroken GND plane),
+4. analog paths (ADC, shunt Kelvin lines, filtered sensor rails: >= 2 mm from SW nodes, motor copper and clocks),
+5. regular signals. Write each power net's current in the design file next to its width.
 
 ## 5b. Placement checks before routing
 
@@ -169,16 +170,26 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
      checks every served pad still touches it (`zone_pad_check()`).
    * `layout_check.py` finds the special ICs from their pad pitch and lists pairs below 0.5 mm, unrelated parts within
      2 mm of a special IC, and pairs between 0.5 and 1.0 mm (acceptable only where constrained).
-4. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
+4. **Alignment round special ICs** (placement order, the user's practice):
+   1. **Decoupling caps first**, each at its pin (shortest loop pin -> cap -> GND via), per the datasheet layout.
+   2. **Their orientation sets each side of the IC**: the caps on one side share one orientation and line up in one
+      row (top / bottom side) or column (left / right side), horizontally and vertically aligned with each other and
+      with the IC's pins.
+   3. **Then the resistors and other parts** of the IC's circuit (pull-ups, dividers, set resistors: less critical for
+      short paths) around it, turned like the caps on their side and aligned to the same rows / columns.
+   4. Inductors and the hot loop follow the datasheet layout (section 5c, ROUTING_GUIDELINES 1.2), not the caps.
+   `layout_check.py` lists, per special IC, parts turned against their side's caps, parts out of the side's row /
+   column, and parts aligned with nothing (no other cluster part, pin or IC centre line within 0.05 mm).
+5. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
    same-net pins split by another pin (BMI088 MISO on pins 10 and 15 round VDDIO 11): they need a via and space to
    reach it. Keep decoupling caps close but not in that escape path.
-5. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
+6. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
    module's pads. Under a castellated Pico, put such parts between the two pin rows. Likewise, holder / connector pegs
    (NPTH) and THT pins pass through: keep them clear of the other side's pads and test pads.
-6. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
+7. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
    and find each part's top rotation by matching its pads (`mirror_rot` in `Pico2W_TestBoard/tools/gen_pcb.py`); its
    copper areas mirror the same way. That keeps the block's geometry (and its routing) intact.
-7. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
+8. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
    unreachable target in a wide window otherwise searches for half an hour; but at a 0.05 mm grid a long valid net needs
    ~10 M expansions, so a 1.5 M cap failed 27 of 63 nets) and a checkpoint after every net; route the
    rest incrementally with the saved routes as fixed copper (`TB_FIXED` + `merge_routes.py`). If a net fails, spread

@@ -240,6 +240,61 @@ for s in near_ic:
 for s in between:
     print(f"  < {PREF}: " + s)
 
+# ---- 5. alignment round special ICs (AGENTS.md 5b item 4) -------------------------------------------------------
+# The IC's own 2-pad parts (sharing a non-GND net, courtyard within 5 mm) by side of the IC. Decoupling caps (one pad on
+# GND) set each side's orientation; resistors / other parts on that side follow it. Parts on a side line up: one
+# column (left / right side: same centre x) or one row (top / bottom: same centre y); every part shares x or y with
+# at least one other part of the cluster, or with one of the IC's pins / its centre (a cap centred on its pin).
+# Inductors are placed by the hot loop (datasheet layout), not by the caps: they are exempt from the orientation rule.
+TOL = 0.05
+fps = {fp.GetReference(): fp for fp in b.GetFootprints()}
+
+
+def cent(r):
+    return P(fps[r].GetPosition())
+
+
+def axis(r):
+    pp = [P(p.GetPosition()) for p in fps[r].Pads()]
+    return "H" if abs(pp[0][0] - pp[1][0]) > abs(pp[0][1] - pp[1][1]) else "V"
+
+
+def cgap(r1, r2):
+    a, c = cbb[r1], cbb[r2]
+    return math.hypot(max(c[0] - a[2], a[0] - c[2], 0.0), max(c[1] - a[3], a[1] - c[3], 0.0))
+
+
+align_issues = []
+for ic in sorted(special):
+    cx, cy = cent(ic)
+    refs_xy = [cent(ic)] + [P(p.GetPosition()) for p in fps[ic].Pads()]
+    cl = [r for r in cbb if r != ic and len(list(fps[r].Pads())) == 2 and r[0] in "CRLD" and
+          nets_of[r] & nets_of[ic] and cgap(r, ic) <= 5.0]
+    sides = {}
+    for r in cl:
+        x, y = cent(r)
+        s = ("R" if x > cx else "L") if abs(x - cx) > abs(y - cy) else ("B" if y > cy else "T")   # KiCad y down
+        sides.setdefault(s, []).append(r)
+    rows = []
+    for s, rs in sorted(sides.items()):
+        dec = [r for r in rs if r[0] == "C" and "GND" in {p.GetNetname() for p in fps[r].Pads()}]
+        want = (max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in dec)) if dec else
+                max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in rs)))
+        k = 0 if s in "LR" else 1                         # column coordinate (x) for left / right, row (y) otherwise
+        for r in rs:
+            if axis(r) != want and r[0] != "L":
+                rows.append(f"{r} turned against side {s} ({axis(r)}, decoupling caps {want})")
+            if len(rs) > 1 and not any(abs(cent(r)[k] - cent(o)[k]) <= TOL for o in rs if o != r):
+                rows.append(f"{r} out of the side-{s} {'column' if k == 0 else 'row'}")
+            if not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
+                       for q in [cent(o) for o in cl if o != r] + refs_xy):
+                rows.append(f"{r} aligned with no other part of the cluster")
+    print(f"alignment {ic}: {len(cl)} parts ({', '.join(f'{s}: {len(v)}' for s, v in sorted(sides.items()))}), "
+          f"{len(rows)} issues")
+    for s in rows:
+        print("  " + s)
+    align_issues += rows
+
 # ---- 3. vias under parts -----------------------------------------------------------------------------------------
 bad = []
 for t in b.GetTracks():
