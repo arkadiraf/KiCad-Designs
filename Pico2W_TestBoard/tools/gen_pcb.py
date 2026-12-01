@@ -62,7 +62,7 @@ def V(x, y):
 # Board geometry
 # ---------------------------------------------------------------------------
 BODY = dict(x0=-48.0, x1=48.0, y0=-32.0, y1=32.0, r=3.0)
-TAB = dict(x0=-56.0, half_w=8.0, r=2.0)          # USB-C tab, left, on the centre line
+TAB = dict(x0=-56.0, half_w=16.0, r=2.0)         # USB-C + power switch tab, left; J1 on the centre line
 THICKNESS, LAYERS = 1.6, 4
 # ESC arm on the centre line: the frame's arm geometry (radial distances from its hub: ESC pins 38.28 / 55.72, ESC
 # centre 47.0, motor 70.0). ARM_OFF maps frame radius r -> board x = r + ARM_OFF; the seat's inner row sits 2 mm
@@ -113,7 +113,7 @@ CHG_M = (-6.0, -4.9)        # charger: frame J10 at the frame's x = -50 tab edge
 SW_M = (16.0, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -8.6..2, y 6..-0.4
 BST_M = (4.0, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
-    **{k: (v, CHG_M) for k, v in dict(J10="J1", U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
+    **{k: (v, CHG_M) for k, v in dict(J10="J1", SW1="SW1", U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
                                      C5="C5", C1="C1", R4="R4", R3="R3", R6="R6", R5="R5", R1="R1", R2="R2", D1="D1",
                                      R7="R7").items()},
     **{k: (v, SW_M) for k, v in dict(U2="U2", D2="D2", C8="C9", C9="C10", R8="R9", R9="R10", R10="R11").items()},
@@ -145,7 +145,6 @@ PLACE_TOP = {
     "TP1": (15.0, 15.5, 0), "TP2": (15.0, 12.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 29.5, 180), "J2": (27.0, 29.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
-    "SW1": (36.0, 29.0, 180),                            # top edge, knob ~0.4 mm past it (EN signal only)
     "TH1": (-38.0, -23.5, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
     "R8": (-38.0, -14.6, 0),                             # TS 10k stand-in below the frame's R5 / R6
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
