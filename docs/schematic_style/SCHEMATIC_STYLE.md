@@ -253,45 +253,38 @@ rather than one engineer's habit. Measured from the ESP32-S3 KiCad source:
 
 ## 7. How this maps to our generators
 
-Today `gen_schematic.py` (Drone_1S_Pico2W, PicoBalancer, Pico_Alvik_Adapter) puts a **local label on every pin**,
-packs parts into titled regions automatically, and draws no wires between parts. That is correct, but it reads
-as a list of parts, not as a circuit. To reach this style, extend `design.py` and the generator as follows.
+**Reference implementation: [Pico2W_TestBoard/tools/gen_schematic.py](../../Pico2W_TestBoard/tools/gen_schematic.py)**
+(first board in this style, 1 Dec 2026). The netlist stays in `tb_design.py`; only the block cells and part positions
+live in `sch_layout.py`. Everything else (wires, labels, power symbols, junctions, no-connects, fields) is derived from
+the netlist, and `check_netlist.py` proves KiCad's netlist equals the design. Result: 84 parts on two A3 sheets, 449
+wires, 64 global labels, **0 local-label fallbacks**, NETLIST OK, ERC 0 errors.
 
-**`design.py`: describe blocks and rails**
+The older boards (Drone_1S_Pico2W, PicoBalancer, Pico_Alvik_Adapter) still put a local label on every pin. Port them
+by copying the generator and writing a `sch_layout.py`; the design files don't change.
 
-```python
-RAILS = ["GND", "VUSB", "VBAT", "VSYS", "5V", "3V3", "3V3_P"]     # drawn as power symbols only
+**How the generator applies the rules**
 
-SCH_BLOCKS = [   # grid cell (col, row, col_span, row_span) on the sheet; parts placed relative to the cell
-    dict(title="USB-C Input",  cell=(0, 0, 1, 1), parts={"J1": (10, 20), "R1": (30, 30), "R2": (36, 30), "D1": (50, 20)}),
-    dict(title="Power Path",   cell=(1, 0, 2, 1), parts={"Q1": (12, 18), "U2": (40, 20), "C3": (30, 26), "C4": (60, 26)},
-         notes=["VIN max 5.5 V, IOUT max 600 mA"]),
-    dict(title="Pico 2 W",     cell=(0, 1, 2, 2), parts={"U1": (40, 10)}),
-    dict(title="Headers",      cell=(2, 1, 1, 2), parts={"J2": (20, 10), "J3": (50, 10)}),
-]
-RATINGS = {"Q1": "20V/4.2A/52mΩ", "D1": "0.3V/20V/2A"}           # printed next to the part
-```
+| Rule | Implementation |
+|---|---|
+| Block grid | `cell = (x0, y0, x1, y1)` per block; shared cell edges drawn once as dashed lines, edges on the frame skipped; title 3 mm centred |
+| Net class | `rail` if in `RAILS`; `local` if every pin is in one block; `global` otherwise |
+| Rails | one power symbol per pin, arrow up / GND down; vertical pins in line (flipped when the pin points the other way); horizontal pins: stub out, then up / down - unless the next pin row would be hit (checked 2 rows deep), then the symbol turns outward along the stub. Adjacent pins of one part on the same rail are wired together under one symbol (BQ25606 SYS / BAT pairs) |
+| Local nets | Manhattan tree router: 2.54 mm stub from every pin, then L- or Z-shaped joins to the nearest tree point. A path is rejected if it touches any connection point of another net (pin end, stub end, label anchor, wire end), overlaps another net's wire, or ends on one; crossings are allowed; parts' bodies cost extra. Junction dots where three wire ends meet or a wire ends on another of the same net |
+| Global nets | pins of the net inside one block that lie within 30 mm of each other are wired together and get ONE label on a free 2.54 mm horizontal branch (text box checked against parts and other nets); pins farther apart get their own labels |
+| Order | every stub point is reserved first, then rails and global labels are drawn, then local nets (fewest pins first): early wires can never run through a later stub |
+| Fallback | a local net that finds no clean path gets local labels and is reported; aim for zero by moving parts |
+| Fields | 2-pin vertical parts: reference / value / voltage stacked right of the body; horizontal: above; ICs: above-left (or below, per part); field angle = symbol rotation so the text reads horizontally |
+| Sheets | root sheet + one sub-sheet as a pin-less sheet symbol; only global labels and power symbols cross sheets; rail symbols come from a generated project library (`TB_Power.kicad_sym`) whose hidden pin name and value are the rail name |
 
-**`gen_schematic.py`: drawing rules**
+**Lessons from the first board**
 
-1. Draw the dashed dividers from the `cell` grid; put the title at the top centre of each cell (3 mm).
-2. Place each part at its block-relative position, snapped to 1.27 mm.
-3. For each pin, take the net class (section 4):
-   * **rail** → a short stub plus a power symbol, pointing up for supplies and down for GND;
-   * **local** → route an orthogonal wire to the other pins of the net in the same block (simple L or Z
-     routes between pins, with a junction at each T); fall back to a local label only if the route would
-     cross another pin's stub;
-   * **inter-block / MCU** → stub + global label (`shape input`), aligned in a column.
-4. Add the visible fields from section 5 and the ratings from `RATINGS`; put block notes under the circuit.
-5. Keep the safety checks from AGENTS.md §5 (no wire passing an adjacent pin stub, `check_netlist.py` must
-   still print `NETLIST OK`). Add one check: **no wire crosses a block divider**.
-
-Migrate one board at a time, the next time its schematic changes. Start with the board that has the richest power
-path (PicoBalancer: USB-C → BQ25606 → VSYS → TPS61235P 5.1 V → 3V3), because the power-path rules gain the most
-there. ERC is run in KiCad 10 (`kicad10 kicad-cli sch erc`); the restyled schematic must keep the same netlist
-as before. Compare the two netlists to prove it.
-
----
+* `justify center` is not a valid KiCad token (centre is the default); KiCad then refuses to load the file.
+* kicad-cli reads the project library tables only when a `.kicad_pro` exists next to the schematic.
+* Field position is absolute; displayed angle = field angle + symbol rotation.
+* Grouping all same-net pins of one part regardless of distance shorts nets (the Pico's GND pins on both sides got
+  one wire through the label column). Group only adjacent pins.
+* Place the parts so local nets route without crossings: the netlist check catches shorts, but only a look at the PDF
+  catches clutter. Iterate on `sch_layout.py` with `bash check_sch.sh` (netlist + ERC + PDF) and the rendered PNG.
 
 ## 8. Review checklist
 

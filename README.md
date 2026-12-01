@@ -6,6 +6,7 @@ KiCad Design Projects
 | [Pico_Alvik_Adapter](Pico_Alvik_Adapter/) | Raspberry Pi Pico W carrier in Arduino Nano form factor, replaces the Nano ESP32 in the Arduino Alvik robot |
 | [Drone_1S_Pico2W](Drone_1S_Pico2W/) | 1S toothpick drone: 2 mm PCB frame / power board (from the OpenSCAD 1S_PiZero frame) and a Pico 2 W flight-controller module. Stage 1: bare boards |
 | [PicoBalancer](PicoBalancer/) | Two-wheel self-balancing robot: Pico W / Pico 2 W on sockets, 2 x 18650 (1S2P), BNO086, 2 x MP6550, BQ25606 USB-C charger, TPS61235P 5.1 V boost. Stage 0: outline, datasheets, BOM, design doc |
+| [Pico2W_TestBoard](Pico2W_TestBoard/) | Bring-up board for the current designs: Pico 2 W + BMI088 / BMP390 / BNO086 + Flow deck v2 headers (top), 18650 holder, BQ25606 charger, Pico switch, 5.1 V boost and one frame ESC channel with MCP6C04 current sense and a 1203 motor arm (bottom), 4 layers. First board in the SparkFun schematic style |
 
 | [Libraries](Libraries/) | Shared KiCad symbols and footprints for reuse across designs (KD_Power: BQ25606, TPS22997, TPS22810DBV, TPS61235P; KD_Sensors: BMI088, BMP388; KD_Modules: Pico 2 W; KD_Connectors: Bitcraze deck socket; KD_Mechanical: NPTH mounting holes) |
 

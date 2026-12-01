@@ -1,0 +1,108 @@
+# Pico2W_TestBoard: bring-up board for the current designs
+
+A compact board that puts the circuits of [Drone_1S_Pico2W](../Drone_1S_Pico2W/) (FC + frame) and
+[PicoBalancer](../PicoBalancer/) on one PCB, to test them with real hardware before those boards are committed. It is
+also the first board drawn in the SparkFun schematic style
+([docs/schematic_style/SCHEMATIC_STYLE.md](../docs/schematic_style/SCHEMATIC_STYLE.md)).
+
+**Schematic:** [docs/Pico2W_TestBoard_Schematic.pdf](docs/Pico2W_TestBoard_Schematic.pdf) (2 A3 sheets: Power,
+MCU & Sensors). **Status:** see the bottom of this page.
+
+| Side | Carries |
+|---|---|
+| **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint), BMI088 + BMP390 (FC circuit, 3V3_SENS filter), BNO086 (PicoBalancer circuit), Crazyflie Flow deck v2 headers P1 / P2 (FC pinout), Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2), 1203 motor on the arm end |
+| **Bottom** | 18650 in a Keystone 1042 holder, USB-C + BQ25606 charger and power path, slide switch + TPS22810 Pico switch, TPS61235P 5.1 V boost, ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 current sense -> DYS XSD7A seat on the arm |
+
+Size: 100 x 57 mm body plus the ESC arm (135.8 x 57.1 mm overall), 1.6 mm, 4 layers. Three M3 bench holes.
+
+## Where each circuit comes from
+
+| Block | Source | Copied as | New here |
+|---|---|---|---|
+| USB-C + BQ25606 charger | frame (`frame_design.py`, `FRAME_PLACE`) | netlist, values, placement and copper areas (translated) | R8 10k in place of the NTC (TH1 DNP: the cell sits in a holder) |
+| Pico switch | frame logic rail: SW1 -> R9 -> TPS22810 EN, VOUT -> D2 -> VSYS | netlist, placement (translated) | SW1 at the top edge near the arm (it carries only EN) |
+| 5.1 V boost | frame U7 block | netlist, placement, copper areas | - |
+| ESC channel | frame motor switch block (TPS22998, CT 0R, ON 100k) and the frame's arm geometry from its DXF (ESC pins at 38.28 / 55.72 mm, motor at 70 mm from the hub, pad order + S - -) | netlist, pad geometry, zone layout | **current sense** (below); the shunt sits between switch and seat, so the switch is 8 mm further in than on the frame |
+| Pico 2 W + BMI088 + BMP390 + deck headers | FC (`fc_design.py`) | netlist, pin map | GP26 / GP27 used as ADC (see pin map) |
+| BNO086 | PicoBalancer (SparkFun BNO086 breakout v10 reference) | netlist (nets renamed IMU2_*) | on SPI1, shared with the Flow deck |
+| Pi Zero 2 W links | frame J7 (USB from the Pico's underside TP2 / TP3) and J8 (5V1) | | |
+| Cell | PicoBalancer Keystone 1042 footprint | | VBAT / 2 divider to GP26 |
+
+## Power design
+
+```
+USB-C J1 -> BQ25606 U1 -> SYS -> SW1 (EN) -> TPS22810 U2 -> D2 -> VSYS -> Pico 2 W (3V3 -> sensors, 3V3_SENS via L2)
+                 |
+                BAT  <-> 18650 (Keystone 1042, BT1)
+                 |-> TPS61235P U7 (EN = BOOST_EN GP22) -> 5V1 -> J2 Pi Zero 2 W
+                 |-> TPS22998 U8 (ON = ON1 GP13) -> ESC_SW -> R28 5 mOhm -> ESC_V -> J4 XSD7A + -> motor
+```
+
+* **The slide switch enables the Pico and the Pico enables everything else**, as on the frame: SW1 drives the
+  TPS22810 EN/UVLO (internal 2.54 / 2.41 V lockout); the boost EN and the ESC switch ON have 100 k pull-downs, so
+  with the Pico off the Pi and the motor are off.
+* **Charger:** BQ25606, 2.82 A charge (R3 240 R), 3.2 A input limit, VSET open (4.208 V), boost input on BAT
+  (<= 20 uF on SYS), all as the frame. The TS pin sees R8 10 k (25 C) instead of the NTC; fit either R8 or TH1.
+* **ESC current sense (new, user 2026-12-01):** the MCP6C04 used in
+  [TALs-Education BuckConverter_Pico v8](https://github.com/TALs-Education/HomeExperiments/tree/main/BuckConverter/PicoController),
+  adapted to 10 A. Datasheet: Microchip DS20006179A (supplied by the user; pinout 1 VOUT, 2 VSS, 3 VIP, 4 VIM, 5 VREF,
+  6 VDD, the same as the TALs schematic).
+  * Gain 50 (-050), shunt 5 mOhm (Vishay WSK2512, 4-terminal, 1 W): 0.25 V/A at GP27; 10 A = 2.50 V, full scale
+    (VOH = VDD - 0.13 V) 12.7 A; 0.5 W in the shunt at 10 A.
+  * **Shunt after the switch**, not on BAT: VIP draws 175 uA bias whenever it sees voltage, so on BAT it would drain
+    the cell even with the board off. After the switch, VIP sits at 0 V while the ESC is off.
+  * VIP common-mode range: 3.0 V rising / 2.8 V falling worst case (typ 2.4 / 2.15 V): the reading is valid while the
+    cell is above ~2.8 V, which covers the useful 1S range.
+  * VREF = VSS = GND, VIP bypass 10 nF, VDD bypass 100 nF (datasheet 5.1.3 - 5.1.5), output 1 k + 4.7 nF (TALs).
+  * Layout: the WSK2512's Kelvin pads are diagonal and the ESC's + pad is the lowest seat pin, so the shunt sits
+    4.45 mm below the arm axis (current pad 4 level with the seat's + pad, straight run); the sense traces leave
+    pads 2 / 3 to U9 below.
+* **Cell voltage:** VBAT / 2 (100 k / 100 k + 100 nF) on GP26; it draws 21 uA from the cell all the time.
+
+## Pin map (Pico 2 W)
+
+Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses a pin, so FC firmware runs unchanged.
+
+| GP | Net | | GP | Net |
+|---|---|---|---|---|
+| 0 | IMU2_RST (BNO086) | | 14 | IMU2_INT (BNO086) |
+| 1 | CHG_PG (FC: GP27) | | 15 | IMU2_CS (BNO086) |
+| 2 | IMU2_WAKE (BNO086) | | 16-18 | spare (FC DSHOT4-2) |
+| 3 | IMU_INT_GYR | | 19 | DSHOT1 (100 R) |
+| 4-7 | SPI0 MISO, CS_ACC, SCK, MOSI (BMI088) | | 20 / 21 | I2C0 SDA / SCL (BMP390, deck VL53L1X) |
+| 8 | IMU_INT_ACC | | 22 | BOOST_EN |
+| 9 | FLOW_CS (FC: GP26) | | 26 | VBAT_SENSE (ADC0, new) |
+| 10-12 | SPI1 SCK, MOSI, MISO (deck PMW3901 + BNO086) | | 27 | ESC_ISENSE (ADC1, new) |
+| 13 | ON1 (TPS22998) | | 28 | IMU_CS_GYR |
+
+## PCB (4 layers, as the frame)
+
+| Layer | Use |
+|---|---|
+| L1 F.Cu | top parts, signals, GND pour (the frame has a BAT pour here because its cell is on top) |
+| L2 In1 | GND plane |
+| L3 In2 | BAT plane |
+| L4 B.Cu | bottom parts, GND pour, solid power zones: charger (SW_CHG, SYS, BAT, PMID, VBUS - the frame's areas), boost (SW_BST, 5V1), ESC (BAT at the TPS22998 VIN with a via field, ESC_SW, ESC_V; ESC_SW / ESC_V also copied on F.Cu with vias) |
+
+* The ESC path is the frame's: cell + contact -> BAT plane -> via field -> B.Cu BAT zone -> TPS22998 -> ESC zones ->
+  seat pad 1; return through the seat's GND pins into the GND plane and pours. The holder's contacts and the seat's
+  GND pins connect solid (no thermal spokes).
+* The Pico 2 W antenna end has a copper keep-out on every layer. Bottom parts under the Pico sit between its two pin
+  rows, so their vias don't hit the module's pads.
+* The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
+  approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).
+
+## Regenerate
+
+```sh
+cd tools
+python3 tb_design.py                         # parts / nets sanity check
+python3 gen_libs.py                          # shared KD_* libraries + lib tables
+python3 gen_schematic.py && bash check_sch.sh     # schematic -> KiCad 10 netlist == tb_design (NETLIST OK), ERC, PDF
+bash k10.sh python3 gen_pcb.py place         # placement + silkscreen, DRC
+bash k10.sh python3 gen_pcb.py geom          # + power copper -> build/tb_geometry.json
+python3 router.py tb && cp ../build/tb_routes.json routes.json   # router (minutes; output frozen in routes.json)
+bash k10.sh python3 gen_pcb.py finish        # routes + planes / pours, DRC
+```
+
+KiCad 10 in the cloud container: `sudo bash ../tools/setup_kicad10.sh` (see ../AGENTS.md section 4).
