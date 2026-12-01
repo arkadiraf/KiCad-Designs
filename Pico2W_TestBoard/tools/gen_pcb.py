@@ -477,10 +477,72 @@ def frame_copper(board):
     ax_, ay_ = padk("U7", "5")
     tracks.append(("GND", 0.2, [(ax_, ay_), (ax_, ay_ - 0.6), (ax_ - 0.2, ay_ - 1.0)], "F"))
     vias.append(("GND", ax_ - 0.2, ay_ - 1.0))
+    c5x, c5y = padk("C5", "1")                         # charger BAT -> BAT plane: 3 vias below C5 (placed before the
+    for dx in (-0.9, 0.0, 0.9):                        # holder's GND island, which then fills round them)
+        tracks.append(("BAT", 0.4, [(c5x, c5y), (c5x + dx, c5y - 2.2)], "F"))
+        vias.append(("BAT", c5x + dx, c5y - 2.2))
     g2 = padk("U2", "2")                               # TPS22810 GND: outward (-x) to a via
     tracks.append(("GND", 0.4, [g2, (g2[0] - 1.25, g2[1])], "F"))
     vias.append(("GND", g2[0] - 1.25, g2[1]))
     return zones, tracks, vias
+
+
+def holder_islands(board, zones):
+    """Solid B.Cu islands round the holder contacts with a dense via field to the planes (frame decision 23: a GND
+    island with 25-35 vias at the cell's - tab; the same for +). Vias on a 1.0 mm grid inside each island wherever
+    no foreign pad (either side), track, via, hole, board edge or other-net power zone is near."""
+    hx, hy = HOLDER
+    isl = []
+    for n, net in ((1, "BAT"), (2, "GND")):
+        px, py = pad_xy(board, "BT1", n)
+        if n == 1:                                   # + end: stop 0.5 mm short of the ESC seat's plated holes
+            x0, x1 = px - 5.25, min(px + 5.65, ESC_IN_X - 0.85 - 0.55)
+        else:
+            x0, x1 = max(px - 5.65, BODY["x0"] + 0.6), px + 5.25
+        isl.append((net, [(x0, py - 5.5), (x1, py - 5.5), (x1, py + 5.5), (x0, py + 5.5)]))
+    pads, holes = [], []
+    for fp in board.GetFootprints():
+        for pd in fp.Pads():
+            bb = dp._bbox(pd)
+            if pd.GetDrillSize().x > 0 and not pd.GetNetname():
+                holes.append(bb)
+            elif pd.IsOnLayer(pcbnew.F_Cu) or pd.IsOnLayer(pcbnew.B_Cu):
+                pads.append((pd.GetNetname(), bb))
+    segs, vias0 = [], []
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            q = t.GetPosition()
+            vias0.append((t.GetNetname(), pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)))
+        else:
+            a, b = t.GetStart(), t.GetEnd()
+            segs.append((t.GetNetname(), (pcbnew.ToMM(a.x), pcbnew.ToMM(a.y), pcbnew.ToMM(b.x), pcbnew.ToMM(b.y)),
+                         pcbnew.ToMM(t.GetWidth()) / 2))
+    outline = kpts(outline_pts())
+    edges = list(zip(outline, outline[1:] + outline[:1]))
+    other = [(n, kpts(p)) for n, _l, p in zones]
+    bd = lambda x, y, bb: math.hypot(max(bb[0] - x, 0, x - bb[2]), max(bb[1] - y, 0, y - bb[3]))
+    vias = []
+    for net, poly in isl:
+        (ax0, ay0), (ax1, _), (_, ay1) = poly[0], poly[1], poly[2]
+        n0 = len(vias)
+        x = ax0 + 0.5
+        while x <= ax1 - 0.5:
+            y = ay0 + 0.5
+            while y <= ay1 - 0.5:
+                kx, ky = K(x, y)
+                ok = min(dp._segd(kx, ky, *a, *b) for a, b in edges) >= 0.8
+                ok = ok and all(bd(kx, ky, bb) >= 0.6 for bb in holes)
+                ok = ok and all(n == net or bd(kx, ky, bb) >= 0.5 for n, bb in pads)
+                ok = ok and all(n == net or dp._segd(kx, ky, *sg) >= 0.5 + w for n, sg, w in segs)
+                ok = ok and all(math.hypot(kx - vx, ky - vy) >= (0.9 if n == net else 1.1) for n, vx, vy in vias0)
+                ok = ok and not any(n != net and dp._in_poly(p, kx, ky) for n, p in other)
+                if ok:
+                    vias.append((net, x, y))
+                    vias0.append((net, kx, ky))
+                y += 1.0
+            x += 1.0
+        print(f"  holder island {net}: {len(vias) - n0} vias")
+    return [(n, "B", p) for n, p in isl], vias
 
 
 def power_copper(board):
@@ -492,8 +554,12 @@ def power_copper(board):
         dp._add_track(board, net, w, kpts(pts), lay[l])
     for net, x, y in vias:
         dp._add_via(board, net, *K(x, y))
-    skip = {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2")}
+    z3, v3 = holder_islands(board, zones)
+    for net, x, y in v3:
+        dp._add_via(board, net, *K(x, y))
+    zones = zones + z3
+    skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones]
     n_f, failed = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=skip)
