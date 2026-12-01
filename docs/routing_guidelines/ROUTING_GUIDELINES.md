@@ -145,7 +145,7 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 | Power, high current | cell + / - (holder contacts) | up to ~14 A (ESC 9 A burst + boost input ~4.6 A + logic) | B.Cu islands, 64 / 30 vias, BAT / GND planes |
 | | BAT -> ESC switch -> shunt -> ESC + (ESC_SW, ESC_V) | 7 A cont, 9 A burst | F.Cu zones (frame layout); the VIN zone merges with the + island's F.Cu copper (110 vias) |
 | | charger: VBUS, PMID, SW_CHG, SYS, BAT | 3.2 A in, 2.8 A charge | the frame's zones round the BQ25606; 3 BAT vias at C5 |
-| | boost: SW_BST, 5V1 | ~5 A peak in the inductor, 2.44 A out | the frame's zones; 5V1 0.8 mm track to J2 |
+| | boost: SW_BST, 5V1 | ~5 A peak in the inductor, 2.44 A out | the frame's zones; 5V1 to the Pi connector J2 on B.Cu: 1.0 mm track, 3 vias at C24 |
 | Power, low current | VSYS, VSYS_SW, 3V3, 3V3_SENS | 0.5 A, 0.3 A, mA | 0.5 / 0.25 mm tracks |
 | Fast | USB_DP / USB_DM (Pico -> Pi), CHG_DP / CHG_DM (USB-C -> charger), SPI0 (BMI088), SPI1 (deck, BNO086), DShot1, IMU2_XIN / XOUT | see section 2 | pair hand routes for CHG_D± (frame), router for the rest |
 | Analog | VBAT_SENSE, ESC_ISENSE, ISNS_P / ISNS_N, ISNS_OUT, TS, ICHG, ILIM, 3V3_SENS | µA - mA | Kelvin lines from the shunt sense pads, RC at the ADC |
@@ -157,6 +157,6 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 * **VBUS** is routed at 0.45 mm for up to 3.2 A (IPC: 0.9 mm at 20 °C). It is short (USB-C to the BQ25606, ~8 mm, mostly
   inside the frame's VBUS zone), but raise its width to 1.0 mm where it is a track.
 * **SYS** from the charger to the Pico switch carries ≤ 0.5 A (the 3 A part is inside the charger's zone): 0.8 mm is
-  fine. **5V1** 0.8 mm for 2.44 A: within the 20 °C column (0.6 mm).
+  fine. **5V1** 1.0 mm on B.Cu (outer 1 oz) for 2.44 A: above the 20 °C column (0.6 mm); 3 vias at the boost end.
 * The analog keep-away (rule 18) is not enforced by the router yet: check ESC_ISENSE / VBAT_SENSE / ISNS_* after routing
   against SW_BST, ESC_V and DSHOT1, and re-route by hand if they run alongside.

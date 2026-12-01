@@ -28,6 +28,7 @@ Stackup (4 layers, 1.6 mm, as the frame: OSH Park 4-layer, 1 oz outer / 0.5 oz i
 import importlib.util
 import json
 import math
+import re
 import os
 import sys
 
@@ -86,8 +87,10 @@ M3 = [(-56.0, -31.0), (56.0, -31.0), (-56.0, 31.0), (56.0, 31.0)]   # 4 x M3 in 
 # Pico 2 W standing on its long axis: USB at the bottom edge (lip ~1 mm past it), pins 1-20 facing the sensors and the
 # deck (+x), antenna end up. With the USB at the left edge the module would fill the top-left corner hole.
 PICO_C, PICO_ROT = (-16.4, -8.0), 180
-ANT_KEEPOUT = (-23.4, 8.7, -9.4, 18.5)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1)
-DECK_C = (26.5, -17.5)                           # Flow deck centre; rows 22 mm apart along y, pin 1 at +y (front)
+ANT_KEEPOUT = (-23.4, 8.7, -9.4, 21.0)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1);
+                                                # 2.5 mm past the module's end toward the board top (user 1 Dec)
+DECK_C = (26.5, -23.8)                           # Flow deck centre; rows 22 mm apart along y, pin 1 at +y (front);
+                                                # headers 0.7 mm from the bottom edge (user 1 Dec)
 
 
 def frame_arm():
@@ -246,7 +249,9 @@ PLACE_TOP = {
     "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
     "TP1": (22.5, 13.45, 0), "TP2": (22.5, 16.9, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
-    "J3": (20.0, 32.5, 180), "J2": (27.5, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
+    # Pi Zero USB (SH-4) and 5V1 (PH-2) at the bottom edge next to the Pico's USB end (user 1 Dec): USB D+ / D- from
+    # the Pico's TP2 / TP3 short, no crossing; 5V1 from the boost on B.Cu (b_cu_5v1)
+    "J3": (0.15, -32.5, 0), "J2": (9.6, -32.0, 180),
     "TH1": (-34.5, -15.5, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
     # ESC current-sense RC filter at the receiving end (ROUTING_GUIDELINES rule 19, user 1 Dec): on the line of Pico
     # pin 32 (GP27, ESC_ISENSE): R29 in series, C29 standing at the pin, R29.2 -> C29.1 -> pin straight along y -11.81
@@ -723,10 +728,28 @@ def zone_pad_check(board, zones):
     return miss
 
 
+def b_cu_5v1(board):
+    """Boost output 5V1 (2.44 A) to the Pi connector J2 on B.Cu (user 1 Dec): a F.Cu 5V1 pad area under C24's 5V1 pad
+    with 3 vias (~1 A each), a 1.0 mm B.Cu track down past the deck headers (SMD, top) and along the bottom edge to
+    J2 pin 1 (through hole)."""
+    cx, cy = pad_xy(board, "C24", "1")
+    jx, jy = pad_xy(board, "J2", "1")
+    vy = cy - 1.3
+    vx = [cx + 0.1, cx + 1.0, cx + 1.9]
+    zones = [("5V1", "F", [(cx - 0.6, vy - 0.55), (vx[-1] + 0.55, vy - 0.55), (vx[-1] + 0.55, cy + 0.6),
+                           (cx - 0.6, cy + 0.6)])]
+    lane_y = jy + 2.6                                  # B.Cu run 2.6 mm above J2's pins, then down to pin 1
+    tracks = [("5V1", 1.0, [(vx[0], vy), (vx[-1], vy)], "B"),
+              ("5V1", 1.0, [(vx[1], vy), (vx[1], lane_y), (jx + 1.2, lane_y), (jx, lane_y - 1.2), (jx, jy)], "B")]
+    vias = [("5V1", x, vy) for x in vx]
+    return zones, tracks, vias
+
+
 def power_copper(board):
     z1, t1, v1 = frame_copper(board)
     z2, t2, v2 = esc_layout(board)
-    zones, tracks, vias = z1 + z2, t1 + t2, v1 + v2
+    z3, t3, v3 = b_cu_5v1(board)
+    zones, tracks, vias = z1 + z2 + z3, t1 + t2 + t3, v1 + v2 + v3
     zones += zone_bridges(board, zones)
     zone_pad_check(board, zones)
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
@@ -858,7 +881,7 @@ BLOCK_TITLES = [
 
 
 def block_title(board, text, refs, h=0.9):
-    """A block title next to its parts: candidate spots below, above, left and right of the block's courtyard box
+    """A block title next to its parts: candidate spots above, below, left and right of the block's courtyard box
     (centred, then flush with either end), in that order; silk_pass takes the first one that is free of pads, silk,
     labels and courtyards (and spirals round it if none is). Returns a silk_pass `fixed` entry (board coordinates)."""
     boxes = []
@@ -873,9 +896,9 @@ def block_title(board, text, refs, h=0.9):
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     w = 0.92 * h * len(text)                          # bold silk text: ~0.92 x height per character
     lo, hi = y0 - 0.5 - h / 2, y1 + 0.5 + h / 2
-    spots = [(cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo), (cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi),
-             (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]
-    spots += [(x, y + d) for x, y in spots[:6] for d in ((-1.0,) if y == lo else (1.0,))]   # one step further out
+    spots = [(cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi), (cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo),
+             (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]                      # above the block first (user 1 Dec)
+    spots += [(x, y + d) for x, y in spots[:6] for d in ((1.0,) if y == hi else (-1.0,))]   # one step further out
     return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, True, 0)
 
 
@@ -888,20 +911,27 @@ def silk(board):
               "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2",   # U2 TPS22810 under the PICO SWITCH title
               "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086",
               "R10": "DNP", "R11": "DNP"}     # DNP UVLO divider: "DNP" fits the 2.55 mm row pitch (AGENTS.md 5a rule 1)
-    # rows of parts get their values on one side: the charger's resistor row into the lane below it (rotated), the
-    # Pico switch row below the row (horizontal, along the board edge)
-    prefer = {r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")}   # 0.7: fits the 2.7 mm lane
+    # value position (user 1 Dec, AGENTS.md 5a): along the part's direction, a vertical part's value to its left
+    # (rotated), a horizontal part's value above it; silk_pass falls back to the nearest free spot when that is taken
+    prefer = {}
+    for fp in board.GetFootprints():
+        r = fp.GetReference()
+        if re.match(r"[RCLD]\d+$", r) and len(list(fp.Pads())) == 2 and not fp.IsFlipped():
+            prefer[r] = ("left", 90, 0.8) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, 0.8)
+    # exceptions, rows too tight for a value beside each part: the charger's resistor row into the lane below it
+    # (rotated), the Pico switch row below the row (horizontal, along the board edge)
+    prefer.update({r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})   # 0.7: fits the 2.7 mm lane
     prefer.update({r: ("down", 0, 0.8) for r in ("R9", "C9", "C10")})
     prefer.update({r: ("down", 0, 0.6) for r in ("R10", "R11")})      # "DNP" at 0.8 mm is wider than the 2.55 mm pitch
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
     pad_labels += [("SW1", 1, "ON", "F", 0.8), ("SW1", 3, "OFF", "F", 0.8)]
     # review decision 19: power pins named on the deck headers (P1: 3V3 / GND, P2: VSYS)
     pad_labels += [("P1", 1, "3V3", "F", 0.8), ("P1", 10, "GND", "F", 0.8), ("P2", 9, "VSYS", "F", 0.8)]
-    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 30.0, 22.0, 1.2, True, 0),      # review decisions 18 / 22
+    fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, 1.2, True, 0),       # mid top (user 1 Dec)
              (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, 1.2, True, 0),
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
              ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
-             ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] - 11.5, 1.0, True, 0)]
+             ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, 1.0, True, 0)]   # above the deck
     late = [block_title(board, *bt) for bt in BLOCK_TITLES]     # after the values: a value is never pushed out
     return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
                         prefer=prefer,

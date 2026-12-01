@@ -222,6 +222,11 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `Drone_1S_Pico2W/tools/gen_pcb.py` (labels placed automatically in the first free spot beside the part, pin-1
    dots and cathode bars placed first, a label that doesn't fit is reported, never printed over pads). Make room by
    moving parts, not by moving labels away from their part.
+   **Value position and labelling order** (user practice): label the **small parts first** (values), **then the ICs**
+   (part name beside the pin-1 dot), **then the block titles**. A value sits **along its part's direction**: a
+   vertical part's value to its **left** (rotated with the part), a horizontal part's value **above** it; only when
+   that spot is taken does it go to the nearest free side (rows too tight for a value beside each part get one common
+   side, e.g. a lane below a resistor row). A block title goes **preferably above** its block.
    **Block titles follow their parts:** never fixed coordinates. They are computed from the block's courtyards
    (`block_title()` in `Pico2W_TestBoard/tools/gen_pcb.py`: candidate spots below / above / beside the block) and
    placed after the values (`late`), so a moved block takes its title along and a title never pushes a value out.
