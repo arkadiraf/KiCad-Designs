@@ -186,7 +186,7 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
 # lines run straight from them to VIP / VIM.
 ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
-    "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (28.0, 9.2, 0),
+    "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 6.0, 270),
     "R28": (38.0, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
     "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 270), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
 }
@@ -433,7 +433,9 @@ def esc_layout(board):
     zones = [(n, "F", [fwd(q) for q in pts]) for n, pts in zones]
     vias = [("BAT", *fwd((x, y))) for x in (28.2, 29.1) for y in (11.4, 12.3, 13.2, 14.1, 15.0)]
     on10, r27, ct9, r26, g5, c26g = P("U8", 10), P("R27", 1), P("U8", 9), P("R26", 1), P("U8", 5), P("C26", 2)
-    tracks = [("ON1", 0.25, [on10, (on10[0], 10.2), (27.2, 10.2), (27.2, r27[1]), r27]),
+    # ON pull-down in line with pin 10, beyond R26 (the ON track passes between R26's pads): the strip between the
+    # cell + contact and the VIN pins stays free for the F.Cu BAT copper (holder_islands)
+    tracks = [("ON1", 0.25, [on10, (on10[0], r27[1]), r27]),
               ("ESC_CT", 0.25, [ct9, (ct9[0], r26[1] + 0.3), r26]),
               ("GND", 0.25, [g5, (g5[0], g5[1] + 1.0), c26g])]
     tracks = [(n, w, [fwd(q) for q in pts], "F") for n, w, pts in tracks + kelvin]
@@ -590,7 +592,9 @@ def holder_islands(board, zones):
             if x0_ < ax1 and ax0 < x1_ and y0_ < ay1 and ay0 < y1_:
                 hits.append(fp.GetReference())
         print(f"    top parts over the {net} island: {sorted(hits) or 'none'}")
-    return [(n, "B", p) for n, p in isl], vias
+    # the + island also on F.Cu (user 2026-12-01): its vias feed the TPS22998 VIN zone straight from the cell contact
+    # on the top layer (the BAT plane and the VIN via field stay in parallel)
+    return [(n, "B", p) for n, p in isl] + [(n, "F", p) for n, p in isl if n == "BAT"], vias
 
 
 def via_keepout(board, shrink=0.25, skip=()):

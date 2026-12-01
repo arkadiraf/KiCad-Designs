@@ -146,7 +146,9 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 
 * Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Pre-route DRC 0 errors.
 * Main body extended to 120 x 70 mm (163.6 x 70.1 mm with the USB tab and the motor arm), parts pushed outwards, the
-  holder's BAT / GND via islands trimmed until no part sits over them (77 vias each).
+  holder's BAT / GND via islands trimmed until no part sits over them (BAT 101 vias, GND 77). The + island is also
+  solid F.Cu BAT copper joined to the TPS22998 VIN zone, so the ESC is fed from the cell contact on the top layer (the
+  BAT plane and the VIN via field in parallel); R27 (ON pull-down) moved in line with U8 pin 10, beyond R26.
 * Placement checks (AGENTS.md 5b, `tools/layout_check.py --opt`): air wires drawn
   ([docs/layout_airwires.png](docs/layout_airwires.png), pad to pad with every stub, via and zone ignored: 142 wires, 1810 mm); parts kept aligned, 180° flips chosen by
   air-wire length (R21, C27 flipped; `flip180: none` now; flipping the Pico gains nothing); no plane / fan-out via under
