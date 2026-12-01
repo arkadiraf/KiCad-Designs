@@ -156,16 +156,23 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    islands (no top part over them either). List each exception in the check (`EXEMPT` in `layout_check.py`) with its
    reason. The generator enforces it with `plane_fanout(keepout=...)` (`via_keepout()` in
    `Pico2W_TestBoard/tools/gen_pcb.py`); `layout_check.py` must report `vias under parts: 0`.
-3. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
+3. **Spacing for hand assembly:** the user hand-assembles every board, so keep **≥ 25 mil (0.635 mm) between part
+   courtyards** (≈ 1.1 mm between pads / bodies); where it is tight, ≥ 0.4 mm (e.g. a bootstrap or decoupling cap that
+   has to sit at its pin). Spread passives rather than pack them, rows included. When a part moves off copper built
+   for it (a frame block's zone), the generator adds a same-net bridge zone (`zone_bridges()` in
+   `Pico2W_TestBoard/tools/gen_pcb.py`) and checks every served pad still touches it (`zone_pad_check()`).
+   `layout_check.py` lists every pair below 0.635 mm and below 0.4 mm; accepted exceptions are listed in it with the
+   reason (`SPACING_OK`).
+4. **Room at fine-pitch parts:** keep 2-3 mm free beside 0.5 mm-pitch LGA / QFN parts for escapes and vias. Watch for
    same-net pins split by another pin (BMI088 MISO on pins 10 and 15 round VDDIO 11): they need a via and space to
    reach it. Keep decoupling caps close but not in that escape path.
-4. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
+5. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
    module's pads. Under a castellated Pico, put such parts between the two pin rows. Likewise, holder / connector pegs
    (NPTH) and THT pins pass through: keep them clear of the other side's pads and test pads.
-5. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
+6. **Reusing a tuned bottom-side block on the top:** mirror it across a horizontal line, (x, y) -> (x + dx, dy - y),
    and find each part's top rotation by matching its pads (`mirror_rot` in `Pico2W_TestBoard/tools/gen_pcb.py`); its
    copper areas mirror the same way. That keeps the block's geometry (and its routing) intact.
-6. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
+7. **Long router runs:** background jobs stop after 2 hours (run the router detached with `nohup`). Give it a cap on A* expansions per attempt (an
    unreachable target in a wide window otherwise searches for half an hour; but at a 0.05 mm grid a long valid net needs
    ~10 M expansions, so a 1.5 M cap failed 27 of 63 nets) and a checkpoint after every net; route the
    rest incrementally with the saved routes as fixed copper (`TB_FIXED` + `merge_routes.py`). If a net fails, spread

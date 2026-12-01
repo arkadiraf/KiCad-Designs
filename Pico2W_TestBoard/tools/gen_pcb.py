@@ -173,8 +173,13 @@ USB_M = (-18.0, 0.0)        # USB-C + slide switch: frame J10 / SW1 at y -4.9 / 
 CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left area (user 2026-12-01): U1 at (-46, -18);
                             # the strip from J1 to the holder's GND island stays free for a direct F.Cu GND path
 # charger passives spread out (user 2026-12-01: room for routing), offsets on top of the mirrored frame position
-CHG_SPREAD = {"R3": (0.0, -1.6), "R4": (0.0, -1.6), "R6": (0.0, -1.6), "R5": (0.0, -3.0),
-              "D1": (-0.6, -2.4), "R7": (-0.6, -3.0)}
+# hand assembly (user 2026-12-01): >= 25 mil (0.635 mm) between courtyards, >= 0.4 mm where tight (caps at U1 pins)
+CHG_SPREAD = {"R3": (0.0, -1.6), "R4": (-0.6, -1.6), "R6": (0.6, -1.6), "R5": (0.0, -3.0),
+              "D1": (-1.0, -2.4), "R7": (-0.6, -3.1),
+              "C3": (0.25, 0.0), "C4": (0.25, 0.5), "C5": (0.25, -0.5),       # SYS / BAT caps right of U1
+              "C2": (-0.9, 0.25), "C8": (-1.4, 0.0),                          # PMID caps left of U1
+              "C6": (-0.35, 0.9), "L1": (0.0, 0.9), "C7": (0.0, 0.35),        # REGN, inductor, bootstrap
+              "R2": (0.6, 0.0)}                                               # CC resistors at J1
 # direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
 # router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
 GND_PATH = [(-62.6, -1.2), (-49.4, -1.2), (-49.4, 1.95), (-62.6, 1.95)]
@@ -215,7 +220,7 @@ PLACE_TOP = {
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-33.0, -13.0, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
-    "R8": (-38.0, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
+    "R8": (-37.7, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
 
@@ -625,10 +630,60 @@ def via_keepout(board, shrink=0.25, skip=()):
     return out
 
 
+CHG_ZONE_PADS = {"SW_CHG": ["U1.19", "U1.20", "L1.1", "C7.2"], "SYS": ["U1.15", "U1.16", "C3.1", "C4.1", "L1.2"],
+                 "BAT": ["U1.13", "U1.14", "C5.1"], "PMID": ["U1.23", "C2.1", "C8.1"], "VBUS": ["U1.24", "U1.1", "C1.1"]}
+
+
+def zone_bridges(board, zones):
+    """A charger pad moved off its frame copper area (spread for assembly) gets a same-net bridge zone: the pad's
+    width (clipped to the area's x range), from the pad centre to the nearest edge of the area."""
+    out = []
+    for net, lst in CHG_ZONE_PADS.items():
+        areas = [p for n, l, p in zones if n == net and l == "F"]
+        for rp in lst:
+            ref, num = rp.split(".")
+            pd = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == num][0]
+            kx0, ky0, kx1, ky1 = dp._bbox(pd)
+            x0, x1, y0, y1 = kx0 - ORIGIN_X, kx1 - ORIGIN_X, ORIGIN_Y - ky1, ORIGIN_Y - ky0
+            cy = (y0 + y1) / 2
+            best = None
+            for p in areas:
+                ax0, ax1 = min(q[0] for q in p), max(q[0] for q in p)
+                ay0, ay1 = min(q[1] for q in p), max(q[1] for q in p)
+                bx0, bx1 = max(x0, ax0) + 0.05, min(x1, ax1) - 0.05
+                if bx1 - bx0 < 0.6 or ay0 <= cy <= ay1:
+                    continue
+                d = cy - ay1 if cy > ay1 else ay0 - cy
+                if best is None or d < best[0]:
+                    best = (d, [(bx0, min(cy, ay1 - 0.3) if cy > ay1 else ay0 + 0.3), (bx1, min(cy, ay1 - 0.3) if cy > ay1 else ay0 + 0.3),
+                                (bx1, cy), (bx0, cy)])
+            if best and best[0] < 3.0:
+                out.append((net, "F", best[1]))
+    return out
+
+
+def zone_pad_check(board, zones):
+    """Every charger pad that the frame's copper areas served must still touch its zone (caps spread for assembly)."""
+    miss = []
+    for net, lst in CHG_ZONE_PADS.items():
+        polys = [kpts(p) for n, l, p in zones if n == net and l == "F"]
+        for rp in lst:
+            ref, num = rp.split(".")
+            pd = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == num][0]
+            x0, y0, x1, y1 = dp._bbox(pd)
+            pts = [((x0 + x1) / 2, (y0 + y1) / 2), (x0, y0), (x1, y0), (x0, y1), (x1, y1)]
+            if not any(dp._in_poly(poly, x, y) for poly in polys for x, y in pts):
+                miss.append(rp)
+    print(f"  charger zone pads off their zone: {miss or 'none'}")
+    return miss
+
+
 def power_copper(board):
     z1, t1, v1 = frame_copper(board)
     z2, t2, v2 = esc_layout(board)
     zones, tracks, vias = z1 + z2, t1 + t2, v1 + v2
+    zones += zone_bridges(board, zones)
+    zone_pad_check(board, zones)
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
     for net, w, pts, l in tracks:
         dp._add_track(board, net, w, kpts(pts), lay[l])
@@ -672,7 +727,7 @@ def pours(board, zones):
         if p.GetNumber() in ("3", "4"):
             p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 
-    def zone(net, layer, pts, prio=0, solid=False, clr=0.25):
+    def zone(net, layer, pts, prio=0, solid=False, clr=0.25, poly=None):
         z = pcbnew.ZONE(board)
         z.SetLayer(layer)
         z.SetNet(board.FindNet(net))
@@ -685,15 +740,34 @@ def pours(board, zones):
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         ol = z.Outline()
         ol.NewOutline()
-        for x, y in pts:
-            ol.Append(pcbnew.VECTOR2I(mm(x), mm(y)))
+        if poly is not None:                           # merged outline: KiCad units already
+            for x, y in poly:
+                ol.Append(pcbnew.VECTOR2I(int(x), int(y)))
+        else:
+            for x, y in pts:
+                ol.Append(pcbnew.VECTOR2I(mm(x), mm(y)))
         board.Add(z)
     zone("GND", pcbnew.F_Cu, full, 0)
     zone("GND", pcbnew.In1_Cu, full, 0, clr=0.3)
     zone("BAT", pcbnew.In2_Cu, full, 0, clr=0.3)
     zone("GND", pcbnew.B_Cu, full, 0)
+    # same-net areas on one layer that overlap (islands, the GND path, ESC / charger zones and their bridges) are
+    # merged into one outline each: KiCad flags overlapping zones of one priority
+    groups = {}
     for net, l, pts in zones:
-        zone(net, pcbnew.F_Cu if l == "F" else pcbnew.B_Cu, kpts(pts), 2, solid=True)
+        ps = pcbnew.SHAPE_POLY_SET()
+        ps.NewOutline()
+        for x, y in kpts(pts):
+            ps.Append(mm(x), mm(y))
+        groups.setdefault((net, l), []).append(ps)
+    for (net, l), polys in groups.items():
+        acc = polys[0]
+        for ps in polys[1:]:
+            acc.BooleanAdd(ps)
+        for i in range(acc.OutlineCount()):
+            ch = acc.Outline(i)
+            pts_k = [(ch.CPoint(j).x, ch.CPoint(j).y) for j in range(ch.PointCount())]
+            zone(net, pcbnew.F_Cu if l == "F" else pcbnew.B_Cu, None, 2, solid=True, poly=pts_k)
 
 
 def silk(board):
@@ -756,8 +830,9 @@ def build(stage):
                        margins=(6.0, 15.0, 40.0, 90.0))
         return dp.finish(board, pcb, D.PROJECT, refill=False, prune_vias=False)
     if stage == "finish":
-        dp.import_routes(board, os.path.join(HERE, "routes.json"))
-        print(f"  GND stitching vias: {dp.stitch_vias(board, spacing=4.0, avoid=[kpts(p) for _n, _l, p in zones])}")
+        dp.import_routes(board, os.environ.get("TB_ROUTES") or os.path.join(HERE, "routes.json"))   # TB_ROUTES: pour preview
+        print(f"  GND stitching vias: {dp.stitch_vias(board, spacing=4.0, avoid=[kpts(p) for _n, _l, p in zones] + [kpts([(ANT_KEEPOUT[0] - 0.6, ANT_KEEPOUT[1] - 0.6), (ANT_KEEPOUT[2] + 0.6, ANT_KEEPOUT[1] - 0.6),
+                                  (ANT_KEEPOUT[2] + 0.6, ANT_KEEPOUT[3] + 0.6), (ANT_KEEPOUT[0] - 0.6, ANT_KEEPOUT[3] + 0.6)])])}")
         pours(board, zones)
         return dp.finish(board, pcb, D.PROJECT, prune_vias=False)
 

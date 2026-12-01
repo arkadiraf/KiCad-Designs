@@ -196,6 +196,31 @@ for (x0, y0), (x1, y1) in lines:
     b.Add(s)
 b.Save(f'{ROOT}/build/airwires.kicad_pcb')
 
+# ---- 4. hand-assembly spacing: >= 25 mil (0.635 mm) between courtyards, >= 0.4 mm where tight ------------------
+GAP, GAP_MIN = 0.635, 0.4
+SPACING_OK = {("J1", "SW1")}                         # the frame's tab pair, accepted as on the frame
+cbb = {}
+for fp in b.GetFootprints():
+    if fp.IsFlipped():
+        continue
+    cy = fp.GetCourtyard(pcbnew.F_CrtYd)
+    if cy.OutlineCount():
+        bb = cy.BBox()
+        cbb[fp.GetReference()] = (mm(bb.GetLeft()), mm(bb.GetTop()), mm(bb.GetRight()), mm(bb.GetBottom()))
+tight, bad_gap = [], []
+for (r1, a), (r2, c) in itertools.combinations(sorted(cbb.items()), 2):
+    dx = max(c[0] - a[2], a[0] - c[2], 0.0)
+    dy = max(c[1] - a[3], a[1] - c[3], 0.0)
+    gap = math.hypot(dx, dy)
+    if gap < GAP - 0.01 and (r1, r2) not in SPACING_OK and (r2, r1) not in SPACING_OK:
+        (bad_gap if gap < GAP_MIN - 0.01 else tight).append(f"{r1}-{r2} {gap:.2f}")
+print(f"assembly spacing (courtyard gap >= {GAP} mm, >= {GAP_MIN} where tight): {len(bad_gap)} below {GAP_MIN}, "
+      f"{len(tight)} between")
+for s in bad_gap:
+    print("  < 0.4: " + s)
+for s in tight:
+    print("  tight: " + s)
+
 # ---- 3. vias under parts -----------------------------------------------------------------------------------------
 bad = []
 for t in b.GetTracks():
