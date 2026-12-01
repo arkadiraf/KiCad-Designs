@@ -353,12 +353,14 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None, horizontal=()):
+              pin_rows=(), prefer=None, horizontal=(), record=None):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
     labels on `side` (parts drawn on one layer but hanging on the other, e.g. the ESCs). horizontal: refs whose label
-    (IC / connector title) is only placed horizontally; when no horizontal spot is free it is reported, not rotated."""
+    (IC / connector title) is only placed horizontally; when no horizontal spot is free it is reported, not rotated.
+    record: a dict filled with ref -> the label text placed for that part (value / IC name), e.g. to put the reference
+    designator on another layer at the same spot (two assembly PDFs)."""
     import re
     labels = labels or {}
     prefer = prefer or {}
@@ -647,6 +649,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)
                     board.Add(t)
                     n_lab += 1
+                    if record is not None:
+                        record[ref] = t
                     break
             near0 = (0.3, 0.6) if re.match(r"[RCLD]\d", ref) or txt != ref else (0.3, 0.8, 1.5)
             # last resort in crowded blocks: 0.6 mm text a little farther out (connector names: up to 3 mm)
@@ -684,6 +688,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             if ok:
                 board.Add(t)
                 n_lab += 1
+                if record is not None:
+                    record[ref] = t
                 break
         else:
             if texts[0]:

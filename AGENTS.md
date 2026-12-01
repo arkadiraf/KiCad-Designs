@@ -133,6 +133,10 @@ Route in this order and size power for its current: see [docs/routing_guidelines
 
 ## 5b. Placement checks before routing
 
+Full rules (block placement, alignment, spacing, air wires, silkscreen, assembly PDFs):
+[docs/placement_guidelines/PLACEMENT_GUIDELINES.md](docs/placement_guidelines/PLACEMENT_GUIDELINES.md). The items below
+are the short form.
+
 Routing time and success are decided at placement. Do these before starting the router, and again after any
 placement change (reference: `Pico2W_TestBoard/tools/`).
 
@@ -196,6 +200,11 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    the parts round it before re-running: more passes rarely help.
 
 ## 5a. Silkscreen for hand assembly (required)
+
+Full rules: [PLACEMENT_GUIDELINES.md](docs/placement_guidelines/PLACEMENT_GUIDELINES.md) section 5. **Two assembly PDFs**
+come from one set of label positions: values / names and reference designators on different layers at the same spots;
+the silkscreen carries the values for hand assembly (default) or the designators for machine assembly
+(`Pico2W_TestBoard/tools/export_assembly.sh`, `TB_ASSEMBLY=machine`).
 
 The user hand-assembles every board from the silkscreen, so a board is not ready for fabrication until
 anyone can place every part correctly from the silkscreen alone, without the schematic.
@@ -295,6 +304,7 @@ one extra thread).
 4. Adapt `gen_libs.py` (custom symbols/footprints), `gen_schematic.py` (placement, notes) and
    `gen_pcb.py` (`BOTTOM_PARTS`, outline, keep-outs, silkscreen).
 5. Run the pipeline (section 3) until all gates pass; before routing, do the placement checks of section 5b
+   (docs/placement_guidelines/PLACEMENT_GUIDELINES.md)
    (rotation check, room at fine-pitch parts, vias / pegs vs the other side). Review the schematic PDF and the renders.
 6. Write `<NewProject>/README.md` (overview, pin map, power design with sources, mechanical notes,
    regenerate steps) and `tools/fabrication_README.md` (fab table, stencils, hand assembly).

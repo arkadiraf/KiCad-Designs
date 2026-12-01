@@ -165,7 +165,10 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   (VSYS): air wires 1903 -> 1821 mm; sensors at their buses: BMI088 centred on its SPI0 pins, BNO086 beside its SPI1
   pins on the bus's way to the deck header, BMP390 and the I2C pull-ups at the I2C pins (Pico left edge): 1785 mm; Pi connectors J3 (USB) / J2 (5V1) at the bottom
   edge next to the Pico's USB end, 5V1 from the boost on B.Cu (1.0 mm, 3 vias); flow-deck headers at the bottom edge;
-  antenna keep-out 2.5 mm longer toward the top; board title mid-top: 1692 mm; C6 stays on U1's REGN pin line. Frame-block parts have absolute
+  antenna keep-out 2.5 mm longer toward the top; board title mid-top: 1692 mm; assembly drawings:
+  [values / names](docs/Pico2W_TestBoard_assembly_values.pdf) and [reference designators](docs/Pico2W_TestBoard_assembly_refs.pdf)
+  at the same spots (`tools/export_assembly.sh`; hand assembly by default, `TB_ASSEMBLY=machine` puts the designators on
+  the silkscreen); rules in [docs/placement_guidelines](../docs/placement_guidelines/PLACEMENT_GUIDELINES.md); C6 stays on U1's REGN pin line. Frame-block parts have absolute
   positions (`PART_SET`); their copper areas follow through same-net bridge zones (`zone_bridges()`). Pour preview
   without routes: DRC 0 ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only).
 * Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.
@@ -187,6 +190,7 @@ python3 gen_schematic.py && bash check_sch.sh     # schematic -> KiCad 10 netlis
 bash k10.sh python3 gen_pcb.py place         # placement + silkscreen, DRC
 bash k10.sh python3 gen_pcb.py geom          # + power copper -> build/tb_geometry.json
 bash k10.sh python3 layout_check.py --opt    # air wires, 180° flips, vias under parts (AGENTS.md 5b)
+bash export_assembly.sh                      # assembly PDFs: values / names and reference designators
 python3 router.py tb && cp ../build/tb_routes.json routes.json   # router (minutes; output frozen in routes.json)
 bash k10.sh python3 gen_pcb.py finish        # routes + planes / pours, DRC
 ```

@@ -867,8 +867,13 @@ def pours(board, zones):
 
 
 # block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
+# production method (user 1 Dec): "hand" (default) prints values / IC names on the silkscreen and the reference
+# designators on Fab; "machine" swaps them. Both sit at the same spots, so both assembly PDFs always exist.
+ASSEMBLY = os.environ.get("TB_ASSEMBLY", "hand")
+# connector names, labelled like parts (aligned with their connector, above a horizontal one), before the block titles;
+# J2 / J3 carry pin names above their pins, so their names go one step further out (block_title spots)
+CONNECTOR_NAMES = [("Pi USB", ["J3"]), ("Pi 5V1", ["J2"])]
 BLOCK_TITLES = [
-    ("PI ZERO 2W", ["J3", "J2"]),       # the Pi's USB + 5V1 connectors (pin names on each), before the BMI088 title
     ("CHARGER", ["U1", "L1", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "R3", "R4", "R5", "R6", "R7", "R8", "D1"]),
     ("PICO SWITCH", ["U2", "C9", "C10", "D2", "R9", "R10", "R11"], 0.8),
     ("BOOST 5V1", ["U7", "L3", "C20", "C21", "C22", "C23", "C24", "C25", "R24", "R25"]),
@@ -907,7 +912,7 @@ def silk(board):
     """Hand-assembly silkscreen (AGENTS.md 5a) through the frame's silk_pass: values, pin-1 dots, cathode bars,
     connector pin functions, block titles, board name / revision. Board coordinates for `fixed`."""
     rev = f"V{D.REVISION.replace('.', '')}"
-    labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "", "J3": "",
+    labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "", "J3": "",          # J2 / J3: CONNECTOR_NAMES
               "SW1": "", "TH1": "NTC", "P1": "DECK P1", "P2": "DECK P2", "R28": "5mR", "TP1": "BOOT", "TP2": "GND",
               "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2",   # U2 TPS22810 under the PICO SWITCH title
               "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086",
@@ -923,7 +928,13 @@ def silk(board):
     # exceptions, rows too tight for a value beside each part: the charger's resistor row into the lane below it
     # (rotated), the Pico switch row below the row (horizontal, along the board edge)
     prefer.update({r: ("down", 90, 0.7) for r in ("R7", "R4", "R3", "R6", "R5", "R8")})   # 0.7: fits the 2.7 mm lane
-    prefer.update({"P1": ("right", 0, 1.0), "P2": ("left", 0, 1.0)})   # deck header names inside the deck area
+    # connectors and test pads are labelled like parts: along their direction (pad rows), left of a vertical one
+    for fp in board.GetFootprints():
+        r = fp.GetReference()
+        if r[:1] in "JP" or r[:2] in ("TH", "TP"):
+            pp = [pcbnew.ToMM(p.GetPosition().y) for p in fp.Pads()], [pcbnew.ToMM(p.GetPosition().x) for p in fp.Pads()]
+            vert = max(pp[0]) - min(pp[0]) > max(pp[1]) - min(pp[1])
+            prefer[r] = ("left", 90, 1.0) if vert else ("up", 0, 1.0)
     prefer.update({r: ("down", 0, 0.8) for r in ("R9", "C9", "C10")})
     prefer.update({r: ("down", 0, 0.6) for r in ("R10", "R11")})      # "DNP" at 0.8 mm is wider than the 2.55 mm pitch
     pad_labels = [("J4", n, D.ESC_PAD_ROLE[n], "F", 1.0) for n in (1, 2, 3, 4)]
@@ -935,14 +946,49 @@ def silk(board):
              ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
              ("MOTOR", "F", ESC_OUT_X + 3.6, ARM_Y, 0.8, True, 90),
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, 1.0, True, 0)]   # above the deck
-    late = [block_title(board, *bt) for bt in BLOCK_TITLES]     # after the values: a value is never pushed out
-    # IC / connector titles horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
-    horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] in "UJP" or
-                  fp.GetReference()[:2] in ("TP", "SW", "TH")}
-    return dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
-                        prefer=prefer, horizontal=horizontal,
+    late = [block_title(board, *bt) for bt in CONNECTOR_NAMES + BLOCK_TITLES]   # after the values / IC names
+    # IC names horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
+    horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] == "U"}
+    record = {}
+    failed = dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
+                        prefer=prefer, horizontal=horizontal, record=record,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
+    designators(board, record)
+    return failed
+
+
+def designators(board, record):
+    """Reference designators at the spot of each part's value / name label (silk_pass record; connector names from
+    CONNECTOR_NAMES), same angle and size, on the other layer: hand assembly -> values on the silkscreen, designators on
+    Fab; machine assembly -> swapped. Parts without a label keep their designator on Fab at the part."""
+    texts = {t.GetText(): t for t in board.Drawings() if t.GetClass() == "PCB_TEXT"}
+    for name, refs in CONNECTOR_NAMES:
+        if name in texts:
+            record[refs[0]] = texts[name]
+    silk_on = {"hand": False, "machine": True}[ASSEMBLY]
+    for ref, t in record.items():
+        fp = board.FindFootprintByReference(ref)
+        if fp is None:
+            continue
+        side_b = fp.IsFlipped()
+        silk, fab = (pcbnew.B_SilkS, pcbnew.B_Fab) if side_b else (pcbnew.F_SilkS, pcbnew.F_Fab)
+        f = fp.Reference()
+        f.SetVisible(True)
+        f.SetTextSize(t.GetTextSize())
+        f.SetTextThickness(t.GetTextThickness())
+        f.SetTextAngleDegrees(t.GetTextAngleDegrees())
+        f.SetMirrored(t.IsMirrored())
+        f.SetPosition(t.GetPosition())
+        f.SetLayer(silk if silk_on else fab)
+        t.SetLayer(fab if silk_on else silk)
+    for fp in board.GetFootprints():                   # one designator per part: hide the in-body "${REFERENCE}" copy
+        dup = [it for it in fp.GraphicalItems() if it.GetClass() == "PCB_TEXT" and
+               it.GetText() in ("${REFERENCE}", "%R") and it.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab)]
+        for it in dup:                                 # (SetVisible does not persist on footprint texts)
+            fp.Remove(it)
+    print(f"  designators: {len(record)} at their value / name spots ({ASSEMBLY} assembly: "
+          f"{'designators' if silk_on else 'values'} on the silkscreen)")
 
 
 def build(stage):

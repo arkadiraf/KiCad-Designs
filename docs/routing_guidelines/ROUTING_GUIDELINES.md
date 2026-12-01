@@ -9,8 +9,8 @@ How the boards in this repository are routed, in the order they are routed:
 5. **Regular signals**: everything else.
 
 Each section gives the rules, then how the generators and `router.py` apply them. The worked example is
-[Pico2W_TestBoard](../../Pico2W_TestBoard/) (section 6). Placement comes first and decides most of this: see AGENTS.md
-section 5b (rotation check, room at fine-pitch parts) before routing.
+[Pico2W_TestBoard](../../Pico2W_TestBoard/) (section 6). Placement comes first and decides most of this: see
+[PLACEMENT_GUIDELINES.md](../placement_guidelines/PLACEMENT_GUIDELINES.md) before routing.
 
 **Stack-up assumed** (OSH Park 4-layer, as the frame): 1.6 mm, **1 oz (35 µm) outer**, **0.5 oz (17 µm) inner**,
 L1 F.Cu, L2 In1 GND plane, L3 In2 power plane (BAT), L4 B.Cu. Two-layer boards: 1 oz both sides, GND pours.
