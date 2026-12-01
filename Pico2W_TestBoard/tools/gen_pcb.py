@@ -555,6 +555,22 @@ def holder_islands(board, zones):
                 y += 1.0
             x += 1.0
         print(f"  holder island {net}: {len(vias) - n0} vias")
+        # review aid: island outline + name on Dwgs.User, and the top parts whose courtyard overlaps it
+        dp.poly(board, [V(*q) for q in poly], pcbnew.Dwgs_User, 0.3)
+        dp.text(board, f"{net} ISLAND (vias)", V((ax0 + ax1) / 2, ay1 + 1.2), pcbnew.Dwgs_User, 1.0, 0.15)
+        hits = []
+        for fp in board.GetFootprints():
+            if fp.IsFlipped() or fp.GetReference() in ("BT1",):
+                continue
+            c = fp.GetCourtyard(pcbnew.F_CrtYd)
+            if not c.OutlineCount():
+                continue
+            bb = c.BBox()
+            x0_, x1_ = pcbnew.ToMM(bb.GetLeft()) - ORIGIN_X, pcbnew.ToMM(bb.GetRight()) - ORIGIN_X
+            y1_, y0_ = ORIGIN_Y - pcbnew.ToMM(bb.GetTop()), ORIGIN_Y - pcbnew.ToMM(bb.GetBottom())
+            if x0_ < ax1 and ax0 < x1_ and y0_ < ay1 and ay0 < y1_:
+                hits.append(fp.GetReference())
+        print(f"    top parts over the {net} island: {sorted(hits) or 'none'}")
     return [(n, "B", p) for n, p in isl], vias
 
 
