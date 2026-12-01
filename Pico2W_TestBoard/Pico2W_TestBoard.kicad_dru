@@ -1,0 +1,5 @@
+(version 1)
+(rule "hole clearance (OSH Park 0.254 mm)" (constraint hole_clearance (min 0.26)))
+# GCT USB4105 stock land pattern: NPTH pegs 0.19-0.26 mm from its own pads (frame J10, approved 2026-11-30)
+(rule "J1 USB-C pegs" (condition "A.Parent.Reference == 'J1' && B.Parent.Reference == 'J1'")
+  (constraint hole_clearance (min 0.15)))

@@ -10,7 +10,7 @@ cd /work/KiCad-Designs/$P/tools && $*
 IN
 kicad10 bash /tmp/tb_run.sh 2>&1 | grep -v "^Debug:" || true
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-cp -f "$R"/*.kicad_pcb "$R"/*.kicad_pro "$HERE"/ 2>/dev/null || true
+cp -f "$R"/*.kicad_pcb "$R"/*.kicad_pro "$R"/*.kicad_dru "$HERE"/ 2>/dev/null || true
 mkdir -p "$HERE/build" && cp -rf "$R"/build/. "$HERE/build/" 2>/dev/null || true
 [ -d "$R/fabrication" ] && mkdir -p "$HERE/fabrication" && cp -rf "$R"/fabrication/. "$HERE/fabrication/" || true
 [ -d "$R/docs" ] && cp -rf "$R"/docs/. "$HERE/docs/" || true
