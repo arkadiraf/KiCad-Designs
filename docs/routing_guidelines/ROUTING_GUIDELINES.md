@@ -43,7 +43,8 @@ Rules:
 3. **Inner 0.5 oz layers carry current only as full planes** (In2 BAT): a track there needs ~5x the outer width.
 4. **Vias carry ~1 A each** (0.6 / 0.3 mm via, 25 µm plating: 0.9 A at ΔT 10 °C, 1.2 A at 20 °C). Use **at least one
    via per amp** where current changes layer, in a field next to the pad, and more on the high-current contacts.
-   Examples: ESC switch VIN 10 vias for 9 A; 18650 holder + contact 64 vias, - contact 30 (design review decision 23).
+   Examples: 18650 holder + contact 64 vias, - contact 30 (design review decision 23); on the test board the + island
+   (110 vias, F.Cu copper merged with the ESC switch VIN zone) feeds the 9 A ESC path from the cell contact directly.
 5. **Solid zone connection** (no thermal spokes) on high-current pads: cell contacts, ESC seat pins, power-switch pins.
    Thermal relief only on GND pads that must be hand-soldered into a big pour and carry little current.
 6. **Voltage drop budget**: on a 1S cell every 10 mOhm costs 0.1 V at 10 A. Count switch RON, shunt, connector, copper.
@@ -142,7 +143,7 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 | Class | Nets | Current | Copper on this board |
 |---|---|---|---|
 | Power, high current | cell + / - (holder contacts) | up to ~14 A (ESC 9 A burst + boost input ~4.6 A + logic) | B.Cu islands, 64 / 30 vias, BAT / GND planes |
-| | BAT -> ESC switch -> shunt -> ESC + (ESC_SW, ESC_V) | 7 A cont, 9 A burst | F.Cu zones (frame layout), 10 vias at the switch VIN |
+| | BAT -> ESC switch -> shunt -> ESC + (ESC_SW, ESC_V) | 7 A cont, 9 A burst | F.Cu zones (frame layout); the VIN zone merges with the + island's F.Cu copper (110 vias) |
 | | charger: VBUS, PMID, SW_CHG, SYS, BAT | 3.2 A in, 2.8 A charge | the frame's zones round the BQ25606; 3 BAT vias at C5 |
 | | boost: SW_BST, 5V1 | ~5 A peak in the inductor, 2.44 A out | the frame's zones; 5V1 0.8 mm track to J2 |
 | Power, low current | VSYS, VSYS_SW, 3V3, 3V3_SENS | 0.5 A, 0.3 A, mA | 0.5 / 0.25 mm tracks |

@@ -146,9 +146,9 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 
 * Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Pre-route DRC 0 errors.
 * Main body extended to 120 x 70 mm (163.6 x 70.1 mm with the USB tab and the motor arm), parts pushed outwards, the
-  holder's BAT / GND via islands trimmed until no part sits over them (BAT 101 vias, GND 77). The + island is also
+  holder's BAT / GND via islands trimmed until no part sits over them (BAT 110 vias, GND 77). The + island is also
   solid F.Cu BAT copper joined to the TPS22998 VIN zone, so the ESC is fed from the cell contact on the top layer (the
-  BAT plane and the VIN via field in parallel); R27 (ON pull-down) moved in line with U8 pin 10, beyond R26.
+  BAT plane in parallel; the island's 1 mm via grid runs up to U8, no separate VIN via field); R27 (ON pull-down) moved in line with U8 pin 10, beyond R26.
 * USB / charger area (1 Dec): J1 and SW1 stay on the tab (CC resistors R1 / R2 beside J1); the charger core (BQ25606,
   L1, its capacitors and the frame's copper areas) moved down into the clear lower-left area with its resistors and
   LED spread out; a solid F.Cu **GND path** runs from J1's GND pins / shield straight to the GND island (also F.Cu),

@@ -467,7 +467,9 @@ def esc_layout(board):
     # Kelvin lines: straight down from the sense pads to VIP / VIM (no crossing: pad 2 left, pad 3 right)
     kelvin = [("ISNS_P", 0.3, [p2, (p2[0], vip[1]), vip]), ("ISNS_N", 0.3, [p3, (p3[0], vim[1]), vim])]
     zones = [(n, "F", [fwd(q) for q in pts]) for n, pts in zones]
-    vias = [("BAT", *fwd((x, y))) for x in (28.2, 29.1) for y in (11.4, 12.3, 13.2, 14.1, 15.0)]
+    # no separate VIN via field any more (1 Dec): the holder's + island is F.Cu BAT copper merged with this zone, and
+    # its 1 mm via grid runs up to U8 (the old 0.9 mm-pitch field broke the grid next to U8)
+    vias = []
     on10, r27, ct9, r26, g5, c26g = P("U8", 10), P("R27", 1), P("U8", 9), P("R26", 1), P("U8", 5), P("C26", 2)
     # ON pull-down in line with pin 10, beyond R26 (the ON track passes between R26's pads): the strip between the
     # cell + contact and the VIN pins stays free for the F.Cu BAT copper (holder_islands)
