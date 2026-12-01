@@ -232,11 +232,12 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `Drone_1S_Pico2W/tools/gen_pcb.py` (labels placed automatically in the first free spot beside the part, pin-1
    dots and cathode bars placed first, a label that doesn't fit is reported, never printed over pads). Make room by
    moving parts, not by moving labels away from their part.
-   **Value position and labelling order** (user practice): label the **small parts first** (values), **then the ICs**
-   (part name beside the pin-1 dot), **then the block titles**. A value sits **along its part's direction**: a
-   vertical part's value to its **left** (rotated with the part), a horizontal part's value **above** it; only when
-   that spot is taken does it go to the nearest free side (rows too tight for a value beside each part get one common
-   side, e.g. a lane below a resistor row). A block title goes **preferably above** its block.
+   **Value position and labelling order** (user practice, full text in PLACEMENT_GUIDELINES section 5): small parts'
+   values first, then IC names, then connector names, then block titles. A value is **rotated with its part, on the
+   part's top side, on its courtyard border**: horizontal part -> horizontal value centred above; vertical part ->
+   vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
+   stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes: values / designators / pin names
+   0.8 mm, IC / connector names 1.0 mm, block titles 1.2 mm bold, board title 1.5 mm bold, never shrunk.
    **Titles are horizontal:** block titles, IC names and connector names are printed horizontally (the generator
    never rotates them: `horizontal=` in `silk_pass`); if one finds no horizontal spot, it is reported and the user is
    consulted for another solution (a shorter or shared title, moving parts) instead of rotating it.

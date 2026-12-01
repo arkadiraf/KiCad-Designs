@@ -76,18 +76,25 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
 
 ## 5. Silkscreen and assembly drawings
 
-25. **Labelling order:** values of the small parts first, then the IC names (beside the pin-1 dot), then connector
-    names, then block titles.
-26. **Value position:** along the part's direction: a **vertical part's value to its left** (rotated with the part),
-    a **horizontal part's value above it**; only when that spot is taken does it move to the nearest free side. Rows
-    too tight for a value beside each part share one side (a label lane kept free between rows).
-27. **Connectors are labelled like parts:** the name aligned with the connector (beside a vertical one, above a
-    horizontal one); pin functions at the pins.
-28. **Titles are horizontal:** block titles, IC names; a block title goes **preferably above** its block and follows
-    its parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
+25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
+26. **Value position: rotated with the part, on its top side, on its border.** The value reads along the part and sits
+    right on the part's courtyard edge, on the part's "top" side in its own frame: a horizontal part has its value
+    horizontal, centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its
+    **left**. Text sizes are fixed per category (section 5a of AGENTS.md / `SILK` in the generator) and never shrunk.
+    The stock silkscreen body marks of passives (the short lines above / below an 0603 body) are removed: the value
+    identifies the part and the marks leave no room for a value between stacked parts. Diode / LED polarity marks
+    stay. When a value cannot take its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator
+    lists labels off their spot (`labels off their rule spot`).
+27. **Connectors are labelled like parts** (rotated with the connector, on its top side, on its border); pin functions
+    at the pins.
+28. **IC names:** horizontal, at the **nearest free spot** beside the IC (its decoupling caps usually take the sides).
+    **Block titles and the board title are horizontal**; a block title goes preferably above its block and follows its
+    parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
     consult the user (shorter or shared title, moving parts) instead of rotating it.
 29. **DNP parts print `DNP`**, no value; the user decides from the design what to fit if needed.
-30. Text ≥ 0.8 mm (0.6 mm only where a value cannot fit otherwise), never over pads, read in one direction per block.
+30. **Text sizes** (height / stroke, mm): part values and reference designators 0.8 / 0.15, pin names 0.8 / 0.15,
+    IC and connector names 1.0 / 0.15, block titles 1.2 / 0.2 bold, board title 1.5 / 0.25 bold. One size per
+    category, never shrunk: a label that does not fit at its size is discussed with the user. Never over pads.
 31. **Two assembly PDFs**, from one set of label positions: one with the **values / names**, one with the **reference
     designators** (R1, R2 ...), on different layers at the same spots (`designators()`; `tools/export_assembly.sh`).
     The silkscreen follows the production method: **hand assembly (default): values on the silkscreen**, designators on

@@ -199,7 +199,7 @@ PART_SET = {
     "C9": (-41.275, -31.2, 270), "U2": (-37.405, -31.2, None), "C10": (-33.3, -31.2, 270),
     "D2": (-30.265, -31.0, 270),
     # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
-    "C22": (19.4, 6.7, None), "C23": (22.8, 6.7, None), "C24": (26.2, 6.7, None),
+    "C22": (19.7, 6.7, None), "C23": (23.1, 6.7, None), "C24": (26.5, 6.7, None),
     "C20": (18.3, -3.2, None), "C21": (22.8, -3.2, None),
     "C25": (15.1, 3.1, None), "R25": (12.55, 3.1, None), "R24": (10.0, 3.1, None),
 }
@@ -223,7 +223,7 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
 # lines run straight from them to VIP / VIM.
 ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
-    "U8": (31.0, 12.0, 0), "C26": (31.0, 15.05, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 6.0, 270),
+    "U8": (31.0, 12.0, 0), "C26": (31.0, 15.55, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 5.7, 270),
     "R28": (37.95, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
     # MCP6C04: C27 / C28 on U9's centre line; the output RC (R29 / C29) sits at the Pico ADC pin (PLACE_TOP)
     "U9": (39.5, 2.6, 0), "C27": (35.0, 2.6, 270), "C28": (43.42, 2.6, 90),
@@ -235,11 +235,11 @@ PLACE_TOP = {
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
     # SPI / I2C sensors at their buses (user 1 Dec): BMI088 centred on its SPI0 pin span (Pico right edge, y -6.7..-22)
     # with a 3.6 mm fan-out channel; C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
-    "U4": (1.5, -15.0, 180), "C12": (1.78, -11.6, 0), "C30": (1.78, -18.4, 180), "L2": (1.78, -6.5, 180),
+    "U4": (1.5, -15.0, 180), "C12": (1.78, -11.6, 0), "C30": (1.78, -19.2, 180), "L2": (1.78, -6.5, 180),
     "C14": (1.78, -9.05, 0),
     # BMP390 at the I2C pins (Pico left edge, SCL pin 27 y 0.9, SDA pin 26 y 3.4); pull-ups at the master side, on the
     # pin lines (R14 SCL, R13 SDA); C13 on top of U5. 3V3_SENS reaches it from the L2 / C14 filter
-    "U5": (-35.6, 2.15, 270), "C13": (-35.6, 4.95, 0), "R13": (-30.55, 3.4, 0), "R14": (-30.55, 0.9, 0),
+    "U5": (-35.9, 2.15, 270), "C13": (-35.9, 4.95, 0), "R13": (-30.55, 3.5, 0), "R14": (-30.55, 0.9, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
     # BNO086 (final, 1 Dec): C17 (VDD pin 3) and C18 (VDDIO pin 28) in a row above; C19 on the CAP pin's line; the
     # crystal beside its XIN / XOUT pins (right side) with the load caps in a column; strap resistors in two rows
@@ -248,7 +248,7 @@ PLACE_TOP = {
     "C17": (1.75, 13.45, 90), "C18": (4.3, 13.45, 90), "C19": (-2.0, 8.47, 270),
     "R17": (11.45, 13.45, 90), "R18": (14.0, 13.45, 90), "R19": (16.55, 13.45, 90), "R20": (19.1, 13.45, 90),
     "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
-    "TP1": (22.5, 13.45, 0), "TP2": (22.5, 16.9, 0),
+    "TP1": (22.5, 13.45, 0), "TP2": (22.5, 17.4, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     # Pi Zero USB (SH-4) and 5V1 (PH-2) at the bottom edge next to the Pico's USB end (user 1 Dec): USB D+ / D- from
     # the Pico's TP2 / TP3 short, no crossing; 5V1 from the boost on B.Cu (b_cu_5v1)
@@ -932,10 +932,7 @@ def silk(board):
         if re.match(r"[RCLD]\d+$", r) and len(list(fp.Pads())) == 2 and not fp.IsFlipped():
             v = SILK["value"][0]
             prefer[r] = ("left", 90, v) if round(fp.GetOrientationDegrees()) % 180 == 90 else ("up", 0, v)
-    # ICs: name above the part, horizontal
-    for fp in board.GetFootprints():
-        if fp.GetReference()[:1] == "U" and fp.GetReference() != "U3":
-            prefer[fp.GetReference()] = ("up", 0, SILK["ic"][0])
+    # ICs: name at the nearest free spot, horizontal (user 1 Dec: their caps sit on the IC's sides)
     # connectors and test pads are labelled like parts: along their direction (pad rows), left of a vertical one
     for fp in board.GetFootprints():
         r = fp.GetReference()
@@ -958,6 +955,16 @@ def silk(board):
     late += [block_title(board, *bt) for bt in BLOCK_TITLES]
     # IC names horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
     horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] == "U"}
+    # stock silkscreen body marks of the passives removed (user 1 Dec): the value label identifies the part, and the
+    # marks would leave no room for a value on the border between stacked parts; diode / LED polarity marks stay
+    n_marks = 0
+    for fp in board.GetFootprints():
+        if re.match(r"[RCL]\d+$", fp.GetReference()) and len(list(fp.Pads())) == 2:
+            for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+                       and it.GetClass() != "PCB_TEXT"]:
+                fp.Remove(it)
+                n_marks += 1
+    print(f"  passive body silk marks removed: {n_marks}")
     record = {}
     failed = dp.silk_pass(board, outline_pts(), labels=labels, dnp=D.DNP, fixed=fixed, pad_labels=pad_labels, late=late,
                         prefer=prefer, horizontal=horizontal, record=record,
