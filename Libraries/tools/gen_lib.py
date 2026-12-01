@@ -183,6 +183,21 @@ def sym_tps61235p():
         bottom=[("PGND", 1, PI), ("AGND", 5, PI)])
 
 
+def sym_mcp6c04():
+    # Microchip MCP6C04 DS20006179A (6-lead SOT-23, top view): 1 VOUT, 2 VSS, 3 VIP, 4 VIM, 5 VREF, 6 VDD. The same pin
+    # order is used by TALs-Education HomeExperiments BuckConverter_Pico v8 (MCP6C04T-050E). VIP = common-mode (supply
+    # side of the shunt), 3.0 V (rising) to 52 V; VDD 2.0-5.5 V; gain set by the part suffix (-020 / -050 / -100).
+    return symbol(
+        "MCP6C04", "U", "Package_TO_SOT_SMD:SOT-23-6",
+        "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP6C04-Family-Data-Sheet-DS20006179.pdf",
+        "Zero-drift high-side current sense amplifier, VIP 3-52 V, VDD 2-5.5 V, fixed gain 20/50/100 V/V, SOT-23-6",
+        "current sense amplifier high side shunt",
+        left=[("VIP", 3, IN), ("VIM", 4, IN), None, ("VREF", 5, IN)],
+        right=[("VOUT", 1, OU)],
+        top=[("VDD", 6, PI)],
+        bottom=[("VSS", 2, PI)])
+
+
 def sym_bmi088():
     # CONFIRMED against Bosch BST-BMI088-DS001 (rev 1.9) table 14: 4 GNDA, 6 GNDIO (as murex / bit-bots; the Bolt
     # schematic and NxtPX4 label them the other way round). Pin 2 NC is listed "GND" in both SPI and I2C mode:
@@ -743,7 +758,7 @@ FOOTPRINTS = {
     "KD_Switches": [("SW_Slide_SPDT_3pin_P2.54mm_Vertical", fp_slide_switch_3pin)],
 }
 SYMBOLS = {
-    "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550],
+    "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550, sym_mcp6c04],
     "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp388, sym_bno086],
     "KD_Modules": [sym_pico2w, sym_pico_w_socket],
 }
