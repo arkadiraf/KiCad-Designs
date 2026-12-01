@@ -870,7 +870,8 @@ def pours(board, zones):
 # block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
 # silkscreen text sizes (user 1 Dec, PLACEMENT_GUIDELINES 5): one size per category, never shrunk; a label that does
 # not fit at its size is reported and discussed with the user. (height mm, stroke mm)
-SILK = {"value": (0.8, 0.15), "pin": (0.8, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
+SILK = {"value": (0.7, 0.15),         # 0.7: the largest that fits between two 0603 at 2.55 mm (silk box 0.05 mm)
+         "pin": (0.8, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
         "block": (1.2, 0.2), "board": (1.5, 0.25)}
 # production method (user 1 Dec): "hand" (default) prints values / IC names on the silkscreen and the reference
 # designators on Fab; "machine" swaps them. Both sit at the same spots, so both assembly PDFs always exist.
@@ -999,7 +1000,7 @@ def silk(board):
     return failed
 
 
-SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.0")), 0.1)   # passives' silk box: offset from the pads, line (mm)
+SILK_BOX = (float(os.environ.get("TB_SILK_OFF", "0.05")), 0.1)   # passives' silk box: offset from the pads, line (mm)
 
 
 def silk_boxes(board):

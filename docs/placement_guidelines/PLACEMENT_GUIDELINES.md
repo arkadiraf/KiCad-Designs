@@ -85,15 +85,16 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 ## 5. Silkscreen and assembly drawings
 
 25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
-26. **Value position: rotated with the part, on its top side, on its border.** The value reads along the part and sits
-    **0.2 mm from the part's bounding box** (pads + body: never on the copper, never under
-    the body where the fitted part would hide it; the box itself is on the courtyard layer, not printed), on the part's "top" side in its own frame: a horizontal part has its value
-    horizontal, centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its
-    **left**. Text sizes are fixed per category (section 5a of AGENTS.md / `SILK` in the generator) and never shrunk.
-    The stock silkscreen body marks of passives (the short lines above / below an 0603 body) are removed: the value
-    identifies the part and the marks leave no room for a value between stacked parts. Diode / LED polarity marks
-    stay. When a value cannot take its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator
-    lists labels off their spot (`labels off their rule spot`).
+26. **Value position: rotated with the part, on its top side, 0.1 mm above its silk box.** Every passive (R / C / L)
+    gets a **silkscreen box round its pads**, **0.05 mm off the pad edges**, 0.1 mm line (clear of the solder-mask
+    openings, so the fab does not clip it; it replaces the stock body marks). The value reads along the part and sits
+    **0.1 mm outside that box** on the part's "top" side in its own frame: a horizontal part has its value horizontal,
+    centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its **left**. It
+    stays 0.15 mm clear of a neighbour's box. Parts without a silk box (diodes, connectors, test pads) keep the value
+    0.2 mm from their bounding box. The courtyard is the KiCad library default (not printed). When a value cannot take
+    its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator lists labels off their spot.
+    Sample: `gen_pcb.py sample` -> two 0603 stacked / side by side at the minimum pitch (2.54 mm with these numbers),
+    [silk_rule_sample.png](../../Pico2W_TestBoard/docs/silk_rule_sample.png).
 27. **Connectors are labelled like parts** (rotated with the connector, on its top side, on its border); pin functions
     at the pins.
 28. **IC names:** horizontal, at the **nearest free spot** beside the IC (its decoupling caps usually take the sides).
@@ -110,7 +111,7 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 
     | Category | What it covers | Size / stroke |
     |---|---|---|
-    | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`) | 0.8 / 0.15 |
+    | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`): the largest size that fits between two 0603 at 2.55 mm pitch with the silk boxes (rule 26) | 0.7 / 0.15 |
     | Reference designators | R1, C1, U1 ... (Fab in hand assembly, silkscreen in machine assembly): same spot and size as the part's label | as their label |
     | Pin names | connector pin functions at the pins (`GND D- D+`, `5V1`, `ON / OFF`, ESC `- - S +`, deck `3V3 / GND / VSYS`), any pin pitch | 0.8 / 0.15 |
     | IC names | `U1 BQ25606` ...: part number with the reference | 1.0 / 0.15 |
