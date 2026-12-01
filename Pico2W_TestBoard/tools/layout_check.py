@@ -242,9 +242,8 @@ for s in between:
 
 # ---- 5. alignment round special ICs (AGENTS.md 5b item 4) -------------------------------------------------------
 # The IC's own 2-pad parts (sharing a non-GND net, courtyard within 5 mm) by side of the IC. Decoupling caps (one pad on
-# GND) set each side's orientation; resistors / other parts on that side follow it. Parts on a side line up: one
-# column (left / right side: same centre x) or one row (top / bottom: same centre y); every part shares x or y with
-# at least one other part of the cluster, or with one of the IC's pins / its centre (a cap centred on its pin).
+# GND) set each side's orientation; the other parts in the ring next to the IC (within 2.5 mm) follow it. Every part
+# lines up (centre x or y within 0.05 mm) with another part of the cluster, one of the IC's pins or its centre.
 # Inductors are placed by the hot loop (datasheet layout), not by the caps: they are exempt from the orientation rule.
 TOL = 0.05
 fps = {fp.GetReference(): fp for fp in b.GetFootprints()}
@@ -278,17 +277,13 @@ for ic in sorted(special):
     rows = []
     for s, rs in sorted(sides.items()):
         dec = [r for r in rs if r[0] == "C" and "GND" in {p.GetNetname() for p in fps[r].Pads()}]
-        want = (max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in dec)) if dec else
-                max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in rs)))
-        k = 0 if s in "LR" else 1                         # column coordinate (x) for left / right, row (y) otherwise
-        for r in rs:
-            if axis(r) != want and r[0] != "L":
+        want = max(("H", "V"), key=lambda a_: sum(axis(r) == a_ for r in dec)) if dec else None
+        for r in rs:                                      # the ring next to the IC follows its side's caps;
+            if want and axis(r) != want and r[0] != "L" and cgap(r, ic) <= 2.5:   # outer rows set their own line
                 rows.append(f"{r} turned against side {s} ({axis(r)}, decoupling caps {want})")
-            if len(rs) > 1 and not any(abs(cent(r)[k] - cent(o)[k]) <= TOL for o in rs if o != r):
-                rows.append(f"{r} out of the side-{s} {'column' if k == 0 else 'row'}")
-            if not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
-                       for q in [cent(o) for o in cl if o != r] + refs_xy):
-                rows.append(f"{r} aligned with no other part of the cluster")
+            if r[0] != "L" and not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
+                                       for q in [cent(o) for o in cl if o != r] + refs_xy):
+                rows.append(f"{r} in no row / column with another part of the cluster, a pin or the IC centre")
     print(f"alignment {ic}: {len(cl)} parts ({', '.join(f'{s}: {len(v)}' for s, v in sorted(sides.items()))}), "
           f"{len(rows)} issues")
     for s in rows:

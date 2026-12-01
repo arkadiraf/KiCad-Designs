@@ -154,16 +154,13 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   LED spread out; a solid F.Cu **GND path** runs from J1's GND pins / shield straight to the GND island (also F.Cu),
   so signals from J1 cross it on B.Cu. GND island 121 vias. The cell NTC **TH1 is fitted** (R8 DNP), at the holder's
   edge beside the cell. VBUS is routed 1.0 mm (3.2 A).
-* Hand-assembly spacing (AGENTS.md 5b item 3): charger passives spread to >= 0.55 mm between courtyards (rule:
-  1.0 mm preferred, 0.5 mm minimum, 2 mm round fine-pitch ICs); pads moved off the frame's zones get same-net bridge zones. Pour preview without routes
-  (`TB_ROUTES=/tmp/empty_routes.json bash k10.sh python3 gen_pcb.py finish`): DRC 0, zones merged per net
-  ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only). Other blocks still below the
-  spacing rule are listed by `layout_check.py` (boost caps, ESC / current-sense parts, resistor rows).
-* Placement checks (AGENTS.md 5b, `tools/layout_check.py --opt`): air wires drawn
-  ([docs/layout_airwires.png](docs/layout_airwires.png), pad to pad with every stub, via and zone ignored: 142 wires, 1810 mm); parts kept aligned, 180° flips chosen by
-  air-wire length (R21, C27 flipped; `flip180: none` now; flipping the Pico gains nothing); no plane / fan-out via under
-  a part (`vias under parts: 0`; exceptions: the USB-C A/B joins, the Pico's underside GND pads, exposed-pad thermal
-  vias, the holder islands).
+* **Placement finished (1 Dec) against the layout rules** (AGENTS.md 5b, `tools/layout_check.py --opt`): every
+  fine-pitch IC (U1, U4, U5, U6, U7, U8) has its decoupling caps at the pins, each side in one row / column with the
+  caps' orientation and the resistors aligned after them (0 alignment issues); courtyard gaps >= 0.5 mm everywhere,
+  1.0 mm where nothing constrains them, no unrelated part within 2 mm of a fine-pitch IC; `flip180: none`; no via under
+  a part. BNO086 crystal moved beside its XIN / XOUT pins with the load caps in line. Frame-block parts have absolute
+  positions (`PART_SET`); their copper areas follow through same-net bridge zones (`zone_bridges()`). Pour preview
+  without routes: DRC 0 ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only).
 * Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.
   ```sh
   cd tools

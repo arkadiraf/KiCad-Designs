@@ -172,14 +172,27 @@ def outline_pts():
 USB_M = (-18.0, 0.0)        # USB-C + slide switch: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0
 CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left area (user 2026-12-01): U1 at (-46, -18);
                             # the strip from J1 to the holder's GND island stays free for a direct F.Cu GND path
-# charger passives spread out (user 2026-12-01: room for routing), offsets on top of the mirrored frame position
-# hand assembly (user 2026-12-01, AGENTS.md 5b item 3): courtyard gap 1.0 mm preferred, >= 0.5 mm where tight
-CHG_SPREAD = {"R3": (0.0, -1.6), "R4": (-0.6, -1.6), "R6": (0.6, -1.6), "R5": (0.0, -3.0),
-              "D1": (-1.0, -2.4), "R7": (-0.6, -3.1),
-              "C3": (0.25, 0.0), "C4": (0.25, 0.5), "C5": (0.25, -0.5),       # SYS / BAT caps right of U1
-              "C2": (-0.9, 0.25), "C8": (-1.4, 0.0),                          # PMID caps left of U1
-              "C6": (-0.35, 0.9), "L1": (0.0, 0.9), "C7": (0.0, 0.45),        # REGN, inductor, bootstrap
-              "R2": (0.6, 0.0)}                                               # CC resistors at J1
+# Final placement of the frame-block parts (user 2026-12-01, AGENTS.md 5b items 3-4): absolute top positions that
+# replace the mirrored frame position; rot None keeps the mirrored rotation. Decoupling caps first, each IC side in
+# one row / column with the caps' orientation, resistors aligned after them; courtyard gaps 1.0 mm preferred,
+# >= 0.5 mm where tight. Copper areas follow through zone_bridges().
+PART_SET = {
+    # U1 BQ25606 (-46, -18): right column x -40.95 (C5 BAT, C3 / C4 SYS); top row y -13.3 (C8, C2 PMID, C7 BTST),
+    # C6 REGN on pin 22's line; left column x -51.0 (C1 VBUS, D1, R7); bottom row y -23.9 (R4 ILIM, R3 ICHG, R6 TS,
+    # R5 REGN-TS, and R8 in PLACE_TOP; y -25.8 with R7, clear of C5's BAT vias); L1 above the top row (hot loop)
+    "C5": (-40.95, -20.25, None), "C3": (-40.95, -16.4, None), "C4": (-40.95, -13.35, None),
+    "C8": (-53.3, -13.3, None), "C2": (-50.25, -13.3, None), "C7": (-44.9, -13.3, None), "C6": (-46.25, -9.6, None),
+    "L1": (-42.5, -8.4, None),
+    "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.55, 270), "R7": (-51.0, -25.8, 90),
+    "R4": (-48.2, -25.8, None), "R3": (-45.65, -25.8, None), "R6": (-43.1, -25.8, None), "R5": (-40.55, -25.8, None),
+    "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
+    # U2 TPS22810: UVLO divider row, C10 clear of D2
+    "R9": (-2.95, 6.9, None), "R10": (-0.4, 6.9, None), "R11": (2.15, 6.9, None), "C10": (6.9, 2.6, None),
+    # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
+    "C22": (19.4, 6.7, None), "C23": (22.8, 6.7, None), "C24": (26.2, 6.7, None),
+    "C20": (18.3, -3.2, None), "C21": (22.8, -3.2, None),
+    "C25": (15.1, 3.1, None), "R25": (12.55, 3.1, None), "R24": (10.0, 3.1, None),
+}
 # direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
 # router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
 GND_PATH = [(-62.6, -1.2), (-49.4, -1.2), (-49.4, 1.95), (-62.6, 1.95)]
@@ -200,28 +213,32 @@ FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
 # lines run straight from them to VIP / VIM.
 ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row at x 44
 ESC_BOTTOM = {
-    "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 6.0, 270),
-    "R28": (38.0, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
-    "U9": (39.5, 2.6, 0), "C27": (35.0, 1.4, 270), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
+    "U8": (31.0, 12.0, 0), "C26": (31.0, 15.05, 0), "R26": (31.0, 9.1, 180), "R27": (31.0, 6.0, 270),
+    "R28": (37.95, 8.19, 0),       # WSL2512 Kelvin: current pads 1 (switch side) / 4 on J4.1's row, sense pads toward U9
+    # MCP6C04: C27 / C28 on U9's centre line, R29 + C29 (output RC) in one row above (1 mm gaps)
+    "U9": (39.5, 2.6, 0), "C27": (35.0, 2.6, 270), "C28": (43.42, 2.6, 90), "R29": (36.82, -1.2, 180), "C29": (40.87, -1.2, 0),
 }
 
 PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-34.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-0.5, -26.0, 180), "C12": (-0.5, -22.4, 0), "C30": (1.5, -31.0, 0), "L2": (-2.5, -17.5, 180), "C14": (-2.5, -20.0, 0),
-    "U5": (9.0, -26.0, 270), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 180), "R14": (10.5, -18.0, 0),
+    "U4": (-0.5, -26.0, 180), "C12": (-0.22, -22.6, 0), "C30": (-0.22, -29.4, 180), "L2": (-0.22, -17.5, 180),
+    "C14": (-0.22, -20.05, 0),   # BMI088: C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
+    "U5": (9.0, -26.0, 270), "C13": (9.0, -23.2, 0), "R13": (5.95, -18.0, 0), "R14": (10.0, -18.0, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
-    "U6": (1.5, 19.5, 0), "Y1": (1.5, 12.5, 180), "C15": (-2.5, 12.5, 90), "C16": (5.5, 12.5, 90),
-    "C17": (-3.0, 23.0, 90), "C18": (6.0, 23.5, 90), "C19": (-3.4, 16.5, 270),
-    "R17": (9.5, 24.0, 90), "R18": (11.5, 24.0, 90), "R19": (13.5, 24.0, 90), "R20": (15.5, 24.0, 90),
-    "R21": (9.5, 18.5, 270), "R22": (11.5, 18.5, 90), "R23": (13.5, 18.5, 90),
-    "TP1": (18.0, 21.5, 0), "TP2": (18.0, 18.5, 0),
+    # BNO086 (final, 1 Dec): C17 (VDD pin 3) and C18 (VDDIO pin 28) in a row above; C19 on the CAP pin's line; the
+    # crystal beside its XIN / XOUT pins (right side) with the load caps in a column; strap resistors in two rows
+    "U6": (1.5, 19.5, 0), "Y1": (5.9, 19.88, 90), "C15": (8.9, 21.9, 90), "C16": (8.9, 17.85, 270),
+    "C17": (1.75, 24.45, 90), "C18": (4.3, 24.45, 90), "C19": (-2.0, 19.47, 270),
+    "R17": (11.45, 24.45, 90), "R18": (14.0, 24.45, 90), "R19": (16.55, 24.45, 90), "R20": (19.1, 24.45, 90),
+    "R21": (11.45, 18.9, 270), "R22": (14.0, 18.9, 90), "R23": (16.55, 18.9, 90),
+    "TP1": (22.5, 24.45, 0), "TP2": (22.5, 20.8, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
-    "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
+    "J3": (20.0, 32.5, 180), "J2": (27.5, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-33.0, -13.0, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
-    "R8": (-37.4, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
-    "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
+    "R8": (-38.0, -25.8, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
+    "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0), "C11": (35.6, 16.0, 0),   # VBAT / 2
 }
 
 
@@ -263,8 +280,11 @@ def placement():
         lib, name = parts[ref][2].split(":")
         assert side == "B", fref
         px, py = mirror_pt(x, y, m)
-        sx, sy = CHG_SPREAD.get(ref, (0.0, 0.0))
-        out[ref] = (px + sx, py + sy, mirror_rot(lib, name, rot), "F")
+        r = mirror_rot(lib, name, rot)
+        if ref in PART_SET:
+            px, py, r2 = PART_SET[ref]
+            r = r if r2 is None else r2
+        out[ref] = (px, py, r, "F")
     for ref, (x, y, rot) in ESC_BOTTOM.items():
         lib, name = parts[ref][2].split(":")
         out[ref] = (*mirror_pt(x, y, ESC_M), mirror_rot(lib, name, rot), "F")
@@ -630,7 +650,8 @@ def via_keepout(board, shrink=0.25, skip=()):
     return out
 
 
-CHG_ZONE_PADS = {"SW_CHG": ["U1.19", "U1.20", "L1.1", "C7.2"], "SYS": ["U1.15", "U1.16", "C3.1", "C4.1", "L1.2"],
+CHG_ZONE_PADS = {"SW_BST": ["U7.2", "L3.2"], "5V1": ["U7.9", "C22.1", "C23.1", "C24.1"],
+                 "SW_CHG": ["U1.19", "U1.20", "L1.1", "C7.2"], "SYS": ["U1.15", "U1.16", "C3.1", "C4.1", "L1.2"],
                  "BAT": ["U1.13", "U1.14", "C5.1"], "PMID": ["U1.23", "C2.1", "C8.1"], "VBUS": ["U1.24", "U1.1", "C1.1"]}
 
 
@@ -647,16 +668,22 @@ def zone_bridges(board, zones):
             x0, x1, y0, y1 = kx0 - ORIGIN_X, kx1 - ORIGIN_X, ORIGIN_Y - ky1, ORIGIN_Y - ky0
             cy = (y0 + y1) / 2
             best = None
+            cx = (x0 + x1) / 2
             for p in areas:
                 ax0, ax1 = min(q[0] for q in p), max(q[0] for q in p)
                 ay0, ay1 = min(q[1] for q in p), max(q[1] for q in p)
                 bx0, bx1 = max(x0, ax0) + 0.05, min(x1, ax1) - 0.05
-                if bx1 - bx0 < 0.6 or ay0 <= cy <= ay1:
-                    continue
-                d = cy - ay1 if cy > ay1 else ay0 - cy
-                if best is None or d < best[0]:
-                    best = (d, [(bx0, min(cy, ay1 - 0.3) if cy > ay1 else ay0 + 0.3), (bx1, min(cy, ay1 - 0.3) if cy > ay1 else ay0 + 0.3),
-                                (bx1, cy), (bx0, cy)])
+                by0, by1 = max(y0, ay0) + 0.05, min(y1, ay1) - 0.05
+                if bx1 - bx0 >= 0.5 and not ay0 <= cy <= ay1:            # vertical bridge
+                    d = cy - ay1 if cy > ay1 else ay0 - cy
+                    e = ay1 - 0.3 if cy > ay1 else ay0 + 0.3
+                    if best is None or d < best[0]:
+                        best = (d, [(bx0, e), (bx1, e), (bx1, cy), (bx0, cy)])
+                elif by1 - by0 >= 0.5 and not ax0 <= cx <= ax1:          # horizontal bridge
+                    d = cx - ax1 if cx > ax1 else ax0 - cx
+                    e = ax1 - 0.3 if cx > ax1 else ax0 + 0.3
+                    if best is None or d < best[0]:
+                        best = (d, [(e, by0), (cx, by0), (cx, by1), (e, by1)])
             if best and best[0] < 3.0:
                 out.append((net, "F", best[1]))
     return out
