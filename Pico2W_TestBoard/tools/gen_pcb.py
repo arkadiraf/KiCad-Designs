@@ -891,7 +891,7 @@ BLOCK_TITLES = [
 ]
 
 
-def block_title(board, text, refs, h=None):
+def block_title(board, text, refs, h=None, bold=True):
     """A block title next to its parts: candidate spots above, below, left and right of the block's courtyard box
     (centred, then flush with either end), in that order; silk_pass takes the first one that is free of pads, silk,
     labels and courtyards (and spirals round it if none is). Returns a silk_pass `fixed` entry (board coordinates)."""
@@ -911,7 +911,7 @@ def block_title(board, text, refs, h=None):
     spots = [(cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi), (cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo),
              (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]                      # above the block first (user 1 Dec)
     spots += [(x, y + (d if y == hi else -d)) for d in (1.0, 2.0, 3.0) for x, y in spots[:6]]   # further out
-    return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, True, 0)
+    return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, bold, 0)
 
 
 def silk(board):
@@ -948,10 +948,10 @@ def silk(board):
     pad_labels += [("P1", 1, "3V3", "F", pin), ("P1", 10, "GND", "F", pin), ("P2", 9, "VSYS", "F", pin)]
     fixed = [(f"PICO 2W TEST BOARD {rev} TOP", "F", 0.0, 31.5, SILK["board"][0], True, 0),   # mid top (user 1 Dec)
              (f"PICO 2W TEST BOARD {rev} BOTTOM", "B", 0.0, 14.0, SILK["board"][0], True, 0),
-             ("18650: + toward the ESC", "B", 0.0, -25.0, 1.0, True, 0),
+             ("18650: + toward the ESC", "B", 0.0, -25.0, SILK["block"][0], True, 0),   # bottom block note
              ("MOTOR", "F", ESC_OUT_X + 8.0, ARM_Y + 9.0, SILK["block"][0], True, 0),      # horizontal titles
              ("FLOW DECK V2 (front ^)", "F", DECK_C[0], DECK_C[1] + 11.5, SILK["block"][0], True, 0)]   # above the deck
-    late = [block_title(board, t, r, SILK["connector"][0]) for t, r in CONNECTOR_NAMES]   # after the values / IC names
+    late = [block_title(board, t, r, SILK["connector"][0], bold=False) for t, r in CONNECTOR_NAMES]   # like parts
     late += [block_title(board, *bt) for bt in BLOCK_TITLES]
     # IC names horizontal only (user 1 Dec); one that finds no horizontal spot is reported for review
     horizontal = {fp.GetReference() for fp in board.GetFootprints() if fp.GetReference()[:1] == "U"}
@@ -971,7 +971,7 @@ def silk(board):
                         fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")}, ink_box=True,
                         no_pin1={"BT1", "J1", "SW1", "J4", "H1"},
                         pin_rows=[("J2", {1: "5V1", 2: "GND"}, "F"), ("J3", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])
-    titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)"}
+    titles = {t for t, *_ in BLOCK_TITLES} | {"MOTOR", "FLOW DECK V2 (front ^)", "18650: + toward the ESC"}
     for t in board.Drawings():                         # title strokes per SILK (bold text would be 0.2 x height)
         if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             k = "board" if "TEST BOARD" in t.GetText() else "block" if t.GetText() in titles else None

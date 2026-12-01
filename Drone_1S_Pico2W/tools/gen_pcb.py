@@ -562,7 +562,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
         rl = math.hypot(bx - ax, by - ay) or 1.0
         nx, ny = -(by - ay) / rl, (bx - ax) / rl                 # normal to the pad row
         pitch = rl / max(len(row) - 1, 1)
-        sizes = (1.0, 0.8) if pitch > 1.6 else (0.6,)
+        sizes = (fixed_sizes["pin"],) if fixed_sizes else ((1.0, 0.8) if pitch > 1.6 else (0.6,))
         body = fp.GetCourtyard(pcbnew.B_CrtYd if s == "B" else pcbnew.F_CrtYd).BBox()
         bcx = pcbnew.ToMM(body.Centre().x) - cx
         bcy = pcbnew.ToMM(body.Centre().y) - cy

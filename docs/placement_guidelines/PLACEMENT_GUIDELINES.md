@@ -92,9 +92,22 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
     parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
     consult the user (shorter or shared title, moving parts) instead of rotating it.
 29. **DNP parts print `DNP`**, no value; the user decides from the design what to fit if needed.
-30. **Text sizes** (height / stroke, mm): part values and reference designators 0.8 / 0.15, pin names 0.8 / 0.15,
-    IC and connector names 1.0 / 0.15, block titles 1.2 / 0.2 bold, board title 1.5 / 0.25 bold. One size per
-    category, never shrunk: a label that does not fit at its size is discussed with the user. Never over pads.
+30. **Text sizes, one per category, never shrunk** (height / stroke, mm). Every label on the board takes its
+    category's size; a label that does not fit at its size is discussed with the user (move parts, shorter or shared
+    text), never made smaller or rotated to fit. Text is never printed over pads.
+
+    | Category | What it covers | Size / stroke |
+    |---|---|---|
+    | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`) | 0.8 / 0.15 |
+    | Reference designators | R1, C1, U1 ... (Fab in hand assembly, silkscreen in machine assembly): same spot and size as the part's label | as their label |
+    | Pin names | connector pin functions at the pins (`GND D- D+`, `5V1`, `ON / OFF`, ESC `- - S +`, deck `3V3 / GND / VSYS`), any pin pitch | 0.8 / 0.15 |
+    | IC names | `U1 BQ25606` ...: part number with the reference | 1.0 / 0.15 |
+    | Connector / test-pad names | `Pi USB`, `DECK P1`, `NTC`, `BOOT` ... (not bold, labelled like parts) | 1.0 / 0.15 |
+    | Block titles and board notes | `CHARGER`, `BOOST 5V1`, `FLOW DECK V2 (front ^)`, the bottom-side note | 1.2 / 0.2, bold |
+    | Board title | `PICO 2W TEST BOARD V01 TOP / BOTTOM` | 1.5 / 0.25, bold |
+
+    The generator holds them in one table (`SILK` in `Pico2W_TestBoard/tools/gen_pcb.py`, passed to `silk_pass` as
+    `fixed_sizes`); after a run, list every silkscreen text by size and check each falls in its category.
 31. **Two assembly PDFs**, from one set of label positions: one with the **values / names**, one with the **reference
     designators** (R1, R2 ...), on different layers at the same spots (`designators()`; `tools/export_assembly.sh`).
     The silkscreen follows the production method: **hand assembly (default): values on the silkscreen**, designators on

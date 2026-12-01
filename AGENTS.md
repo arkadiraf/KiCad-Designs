@@ -236,8 +236,10 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    values first, then IC names, then connector names, then block titles. A value is **rotated with its part, on the
    part's top side, on its courtyard border**: horizontal part -> horizontal value centred above; vertical part ->
    vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
-   stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes: values / designators / pin names
-   0.8 mm, IC / connector names 1.0 mm, block titles 1.2 mm bold, board title 1.5 mm bold, never shrunk.
+   stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes, never shrunk (table in
+   PLACEMENT_GUIDELINES rule 30): values / designators / pin names 0.8 mm, IC / connector / test-pad names 1.0 mm,
+   block titles and board notes 1.2 mm bold, board title 1.5 mm bold; a label that does not fit is discussed with the
+   user.
    **Titles are horizontal:** block titles, IC names and connector names are printed horizontally (the generator
    never rotates them: `horizontal=` in `silk_pass`); if one finds no horizontal spot, it is reported and the user is
    consulted for another solution (a shorter or shared title, moving parts) instead of rotating it.
