@@ -149,6 +149,11 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   holder's BAT / GND via islands trimmed until no part sits over them (BAT 101 vias, GND 77). The + island is also
   solid F.Cu BAT copper joined to the TPS22998 VIN zone, so the ESC is fed from the cell contact on the top layer (the
   BAT plane and the VIN via field in parallel); R27 (ON pull-down) moved in line with U8 pin 10, beyond R26.
+* USB / charger area (1 Dec): J1 and SW1 stay on the tab (CC resistors R1 / R2 beside J1); the charger core (BQ25606,
+  L1, its capacitors and the frame's copper areas) moved down into the clear lower-left area with its resistors and
+  LED spread out; a solid F.Cu **GND path** runs from J1's GND pins / shield straight to the GND island (also F.Cu),
+  so signals from J1 cross it on B.Cu. GND island 121 vias. The cell NTC **TH1 is fitted** (R8 DNP), at the holder's
+  edge beside the cell. VBUS is routed 1.0 mm (3.2 A).
 * Placement checks (AGENTS.md 5b, `tools/layout_check.py --opt`): air wires drawn
   ([docs/layout_airwires.png](docs/layout_airwires.png), pad to pad with every stub, via and zone ignored: 142 wires, 1810 mm); parts kept aligned, 180° flips chosen by
   air-wire length (R21, C27 flipped; `flip180: none` now; flipping the Pico gains nothing); no plane / fan-out via under

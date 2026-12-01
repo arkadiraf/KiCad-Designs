@@ -124,11 +124,10 @@ BOM = [
     ("R4", "150", "Device:R", _R, "ILIM: 3.2 A input limit"),
     ("R5", "5.1k", "Device:R", _R, "TS divider top, REGN -> TS"),
     ("R6", "30k", "Device:R", _R, "TS divider bottom, TS -> GND"),
-    ("TH1", "10k NTC 103AT-2 (DNP)", "Device:Thermistor_NTC", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-     "cell NTC (frame circuit); taped to the cell when fitted"),
-    # NEW: with the cell in a holder the NTC is optional. R8 10k in TH1's place makes TS read 25 C (PicoBalancer R19).
-    # Fit EITHER R8 (default) OR TH1, never both.
-    ("R8", "10k", "Device:R", _R, "TS = 25 C stand-in for TH1 (fit R8 or TH1)"),
+    ("TH1", "10k NTC 103AT-2", "Device:Thermistor_NTC", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+     "cell NTC (frame circuit), fitted (user 2026-12-01): bead on leads, soldered at the holder's edge and taped to the cell"),
+    # R8 10k in TH1's place makes TS read 25 C (PicoBalancer R19). Fit EITHER TH1 (this design) OR R8, never both.
+    ("R8", "10k", "Device:R", _R, "TS = 25 C stand-in for TH1 (DNP: TH1 fitted)"),
     ("D1", "LED red 0805", "Device:LED", "LED_SMD:LED_0805_2012Metric", "STAT charge LED"),
     ("R7", "2.2k", "Device:R", _R, "STAT LED series resistor"),
     # --- Pico power switch (frame logic rail: SW1 -> R9 -> TPS22810 EN/UVLO; VOUT -> D2 -> VSYS) ---
@@ -204,7 +203,7 @@ BOM = [
     # ESC seat: plated holes built by gen_pcb.py from the frame DXF geometry (no library footprint)
     ("J4", "ESC DYS XSD7A", "Connector_Generic:Conn_01x07", "", "ESC seat: 1 +, 2 S, 3 / 4 -, 5-7 motor phases (no net)"),
 ]
-DNP = {"TH1", "R10", "R11"}
+DNP = {"R8", "R10", "R11"}
 VALUES = {"J1": "USB4105-GF-A", "L1": "1uH", "L3": "1uH", "TH1": "103AT-2", "D1": "RED", "D2": "MBR120VLSFT1G",
           "SW1": "CUS-12TB", "U3": "Pico 2 W", "R10": "100k", "R11": "1.27M", "U9": "MCP6C04-050",
           "R28": "5mR", "BT1": "18650", "P1": "Flow deck P1", "P2": "Flow deck P2", "J2": "PH-2 5V1", "J3": "SH-4 USB",

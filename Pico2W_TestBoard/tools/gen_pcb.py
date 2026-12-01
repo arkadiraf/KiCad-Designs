@@ -169,12 +169,21 @@ def outline_pts():
 # Placement
 # ---------------------------------------------------------------------------
 # Frame blocks mirrored onto the top: frame (x, y) -> (x + dx, dy - y)
-CHG_M = (-18.0, 0.0)        # charger: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0 here
+USB_M = (-18.0, 0.0)        # USB-C + slide switch: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0
+CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left area (user 2026-12-01): U1 at (-46, -18);
+                            # the strip from J1 to the holder's GND island stays free for a direct F.Cu GND path
+# charger passives spread out (user 2026-12-01: room for routing), offsets on top of the mirrored frame position
+CHG_SPREAD = {"R3": (0.0, -1.6), "R4": (0.0, -1.6), "R6": (0.0, -1.6), "R5": (0.0, -3.0),
+              "D1": (-0.6, -2.4), "R7": (-0.6, -3.0)}
+# direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
+# router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
+GND_PATH = [(-62.6, -1.2), (-49.4, -1.2), (-49.4, 1.95), (-62.6, 1.95)]
 SW_M = (21.5, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
 BST_M = (5.5, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
-    **{k: (v, CHG_M) for k, v in dict(J10="J1", SW1="SW1", U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
-                                     C5="C5", C1="C1", R4="R4", R3="R3", R6="R6", R5="R5", R1="R1", R2="R2", D1="D1",
+    **{k: (v, USB_M) for k, v in dict(J10="J1", SW1="SW1", R1="R1", R2="R2").items()},   # CC 5.1k stay at J1
+    **{k: (v, CHG_M) for k, v in dict(U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
+                                     C5="C5", C1="C1", R4="R4", R3="R3", R6="R6", R5="R5", D1="D1",
                                      R7="R7").items()},
     **{k: (v, SW_M) for k, v in dict(U2="U2", D2="D2", C8="C9", C9="C10", R8="R9", R9="R10", R10="R11").items()},
     **{k: (v, BST_M) for k, v in dict(U7="U7", L2="L3", C24="C25", R20="R25", R19="R24", C18="C20", C19="C21", C20="C22",
@@ -205,8 +214,8 @@ PLACE_TOP = {
     "TP1": (18.0, 21.5, 0), "TP2": (18.0, 18.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
-    "TH1": (-50.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
-    "R8": (-51.4, -8.4, 270),                            # TS 10k stand-in under the frame's R6 (spread 1 Dec)
+    "TH1": (-33.0, -13.0, 0),                            # NTC leads (fitted): at the holder's edge, beside the cell
+    "R8": (-38.0, -15.5, 90),                            # TS 10k stand-in (DNP: TH1 fitted)
     "R15": (27.5, 16.0, 0), "R16": (30.5, 16.0, 0), "C11": (33.5, 16.0, 0),   # VBAT / 2
 }
 
@@ -248,7 +257,9 @@ def placement():
         ref, m = FRAME_REFS[fref]
         lib, name = parts[ref][2].split(":")
         assert side == "B", fref
-        out[ref] = (*mirror_pt(x, y, m), mirror_rot(lib, name, rot), "F")
+        px, py = mirror_pt(x, y, m)
+        sx, sy = CHG_SPREAD.get(ref, (0.0, 0.0))
+        out[ref] = (px + sx, py + sy, mirror_rot(lib, name, rot), "F")
     for ref, (x, y, rot) in ESC_BOTTOM.items():
         lib, name = parts[ref][2].split(":")
         out[ref] = (*mirror_pt(x, y, ESC_M), mirror_rot(lib, name, rot), "F")
@@ -319,7 +330,7 @@ def build_board(path):
         raise SystemExit(f"no position for {missing}")
     sys.path.insert(1, DRONE)
     import design as fdesign
-    place_usb(board, TAB["x0"], mirror_pt(*fdesign.FRAME_PLACE["J10"][:2], CHG_M)[1])   # frame J10, mirrored
+    place_usb(board, TAB["x0"], mirror_pt(*fdesign.FRAME_PLACE["J10"][:2], USB_M)[1])   # frame J10, mirrored
     for ref, (x, y, rot, side) in pos.items():
         place_part(board, ref, parts[ref][2], parts[ref][1], x, y, rot, side)
     # --- ESC seat J4 (plated holes, frame geometry; nets mirrored across the arm for an ESC on top) ---
@@ -389,7 +400,7 @@ def check_orientation(board):
 # Power copper (stage geom / finish)
 # ---------------------------------------------------------------------------
 TB_GEOM_NAME = "tb"
-WIDTHS = {"VBUS": 0.45, "PMID": 0.8, "SW_CHG": 0.8, "SYS": 0.8, "5V1": 0.8, "SW_BST": 0.8,
+WIDTHS = {"VBUS": 1.0, "PMID": 0.8, "SW_CHG": 0.8, "SYS": 0.8, "5V1": 0.8, "SW_BST": 0.8,
           "VSYS": 0.5, "VSYS_SW": 0.5, "3V3": 0.25, "3V3_SENS": 0.25}   # 3V3 reaches 0.5 mm-pitch LGA pins
 PLANES = ("GND", "BAT")
 FANOUT_N = {("U1", "13"): 2, ("U1", "14"): 2, ("C5", "1"): 2, ("L3", "1"): 4, ("U7", "3"): 1,
@@ -476,10 +487,7 @@ def frame_copper(board):
     tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3], "F"))
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4], "F"))
     vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
-    dpv, dmv = (xe + 0.2, b6[1] - 0.75), (xw - 0.6, a7[1] + 0.5)
-    tracks.append(("CHG_DP", 0.2, [dpv, v3], "B"))
-    tracks.append(("CHG_DM", 0.2, [dmv, (dmv[0], dmv[1] - 1.65), (dmv[0] + 1.3, dmv[1] - 2.95),
-                                   (dmv[0] + 3.5, dmv[1] - 2.95), v4], "B"))
+    # the frame's B.Cu links from the J1 breakout vias to the U1 vias are left to the router: the charger moved away
     fx, fy = padk("U7", "6")                           # boost FB to a via, AGND to a via
     tracks.append(("5V1", 0.2, [(fx, fy), (fx, fy - 1.1), (fx + 0.15, fy - 1.65)], "F"))
     vias.append(("5V1", fx + 0.15, fy - 1.65))
@@ -592,9 +600,11 @@ def holder_islands(board, zones):
             if x0_ < ax1 and ax0 < x1_ and y0_ < ay1 and ay0 < y1_:
                 hits.append(fp.GetReference())
         print(f"    top parts over the {net} island: {sorted(hits) or 'none'}")
-    # the + island also on F.Cu (user 2026-12-01): its vias feed the TPS22998 VIN zone straight from the cell contact
-    # on the top layer (the BAT plane and the VIN via field stay in parallel)
-    return [(n, "B", p) for n, p in isl] + [(n, "F", p) for n, p in isl if n == "BAT"], vias
+    dp.poly(board, [V(*q) for q in GND_PATH], pcbnew.Dwgs_User, 0.3)          # the USB GND path (F.Cu zone)
+    dp.text(board, "GND PATH", V(-56.0, 0.4), pcbnew.Dwgs_User, 0.9, 0.15)
+    # both islands also on F.Cu (user 2026-12-01): the + island feeds the TPS22998 VIN zone from the cell contact on the
+    # top layer; the - island takes the direct GND path from the USB-C connector (GND_PATH)
+    return [(n, "B", p) for n, p in isl] + [(n, "F", p) for n, p in isl] + [("GND", "F", GND_PATH)], vias
 
 
 def via_keepout(board, shrink=0.25, skip=()):
