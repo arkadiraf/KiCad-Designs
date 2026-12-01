@@ -10,7 +10,8 @@ MCU & Sensors). **Status:** see the bottom of this page.
 
 **Layout (user, 1 Dec 2026):** a rectangular main body (100 x 70 mm) with four M3 holes in its corners; **every
 component on top, only the 18650 holder on the bottom, on the centre line**; the USB-C with the power switch beside it
-on a tab at the left (the frame's arrangement), and the ESC + motor on an arm at the right, both on the centre line.
+on a tab at the left, centred and shaped as the frame's USB tab (+-11.5 mm, 2 mm outer corners, 4 mm fillets into the
+body; USB-C and switch at the frame's offsets), and the ESC + motor on an arm at the right, both on the centre line.
 143.6 x 70.1 mm overall, 1.6 mm, 4 layers.
 
 **The arm is a copy of the frame's arm**, for a first look at motor-induced resonance: the frame's FL arm outline from
@@ -108,9 +109,10 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 * The ESC path is the frame's: cell + contact -> BAT plane -> via field -> BAT zone at the TPS22998 -> ESC zones -> seat
   pad 1; return through the seat's GND pins into the GND plane and pours. Holder contacts and seat GND pins connect
   solid (no thermal spokes).
-* The holder's locating pegs pass through the board: the holder sits on the centre line, 3 mm toward the USB end, so
+* The holder's locating pegs pass through the board: the holder sits on the centre line, 2 mm toward the USB end, so
   the three peg holes land between parts (one between the Pico's pin rows) and the frame's D+/D- crossover (B.Cu)
-  stays clear of its - contact.
+  stays clear of its - contact. The charger's BAT zone reaches the BAT plane through two vias at C5 (beside the -
+  contact): enough for the 2.82 A charge current, but no margin; add vias there if the copper is reworked.
 * The Pico 2 W antenna end has a copper keep-out on every layer.
 * The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
   approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).

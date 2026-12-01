@@ -62,7 +62,8 @@ def V(x, y):
 # Board geometry
 # ---------------------------------------------------------------------------
 BODY = dict(x0=-50.0, x1=50.0, y0=-35.0, y1=35.0, r=3.0)
-TAB = dict(x0=-58.0, half_w=16.0, r=2.0)         # USB-C + power switch tab, left; J1 on the centre line
+TAB = dict(x0=-58.0, half_w=11.5, r=2.0, rf=4.0) # USB-C + switch tab, left, centred (frame FRAME_USB_TAB: half_w 11.5,
+                                                 # outer corners 2, concave fillets 4); J1 / SW1 at the frame's offsets
 THICKNESS, LAYERS = 1.6, 4
 # ESC arm on the centre line, a copy of the frame's arm (resonance test, user 2026-12-01): the frame's FL arm outline
 # from its DXF for r >= 43.5 mm (where the arm leaves the centre plate: 15.2 mm wide, widening to 18 mm at the motor,
@@ -78,14 +79,14 @@ ESC_IN_T, ESC_OUT_T = (-3.81, -1.27, 1.27, 3.81), (-2.54, 0.0, 2.54)
 ESC_TOP = True
 ESC_PAD, ESC_DRILL = 1.7, 1.0
 SCAD = dict(esc_l=16.2, esc_w=11.0, motor_bell_d=15.76, prop_d=63.5, motor_m2=3.182)
-HOLDER = (-3.0, 0.0)                             # 18650 holder (bottom) on the centre line, + contact at +x; 5 mm toward
+HOLDER = (-2.0, 0.0)                             # 18650 holder (bottom) on the centre line, + contact at +x; 5 mm toward
                                                  # the USB (pegs miss the shunt; the frame's D+/D- crossover on B.Cu
                                                  # stays clear of the - contact)
 M3 = [(-46.0, -31.0), (46.0, -31.0), (-46.0, 31.0), (46.0, 31.0)]   # 4 x M3 in the main body corners
 # Pico 2 W standing on its long axis: USB at the bottom edge (lip ~1 mm past it), pins 1-20 facing the sensors and the
 # deck (+x), antenna end up. With the USB at the left edge the module would fill the top-left corner hole.
-PICO_C, PICO_ROT = (-17.4, -8.0), 180
-ANT_KEEPOUT = (-24.4, 8.7, -10.4, 18.5)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1)
+PICO_C, PICO_ROT = (-16.4, -8.0), 180
+ANT_KEEPOUT = (-23.4, 8.7, -9.4, 18.5)         # Pico 2 W antenna end: no copper on any layer (x0, y0, x1, y1)
 DECK_C = (26.5, -17.5)                           # Flow deck centre; rows 22 mm apart along y, pin 1 at +y (front)
 
 
@@ -156,8 +157,11 @@ def outline_pts():
     pts += arm_with_fillets()
     pts += arc(b["x1"] - r, b["y1"] - r, r, 0, 90)                   # top-right
     pts += arc(b["x0"] + r, b["y1"] - r, r, 90, 180)                 # top-left
-    pts += [(b["x0"], t["half_w"])] + arc(t["x0"] + t["r"], t["half_w"] - t["r"], t["r"], 90, 180)
-    pts += arc(t["x0"] + t["r"], -t["half_w"] + t["r"], t["r"], 180, 270) + [(b["x0"], -t["half_w"])]
+    hw, rf = t["half_w"], t["rf"]                                    # tab with concave fillets into the body edge
+    pts += arc(b["x0"] - rf, hw + rf, rf, 0, -90)
+    pts += arc(t["x0"] + t["r"], hw - t["r"], t["r"], 90, 180)
+    pts += arc(t["x0"] + t["r"], -hw + t["r"], t["r"], 180, 270)
+    pts += arc(b["x0"] - rf, -hw - rf, rf, 90, 0)
     return pts
 
 
@@ -165,9 +169,9 @@ def outline_pts():
 # Placement
 # ---------------------------------------------------------------------------
 # Frame blocks mirrored onto the top: frame (x, y) -> (x + dx, dy - y)
-CHG_M = (-8.0, -4.9)        # charger: frame J10 at the frame's x = -50 tab edge, y -4.9 -> our tab edge -58, y 0
-SW_M = (20.0, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
-BST_M = (4.0, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
+CHG_M = (-8.0, 0.0)         # charger: frame J10 / SW1 at y -4.9 / +5.0 on its centred tab -> +4.9 / -5.0 here
+SW_M = (21.5, 14.0)         # TPS22810 block: frame x -24.6..-14, y 8..14.4 -> x -4.6..6, y 6..-0.4
+BST_M = (5.5, 12.0)         # boost block: frame x 5.6..20, y 6.3..17.6 -> x 9.6..24, y 5.7..-5.6
 FRAME_REFS = {              # frame ref -> (our ref, mirror offset)
     **{k: (v, CHG_M) for k, v in dict(J10="J1", SW1="SW1", U1="U1", L1="L1", C7="C7", C6="C6", C2="C2", C23="C8", C3="C3", C4="C4",
                                      C5="C5", C1="C1", R4="R4", R3="R3", R6="R6", R5="R5", R1="R1", R2="R2", D1="D1",
@@ -184,21 +188,21 @@ ESC_M = (ESC_IN_X - 44.0, 12.0)    # the block was drawn with the seat inner row
 ESC_BOTTOM = {
     "U8": (31.0, 12.0, 0), "C26": (31.0, 14.9, 0), "R26": (31.0, 9.1, 180), "R27": (26.8, 12.0, 90),
     "R28": (38.0, 7.55, 0),
-    "U9": (38.5, 2.6, 0), "C27": (35.7, 2.6, 90), "C28": (42.1, 2.0, 90), "R29": (36.5, -0.6, 0), "C29": (39.7, -0.6, 0),
+    "U9": (39.5, 2.6, 0), "C27": (36.7, 2.6, 90), "C28": (43.1, 2.0, 90), "R29": (37.5, -0.6, 0), "C29": (40.7, -0.6, 0),
 }
 
 PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (-38.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
-    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "L2": (-4.0, -17.5, 0), "C14": (-4.0, -20.0, 0),
+    "U4": (-0.5, -26.0, 0), "C12": (-0.5, -22.4, 0), "L2": (-2.5, -17.5, 0), "C14": (-2.5, -20.0, 0),
     "U5": (9.0, -26.0, 0), "C13": (9.0, -23.2, 0), "R13": (7.5, -18.0, 0), "R14": (10.5, -18.0, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end
-    "U6": (0.0, 19.0, 0), "Y1": (0.0, 13.5, 0), "C15": (-3.5, 13.5, 90), "C16": (3.5, 13.5, 90),
-    "C17": (-4.2, 22.0, 90), "C18": (4.2, 22.0, 90), "C19": (-4.2, 16.5, 90),
-    "R17": (7.5, 23.0, 90), "R18": (9.2, 23.0, 90), "R19": (10.9, 23.0, 90), "R20": (12.6, 23.0, 90),
-    "R21": (7.5, 18.5, 90), "R22": (9.2, 18.5, 90), "R23": (10.9, 18.5, 90),
-    "TP1": (15.0, 15.5, 0), "TP2": (15.0, 12.5, 0),
+    "U6": (1.5, 19.0, 0), "Y1": (1.5, 13.5, 0), "C15": (-2.0, 13.5, 90), "C16": (5.0, 13.5, 90),
+    "C17": (-2.7, 22.0, 90), "C18": (5.7, 22.0, 90), "C19": (-2.7, 16.5, 90),
+    "R17": (9.0, 23.0, 90), "R18": (10.7, 23.0, 90), "R19": (12.4, 23.0, 90), "R20": (14.1, 23.0, 90),
+    "R21": (9.0, 18.5, 90), "R22": (10.7, 18.5, 90), "R23": (12.4, 18.5, 90),
+    "TP1": (16.5, 15.5, 0), "TP2": (16.5, 12.5, 0),
     "P1": (DECK_C[0] - 11.0, DECK_C[1], 0), "P2": (DECK_C[0] + 11.0, DECK_C[1], 0),
     "J3": (20.0, 32.5, 180), "J2": (27.0, 32.0, 0),      # Pi Zero USB (SH-4) and 5V1 (PH-2) at the top edge
     "TH1": (-40.0, -24.0, 90),                           # NTC (DNP), clear of the holder footprint; R8 stands in
@@ -313,7 +317,9 @@ def build_board(path):
     missing = sorted(set(parts) - set(pos) - {"J1", "J4"})
     if missing:
         raise SystemExit(f"no position for {missing}")
-    place_usb(board, TAB["x0"], ARM_Y)
+    sys.path.insert(1, DRONE)
+    import design as fdesign
+    place_usb(board, TAB["x0"], mirror_pt(*fdesign.FRAME_PLACE["J10"][:2], CHG_M)[1])   # frame J10, mirrored
     for ref, (x, y, rot, side) in pos.items():
         place_part(board, ref, parts[ref][2], parts[ref][1], x, y, rot, side)
     # --- ESC seat J4 (plated holes, frame geometry; nets mirrored across the arm for an ESC on top) ---
@@ -376,7 +382,7 @@ def check_orientation(board):
     assert all(abs(q[0] - ESC_IN_X) < 1e-3 for q in j[:4]), "J4 inner row"
     assert (j[0][1] > j[3][1]) == ESC_TOP, "J4 pad order (mirrored for an ESC on top)"
     a6, b6 = pad_xy(board, "J1", "A6"), pad_xy(board, "J1", "B6")
-    assert min(a6[0], b6[0]) > TAB["x0"] and abs((a6[1] + b6[1]) / 2 - ARM_Y) < 3.5, "J1 on the tab, centre line"
+    assert min(a6[0], b6[0]) > TAB["x0"] and abs((a6[1] + b6[1]) / 2 - 4.9) < 3.5, "J1 on the tab (frame offset)"
 
 
 # ---------------------------------------------------------------------------
@@ -487,7 +493,7 @@ def power_copper(board):
     for net, x, y in vias:
         dp._add_via(board, net, *K(x, y))
     skip = {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones]
     n_f, failed = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=skip)
