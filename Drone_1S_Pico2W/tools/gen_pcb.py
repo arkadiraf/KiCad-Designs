@@ -353,7 +353,7 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None, ink_box=False):
+              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None, ink_box=False, anchor=None):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
@@ -363,7 +363,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
     designator on another layer at the same spot (two assembly PDFs). fixed_sizes: {"value", "ic", "connector", "pin"}
     -> one text size per category, never shrunk: a label that does not fit at its size is reported (for review).
     ink_box: measure a label by its printed glyphs (1.2 x height + stroke across the text line) instead of KiCad's text
-    box, which includes the line spacing (~1.4 x height)."""
+    box, which includes the line spacing (~1.4 x height). anchor: {ref: (x0, y0, x1, y1) mm} box a `prefer` label is
+    placed from (e.g. the part's silkscreen box), 0.1 mm out, instead of the footprint's bounding box."""
     import re
     labels = labels or {}
     prefer = prefer or {}
@@ -651,12 +652,17 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             # values and IC names sit right at their part; references (connectors, an IC's fallback) may sit farther
             if ref in prefer:                            # fixed layout for a block: side (board coords), angle, size
                 side, ang, size = prefer[ref]
+                if anchor and ref in anchor:             # place from the given box (e.g. the part's silk box)
+                    cx0, cy0, cx1, cy1 = anchor[ref]
+                    mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
                 t = _silk_text(board, txt, mx, my, s, size)
                 t.SetTextAngleDegrees(0)
                 tb = tbox(t)
                 tw, th = (tb[3] - tb[1], tb[2] - tb[0]) if ang == 90 else (tb[2] - tb[0], tb[3] - tb[1])
                 cands = []
-                for g in ((0.2, 0.3, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7)):   # ink 0.2 mm from the part box (pads + body)
+                gaps = (0.1, 0.2, 0.3, 0.45) if anchor and ref in anchor else \
+                    ((0.2, 0.3, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7))   # ink from the anchor / part box
+                for g in gaps:
                     cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                   "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0):   # aligned block labels may touch (bbox has line gap)
