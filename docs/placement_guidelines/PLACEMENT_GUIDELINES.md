@@ -53,7 +53,9 @@ The **bounding box** of a part is the rectangle round its **pads and body outlin
 tighter than the stock courtyard, which adds 0.25 mm); the generator writes it as the part's courtyard
 (`tight_courtyards()`). Parts whose box is a real body keep their own (battery holder, ESC seat: the ESC module
 overhangs it, mounting / motor holes); against those, a rule is 0.25 mm less. The numbers keep the physical spacing of
-the earlier courtyard rules (1.0 / 0.5 / 2.0 mm).
+the earlier courtyard rules (1.0 / 0.5 / 2.0 mm). Because each box encloses both the **pads** and the **physical body**, a gap between
+boxes holds for **pad to pad, body to body and pad to body** at once: pads must not come close and bodies must not
+touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, pad-body 1.17 mm).
 
 15. **1.5 mm preferred** wherever nothing constrains the placement.
 16. **1.0 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
