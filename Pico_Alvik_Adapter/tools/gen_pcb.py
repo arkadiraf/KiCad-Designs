@@ -50,6 +50,9 @@ BOTTOM_PARTS = {
 # Nano header pin tags on the bottom (knocked-out text, AGENTS.md 5a.4 / 5b): pin -> name, side of the pad
 PIN_TAGS = {"1": "TX", "2": "RX", "4": "GND", "17": "3V3", "27": "VBUS", "30": "VIN"}
 VALUE_H, TAG_H = 0.7, 0.7
+# fixed fan-out: U1 pin 33 (AGND) sits between tracks on F.Cu with Nano header pads under it on B.Cu, so the pour
+# leaves it an island; a via inboard, between J1 pads 9 / 10 (checked >= 0.44 mm to both), joins it to the B pour.
+FIXED_VIAS = [("GND", ("U1", "33"), (118.6, 118.0))]
 
 
 # ---------------------------------------------------------------------------
@@ -275,8 +278,8 @@ def silk(board):
     u1 = board.FindFootprintByReference("U1")
     x0, y0, x1, y1 = bb(next(p for p in u1.Pads() if p.GetNumber() == "1"))
     dot(board, x1 + 0.6, (y0 + y1) / 2, F)
-    add_text(board, "PICO-ALVIK", 113.5, 116.5, F, 2.5, rot=90, bold=True)
-    add_text(board, f"V{REVISION}  TOP", 117.0, 116.5, F, 1.2, rot=90, bold=True)
+    add_text(board, "PICO-ALVIK", 113.5, 118.0, F, 2.5, rot=90, bold=True)
+    add_text(board, f"V{REVISION}  TOP", 117.0, 118.0, F, 1.2, rot=90, bold=True)
 
 
 def place():
@@ -356,6 +359,17 @@ def place():
     add_rule_area(board, rect_pts(px + 3.124, py + 5.7, 7.6, 2.6), pcbnew.F_Cu, "KEEPOUT_SWD")
 
     silk(board)
+    for net, (ref, pin), (vx, vy) in FIXED_VIAS:
+        pad = next(p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == pin)
+        px, py = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(V(vx, vy)); v.SetWidth(mm(0.6)); v.SetDrill(mm(0.3))
+        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(netinfo[net])
+        board.Add(v)
+        t = pcbnew.PCB_TRACK(board)
+        t.SetStart(V(px - 1.0, py)); t.SetEnd(V(vx, vy)); t.SetWidth(mm(0.4))
+        t.SetLayer(pcbnew.F_Cu); t.SetNet(netinfo[net])
+        board.Add(t)
 
     pcbnew.SaveBoard(PCB, board)
     board = pcbnew.LoadBoard(PCB)
@@ -476,6 +490,10 @@ def geom():
             if g.GetLayer() in cu and g.GetClass() in ("FP_SHAPE", "PCB_SHAPE", "MGRAPHIC"):
                 shapes.append({"ref": fp.GetReference(), "layer": cu[g.GetLayer()],
                                "nets": fp_nets, "bbox": bbox_mm(g)})
+    for t in board.GetTracks():               # fixed fan-outs from place(): obstacles of their own net
+        pads.append({"ref": "FIX", "pin": str(len(pads)), "net": t.GetNetname(),
+                     "layers": ["F", "B"] if t.GetClass() == "PCB_VIA" else [cu[t.GetLayer()]],
+                     "bbox": bbox_mm(t)})
     keepouts = []
     for z in board.Zones():
         if z.GetIsRuleArea():
@@ -515,6 +533,56 @@ def import_routes(board):
     print(f"imported {len(data['tracks'])} track segments, {len(data['vias'])} vias")
 
 
+def stitch_islands(board, r=0.4):
+    """A GND pour island on one layer (e.g. the Pico AGND pad boxed in by tracks) gets a 0.6 / 0.3 mm via to the
+    other layer's main pour, at the first spot where a circle of radius r (via radius + margin) lies inside both
+    fills. Returns the number of vias added."""
+    import math
+    polys = {}
+    for z in board.Zones():
+        if z.GetIsRuleArea() or z.GetNetname() != "GND":
+            continue
+        for L in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if z.IsOnLayer(L):
+                polys[L] = z.GetFilledPolysList(L)
+    added = 0
+    for L, other in ((pcbnew.F_Cu, pcbnew.B_Cu), (pcbnew.B_Cu, pcbnew.F_Cu)):
+        p, q = polys.get(L), polys.get(other)
+        if p is None or q is None:
+            continue
+        areas = [p.Outline(i).Area() for i in range(p.OutlineCount())]
+        main = areas.index(max(areas)) if areas else -1
+        for i in range(p.OutlineCount()):
+            if i == main:
+                continue
+            bb = p.Outline(i).BBox()
+            x0, y0, x1, y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+            ring = [(r * math.cos(a * math.pi / 8), r * math.sin(a * math.pi / 8)) for a in range(16)] + [(0, 0)]
+            spot = None
+            y = y0 + r
+            while spot is None and y < y1 - r:
+                x = x0 + r
+                while x < x1 - r:
+                    if all(p.Contains(V(x + dx, y + dy), i) and q.Contains(V(x + dx, y + dy)) for dx, dy in ring):
+                        spot = (x, y)
+                        break
+                    x += 0.1
+                y += 0.1
+            if spot is None:
+                print(f"GND island {board.GetLayerName(L)} {x0:.1f},{y0:.1f}: no room for a stitching via")
+                continue
+            v = pcbnew.PCB_VIA(board)
+            v.SetPosition(V(*spot))
+            v.SetWidth(mm(0.6))
+            v.SetDrill(mm(0.3))
+            v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+            v.SetNet(board.FindNet("GND"))
+            board.Add(v)
+            added += 1
+            print(f"GND island {board.GetLayerName(L)}: stitching via at ({spot[0]:.2f}, {spot[1]:.2f})")
+    return added
+
+
 def finish():
     # Always start from a freshly placed board: removing tracks/zones from an
     # already finished board corrupts object types in the KiCad 7 SWIG bindings.
@@ -527,6 +595,8 @@ def finish():
     add_gnd_zone(board, pcbnew.F_Cu, 0)
     add_gnd_zone(board, pcbnew.B_Cu, 0)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    if stitch_islands(board):
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     pcbnew.SaveBoard(PCB, board)
     rpt = os.path.join(OUT, "drc_report.txt")
     if int(pcbnew.Version().split(".")[0]) >= 9:
