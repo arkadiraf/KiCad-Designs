@@ -180,13 +180,15 @@ CHG_M = (-11.0, -18.0)      # charger core, moved down into the clear lower-left
 # one row / column with the caps' orientation, resistors aligned after them; courtyard gaps 1.0 mm preferred,
 # >= 0.5 mm where tight. Copper areas follow through zone_bridges().
 PART_SET = {
-    # U1 BQ25606 (-46, -18): right column x -40.95 (C5 BAT, C3 / C4 SYS); top row y -13.3 (C8, C2 PMID, C7 BTST),
-    # C6 REGN on pin 22's line; left column x -51.0 (C1 VBUS, D1, R7); bottom row y -23.9 (R4 ILIM, R3 ICHG, R6 TS,
-    # R5 REGN-TS, and R8 in PLACE_TOP; y -24.85 with R7, clear of C5's BAT vias; the lane below it holds the
-    # value labels of this row and of the Pico switch row); L1 above the top row (hot loop)
-    "C5": (-40.95, -20.25, None), "C3": (-40.95, -16.4, None), "C4": (-40.95, -13.35, None),
-    "C8": (-53.3, -13.3, None), "C2": (-50.25, -13.3, None), "C7": (-44.9, -13.3, None), "C6": (-46.25, -9.6, None),
-    "L1": (-42.5, -8.4, None),
+    # U1 BQ25606 (-46, -18), datasheet SLUSCK6C 12.1 (placement rule 9, 2 Dec): (1) PMID input cap C2 right above
+    # PMID pin 23 (pad straight up), second PMID cap C8 above it; (2) L1 at the top-right corner with its SW pad 2.6 mm
+    # from SW pins 19 / 20, joined through BTST cap C7's SW pad (a 3.7 x 1.9 mm SW area); (3) SYS caps at L1's SYS end
+    # (C4 above it) and at the SYS pins (C3, its GND pad on GND pins 17 / 18), C5 on the BAT pins, one column x -40.06;
+    # (6) REGN cap C6 above, its track straight up between the PMID area and C7 (pins 23 / 22 / 21 exit in the parts'
+    # order). Rows y -13.75 (C2, C7) and -10.7 (C8, C6), all horizontal;
+    # gaps 0.5 mm at the IC, wider where a value label sits between two parts (rule 27). Copper: charger_zones()
+    "C2": (-48.5, -13.75, 180), "C7": (-44.7, -13.75, 0), "C8": (-49.0, -10.7, 180), "C6": (-45.22, -10.7, 0),
+    "L1": (-40.3, -12.6, 0), "C4": (-40.06, -8.3, 180), "C3": (-40.06, -16.9, 180), "C5": (-40.06, -19.9, 0),
     "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.1, 270), "R7": (-51.0, -24.85, 90),
     # 2.85 mm pitch (1.25 mm courtyard gaps): room for each vertical part's value to its left (label rule, 1 Dec)
     "R4": (-48.1, -24.85, None), "R3": (-45.25, -24.85, None), "R6": (-42.4, -24.85, None), "R5": (-39.55, -24.85, None),
@@ -198,12 +200,16 @@ PART_SET = {
     # left -> right along the bottom edge on one line y -31.2 (D2 at -31.0), ending at pin 39: UVLO divider R9 / R10 / R11
     # (UVLO pads down, joined along the bottom), C9 (SYS in), U2, C10 (VSYS_SW out), D2 (VSYS pad on pin 39's line)
     "R9": (-50.025, -31.2, 270), "R10": (-47.175, -31.2, 90), "R11": (-44.325, -31.2, 90),   # 2.85 mm pitch
-    "C9": (-41.475, -31.2, 270), "U2": (-37.605, -31.2, None), "C10": (-33.5, -31.2, 270),
+    "C9": (-41.0, -31.2, 270), "U2": (-37.605, -31.2, None), "C10": (-33.6, -31.2, 270),   # caps close to U2 (datasheet 12.1), C10 value beside it
     "D2": (-30.265, -31.0, 270),
-    # U7 TPS61235P (18.5, 1): output caps row clear of L3, input caps row clear of the deck header, CC / EN row
-    "C22": (19.7, 6.7, None), "C23": (23.1, 6.7, None), "C24": (26.5, 6.7, None),
-    "C20": (18.3, -3.2, None), "C21": (22.8, -3.2, None),
-    "C25": (15.1, 3.1, None), "R25": (12.55, 3.1, None), "R24": (10.0, 3.1, None),
+    # U7 TPS61235P (18.5, 1), datasheet SLVSCK4A Figure 39 mapped onto U7 at 0 deg (placement rule 9, 2 Dec): the
+    # figure's top edge (VIN / SW / PGND) is U7's left side, its CC / AGND / FB / EN column U7's bottom row. L3 left of
+    # U7, SW pad on the SW bar's left exit (1.25 mm), BAT pad below; input caps C21 / C20 at L3's BAT end (figure C1) in
+    # a VIN area that also reaches pin 3; output caps in a row above, C22 between VOUT pin 9 and PGND pin 1 (5V1 pads
+    # right); the CC / EN parts in a row below the bottom row (figure C3 / R3), the bottom row's side kept for them.
+    "L3": (13.85, -0.02, 90), "C21": (9.15, -0.26, 90), "C20": (6.15, -0.26, 90),
+    "C22": (18.6, 4.35, 180), "C23": (23.8, 4.35, 180), "C24": (29.0, 4.35, 180),
+    "R25": (14.95, -4.4, 270), "C25": (17.45, -4.4, 270), "R24": (20.0, -4.4, 270),
 }
 # direct F.Cu GND path from J1's lower GND pins / shield to the holder's GND island (user 2026-12-01): a solid zone the
 # router can't cross on F.Cu (signals from J1 drop to B.Cu to pass under it)
@@ -505,14 +511,70 @@ def esc_layout(board):
     return zones, tracks, vias
 
 
+def _kz(board):
+    """Helpers for zones drawn in KiCad coordinates (y down): pad position, and back to board coordinates."""
+    P = lambda ref, n: (lambda q: (q[0] + ORIGIN_X, ORIGIN_Y - q[1]))(pad_xy(board, ref, n))
+    G = lambda pts: [(x - ORIGIN_X, ORIGIN_Y - y) for x, y in pts]
+    return P, G
+
+
+def charger_zones(board):
+    """BQ25606 copper areas (datasheet 12.1, placement rule 9), from the placed pads (KiCad coordinates, y down):
+    SW: pins 19 / 20 -> C7's SW pad -> L1 pad 1, kept small; PMID: pin 23 straight up into C2, a strip on to C8;
+    SYS: L1 pad 2 -> C4 above / C3 below -> along under C3 into pins 15 / 16; BAT: pins 13 / 14 -> C5."""
+    P, G = _kz(board)
+    sw, l1, c7 = P("U1", "19"), P("L1", "1"), P("C7", "2")
+    pm, c2, c8 = P("U1", "23"), P("C2", "1"), P("C8", "1")
+    l2, c4, c3, sy = P("L1", "2"), P("C4", "1"), P("C3", "1"), P("U1", "15")
+    bt, c5 = P("U1", "14"), P("C5", "1")
+    xl = c7[0] - 0.88                                  # 0.28 mm right of C7's BTST pad
+    z = [("SW_CHG", [(sw[0] - 0.63, sw[1] + 0.06), (sw[0] + 0.13, sw[1] + 0.06), (sw[0] + 0.13, sw[1] - 0.69),
+                     (l1[0] + 0.49, sw[1] - 0.69), (l1[0] + 0.49, c7[1] - 0.5), (xl, c7[1] - 0.5),
+                     (xl, c7[1] + 0.7), (sw[0] - 0.63, c7[1] + 0.7)]),
+         ("PMID", [(pm[0] - 0.17, pm[1] + 0.06), (pm[0] + 0.15, pm[1] + 0.06), (pm[0] + 0.15, c2[1] - 0.8),
+                   (c8[0] + 0.5, c2[1] - 0.8), (c8[0] + 0.5, c8[1] - 0.7), (c8[0] + 0.03, c8[1] - 0.7),
+                   (c8[0] + 0.03, c2[1] + 1.0), (pm[0] - 0.17, c2[1] + 1.0)]),
+         ("SYS", [(l2[0] - 0.49, c4[1] + 0.68), (l2[0] + 0.49, c4[1] + 0.68), (l2[0] + 0.49, sy[1] + 0.35),
+                  (sy[0] + 0.64, sy[1] + 0.35), (sy[0] + 0.64, sy[1] + 0.15), (sy[0] - 0.26, sy[1] + 0.15),
+                  (sy[0] - 0.26, sy[1] - 0.52), (l2[0] - 0.49, sy[1] - 0.52)]),
+         ("BAT", [(bt[0] - 0.26, bt[1] - 0.13), (bt[0] + 0.44, bt[1] - 0.13), (bt[0] + 0.44, bt[1] + 0.1),
+                  (c5[0] + 0.46, bt[1] + 0.1), (c5[0] + 0.46, c5[1] + 0.7), (bt[0] + 0.64, c5[1] + 0.7),
+                  (bt[0] + 0.64, bt[1] + 0.7), (bt[0] - 0.26, bt[1] + 0.7)])]
+    return [(n, "F", G(p)) for n, p in z]
+
+
+def boost_zones(board):
+    """TPS61235P copper areas (datasheet Figure 39, placement rule 9), KiCad coordinates: SW bar left exit -> L3's SW
+    pad; VIN (BAT) area: L3's BAT pad -> C21 / C20 (figure C1) and up to pin 3, clear of the bottom row's CC exit;
+    5V1: pin 9 -> C22 above it, a strip below the output caps' GND pads to C23 / C24."""
+    P, G = _kz(board)
+    sb, l3s, l3b, vin = P("U7", "2"), P("L3", "2"), P("L3", "1"), P("U7", "3")
+    c20 = P("C20", "1")
+    vo, c22, c23, c24 = P("U7", "9"), P("C22", "1"), P("C23", "1"), P("C24", "1")
+    x0 = sb[0] - 1.45                                  # SW bar's left end
+    z = [("SW_BST", [(l3s[0], sb[1] - 0.23), (x0 + 0.35, sb[1] - 0.23), (x0 + 0.35, sb[1] + 0.25),
+                     (l3s[0], sb[1] + 0.25)]),
+         ("BAT", [(c20[0] - 0.79, l3b[1] - 0.51), (l3b[0] + 2.1, l3b[1] - 0.51), (l3b[0] + 2.1, vin[1] - 0.17),
+                  (vin[0] + 0.05, vin[1] - 0.17), (vin[0] + 0.05, vin[1] + 0.28), (vin[0] - 0.55, vin[1] + 0.88),
+                  (vin[0] - 0.55, l3b[1] + 0.54), (c20[0] - 0.79, l3b[1] + 0.54)]),
+         ("5V1", [(vo[0] - 0.62, vo[1] - 0.03), (vo[0] - 0.62, c22[1] + 1.25), (c22[0] - 0.57, c22[1] + 1.25),
+                  (c22[0] - 0.57, c22[1] - 0.85), (c22[0] + 0.58, c22[1] - 0.85), (c22[0] + 0.58, c22[1] + 1.25),
+                  (c23[0] - 0.57, c22[1] + 1.25), (c23[0] - 0.57, c22[1] - 0.85), (c23[0] + 0.58, c22[1] - 0.85),
+                  (c23[0] + 0.58, c22[1] + 1.25), (c24[0] - 0.57, c22[1] + 1.25), (c24[0] - 0.57, c22[1] - 0.85),
+                  (c24[0] + 0.58, c22[1] - 0.85), (c24[0] + 0.58, c22[1] + 2.0), (vo[0] + 0.78, c22[1] + 2.0),
+                  (vo[0] + 0.78, vo[1] - 0.03)])]
+    return [(n, "F", G(p)) for n, p in z]
+
+
 def frame_copper(board):
     """The frame's charger / boost copper areas and hand routes (frame_switch_layout), mirrored to the top with their
     blocks: zone points (x, y) -> (x + dx, dy - y), layers swapped; hand-route y offsets have the opposite sign of
     the frame's bottom-side version."""
     zones, tracks, vias = [], [], []
-    for n, pts in dp.FRAME_AREAS:
-        m = BST_M if n in ("SW_BST", "5V1") else CHG_M
-        zones.append((n, "F", [mirror_pt(x, y, m) for x, y in pts]))
+    for n, pts in dp.FRAME_AREAS:                      # the frame's VBUS area; the charger / boost areas follow
+        if n == "VBUS":                                # the datasheet layouts (charger_zones / boost_zones)
+            zones.append((n, "F", [mirror_pt(x, y, CHG_M) for x, y in pts]))
+    zones += charger_zones(board) + boost_zones(board)
     padk = lambda ref, n: pad_xy(board, ref, n)
     u1 = {n: padk("U1", n) for n in ("3", "4", "6", "9", "17", "18", "22", "23", "25")}
     ex, ey = u1["25"]
@@ -521,8 +583,9 @@ def frame_copper(board):
         end = (px + math.copysign(0.55, ex - px), py) if abs(ex - px) > abs(ey - py) else \
               (px, py + math.copysign(0.55, ey - py))
         tracks.append(("GND", 0.2, [(px, py), end], "F"))
-    c6 = padk("C6", "1")
-    tracks.append(("REGN", 0.2, [u1["22"], (u1["22"][0], c6[1] - 0.35)], "F"))
+    c6, c7 = padk("C6", "1"), padk("C7", "1")         # REGN up between the PMID area and C7, into C6; BTST straight up
+    tracks.append(("REGN", 0.2, [u1["22"], (u1["22"][0], c6[1])], "F"))
+    tracks.append(("BTST", 0.25, [padk("U1", "21"), (padk("U1", "21")[0], c7[1])], "F"))
     tracks.append(("PMID", 0.25, [u1["23"], (u1["23"][0], u1["23"][1] + 1.1)], "F"))
     a7, b7 = padk("J1", "A7"), padk("J1", "B7")        # CHG_DM: A7 / B7 joined round the west pad ends
     xw = a7[0] - 0.9
@@ -540,19 +603,31 @@ def frame_copper(board):
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4], "F"))
     vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
     # the frame's B.Cu links from the J1 breakout vias to the U1 vias are left to the router: the charger moved away
-    fx, fy = padk("U7", "6")                           # boost FB to a via, AGND to a via
-    tracks.append(("5V1", 0.2, [(fx, fy), (fx, fy - 1.1), (fx + 0.15, fy - 1.65)], "F"))
-    vias.append(("5V1", fx + 0.15, fy - 1.65))
-    ax_, ay_ = padk("U7", "5")
-    tracks.append(("GND", 0.2, [(ax_, ay_), (ax_, ay_ - 0.6), (ax_ - 0.2, ay_ - 1.0)], "F"))
-    vias.append(("GND", ax_ - 0.2, ay_ - 1.0))
+    # U7 bottom row (Figure 39: CC / AGND / FB / EN column): CC down and into C25 / R25, AGND and FB (fixed version:
+    # FB to VOUT) to vias staggered below their pins, EN out to the right and down into R24
+    q = lambda ref, n: padk(ref, n)
+    cc, ag, fb, en = q("U7", "4"), q("U7", "5"), q("U7", "6"), q("U7", "7")
+    c25, r25, r24 = q("C25", "1"), q("R25", "1"), q("R24", "1")
+    tracks.append(("BOOST_CC", 0.2, [cc, (cc[0], cc[1] - 0.75), (cc[0] - 0.3, cc[1] - 1.05), (c25[0], c25[1])], "F"))
+    tracks.append(("BOOST_CC", 0.2, [c25, r25], "F"))
+    tracks.append(("GND", 0.2, [ag, (ag[0], ag[1] - 1.95)], "F"))
+    vias.append(("GND", ag[0], ag[1] - 1.95))
+    tracks.append(("5V1", 0.2, [fb, (fb[0], fb[1] - 0.6), (fb[0] + 0.1, fb[1] - 1.2)], "F"))
+    vias.append(("5V1", fb[0] + 0.1, fb[1] - 1.2))
+    tracks.append(("BOOST_EN", 0.2, [en, (en[0], en[1] - 0.45), (r24[0], en[1] - 0.45), r24], "F"))
+    g1, c22g = q("U7", "1"), q("C22", "2")             # PGND pin 1 -> C22's GND pad (output loop, Figure 39)
+    tracks.append(("GND", 0.5, [(g1[0] - 0.3, g1[1]), (c22g[0], c22g[1] - 0.9)], "F"))
     c5x, c5y = padk("C5", "1")                         # charger BAT -> BAT plane: 3 vias below C5 (placed before the
     for dx in (-0.9, 0.0, 0.9):                        # holder's GND island, which then fills round them)
         tracks.append(("BAT", 0.4, [(c5x, c5y), (c5x + dx, c5y - 2.2)], "F"))
         vias.append(("BAT", c5x + dx, c5y - 2.2))
     g2 = padk("U2", "2")                               # TPS22810 GND: outward (-x) to a via
-    tracks.append(("GND", 0.4, [g2, (g2[0] - 1.25, g2[1])], "F"))
-    vias.append(("GND", g2[0] - 1.25, g2[1]))
+    tracks.append(("GND", 0.4, [g2, (g2[0] - 1.06, g2[1])], "F"))
+    vias.append(("GND", g2[0] - 1.06, g2[1]))
+    s2, s5 = padk("U9", "2"), padk("U9", "5")         # MCP6C04 VREF = VSS: pins 5 and 2 joined under the body, one
+    tracks.append(("GND", 0.3, [s2, s5], "F"))        # via to GND (datasheet 5.1.5)
+    tracks.append(("GND", 0.3, [s2, (s2[0] - 1.19, s2[1])], "F"))
+    vias.append(("GND", s2[0] - 1.19, s2[1]))
     return zones, tracks, vias
 
 
@@ -679,7 +754,8 @@ def via_keepout(board, shrink=0.25, skip=()):
 
 CHG_ZONE_PADS = {"SW_BST": ["U7.2", "L3.2"], "5V1": ["U7.9", "C22.1", "C23.1", "C24.1"],
                  "SW_CHG": ["U1.19", "U1.20", "L1.1", "C7.2"], "SYS": ["U1.15", "U1.16", "C3.1", "C4.1", "L1.2"],
-                 "BAT": ["U1.13", "U1.14", "C5.1"], "PMID": ["U1.23", "C2.1", "C8.1"], "VBUS": ["U1.24", "U1.1", "C1.1"]}
+                 "BAT": ["U1.13", "U1.14", "C5.1", "U7.3", "L3.1", "C20.1", "C21.1"], "PMID": ["U1.23", "C2.1", "C8.1"],
+                 "VBUS": ["U1.24", "U1.1", "C1.1"]}
 
 
 def zone_bridges(board, zones):
@@ -743,11 +819,11 @@ def vbus_route(board):
     tracks = [("VBUS", 0.5, [lo, (xb, lo[1])], "F"), ("VBUS", 0.5, [hi, (xb, hi[1])], "F")]
     vias = [("VBUS", x, y) for x in (xa, xb) for y in (lo[1], hi[1])]
     zx, zy = c1[0] - 1.1, c1[1]                        # charger end: vias in the VBUS zone, west of C1's VBUS pad
-    cv = [(zx, zy + 0.4), (zx, zy - 0.4), (zx + 0.85, zy + 0.75)]
+    cv = [(zx, zy + 0.4), (zx, zy - 0.4), (zx + 0.85, zy + 1.05)]   # third via clear of C1's envelope
     vias += [("VBUS", x, y) for x, y in cv]
     tracks += [("VBUS", 1.0, [(xa, hi[1]), (bx, hi[1])], "B"), ("VBUS", 1.0, [(xa, lo[1]), (bx, lo[1])], "B"),
                ("VBUS", 1.0, [(bx, hi[1]), (bx, zy + 2.0), (zx + 0.4, zy + 2.0), (zx, zy + 1.6), (zx, zy - 0.4)], "B"),
-               ("VBUS", 1.0, [(zx, zy + 0.4), (zx + 0.85, zy + 0.75)], "B")]
+               ("VBUS", 1.0, [(zx, zy + 0.4), (zx + 0.85, zy + 1.05)], "B")]
     return [], tracks, vias
 
 
@@ -768,18 +844,19 @@ def fast_hand_routes(board):
 
 
 def b_cu_5v1(board):
-    """Boost output 5V1 (2.44 A) to the Pi connector J2 on B.Cu (user 1 Dec): a F.Cu 5V1 pad area under C24's 5V1 pad
-    with 3 vias (~1 A each), a 1.0 mm B.Cu track down past the deck headers (SMD, top) and along the bottom edge to
-    J2 pin 1 (through hole)."""
-    cx, cy = pad_xy(board, "C24", "1")
+    """Boost output 5V1 (2.44 A) to the Pi connector J2 on B.Cu (user 1 Dec): 3 vias (~1 A each) in a F.Cu 5V1 area
+    below the output caps' 5V1 strip under C23 (boost_zones; clear of the holder's + contact on B.Cu), a 1.0 mm B.Cu
+    track down past the deck headers (SMD, top) and along the bottom edge to J2 pin 1 (through hole)."""
+    cx, cy = pad_xy(board, "C23", "1")
     jx, jy = pad_xy(board, "J2", "1")
-    vy = cy - 1.3
-    vx = [cx + 0.1, cx + 1.0, cx + 1.9]
-    zones = [("5V1", "F", [(cx - 0.6, vy - 0.55), (vx[-1] + 0.55, vy - 0.55), (vx[-1] + 0.55, cy + 0.6),
-                           (cx - 0.6, cy + 0.6)])]
+    vy = cy - 2.6                                      # 0.6 mm below the strip's lower edge (cy - 2.0)
+    vx = [cx - 0.9, cx, cx + 0.9]
+    zones = [("5V1", "F", [(cx - 1.45, vy - 0.55), (cx + 1.45, vy - 0.55), (cx + 1.45, cy - 1.9),
+                           (cx - 1.45, cy - 1.9)])]
     lane_y = jy + 2.6                                  # B.Cu run 2.6 mm above J2's pins, then down to pin 1
     tracks = [("5V1", 1.0, [(vx[0], vy), (vx[-1], vy)], "B"),
-              ("5V1", 1.0, [(vx[1], vy), (vx[1], lane_y), (jx + 1.2, lane_y), (jx, lane_y - 1.2), (jx, jy)], "B")]
+              ("5V1", 1.0, [(vx[1], vy), (cx + 2.55, vy), (cx + 2.55, lane_y), (jx + 1.2, lane_y), (jx, lane_y - 1.2),
+                            (jx, jy)], "B")]             # down at x cx + 2.55: clear of the holder's NPTH peg
     vias = [("5V1", x, vy) for x in vx]
     return zones, tracks, vias
 
@@ -803,7 +880,7 @@ def power_copper(board):
         dp._add_via(board, net, *K(x, y))
     zones = zones + z3
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones]
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
@@ -952,6 +1029,14 @@ def block_title(board, text, refs, h=None, bold=True):
     spots = [(cx, hi), (x0 + w / 2, hi), (x1 - w / 2, hi), (cx, lo), (x0 + w / 2, lo), (x1 - w / 2, lo),
              (x0 - 0.5 - w / 2, cy), (x1 + 0.5 + w / 2, cy)]                      # above the block first (user 1 Dec)
     spots += [(x, y + (d if y == hi else -d)) for d in (1.0, 2.0, 3.0) for x, y in spots[:6]]   # further out
+    # still above most of the block when its tallest part leaves no room: stepping down into the block's top band
+    # (a free strip above a lower row, beside the tall part), before the spots below the block
+    spots[3:3] = [(x, hi - d) for d in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0) for x in (x0 + w / 2, cx, x1 - w / 2)]
+    # not over the holder's contact via islands (vias are no pads to silk_pass; a title there is printed on the via
+    # field): the islands' full extent, BT1 pad +- 5.5 mm (holder_islands), + 0.1 mm
+    isl = [(lambda q: (q[0] - 5.6, q[1] - 5.6, q[0] + 5.6, q[1] + 5.6))(pad_xy(board, "BT1", n)) for n in (1, 2)]
+    spots = [(x, y) for x, y in spots if not any(x - w / 2 < b[2] and b[0] < x + w / 2 and y - h / 2 < b[3]
+                                                 and b[1] < y + h / 2 for b in isl)]
     return (text, "F", [round(x, 2) for x, _ in spots], [round(y, 2) for _, y in spots], h, bold, 0)
 
 

@@ -44,7 +44,10 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
    orientation on the board pin by pin (the figure is often turned against the footprint's top view). Note in the
    generator comment which figure the block follows and any deviation with its reason. Test board: the TPS61235P
    boost (datasheet SLVSCK4A, Figure 39) keeps its CC / AGND / FB / EN side for the CC and EN parts only and its input
-   cap at VIN + PGND; an input cap placed on the CC side boxed the CC pin in and it could not be routed.
+   cap at L3's VIN end in a VIN area that also reaches pin 3; an input cap placed on the CC side boxed the CC pin in and it
+   could not be routed. The BQ25606 (SLUSCK6C 12.1, an ordered list) gets its parts in that order: PMID cap at pin 23,
+   inductor at the SW pins, SYS caps at the inductor and the SYS pins, then REGN / BTST; the top-row pins (VBUS, PMID,
+   REGN, BTST, SW) exit in the same left-to-right order as the parts above them, so no track crosses another.
 10. **Decoupling caps first**, each at its pin (shortest pin -> cap -> GND via loop), per the datasheet layout.
 11. **Their orientation sets each side of the IC:** the caps on one side share one orientation and line up in one row
     (top / bottom side) or column (left / right side), aligned horizontally and vertically with each other and with the
@@ -102,13 +105,19 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     stays 0.15 mm clear of a neighbour's box. Parts without a silk box (diodes, connectors, test pads) keep the value
     0.2 mm from their bounding box. The courtyard is the KiCad library default (not printed). When a value cannot take
     its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator lists labels off their spot.
+    A value that sits **between two parts** needs about **1.0 mm between their courtyards** (0.1 mm gap + the 1.0 mm
+    ink box + 0.15 mm clearance; labels may not enter another part's courtyard): the 0.5 mm minimum of rule 16 only
+    holds on the sides where no label sits (test board, 2 Dec: C2 / C8, C21 / C20, R25 / C25 opened to ~1 mm).
     Sample: `gen_pcb.py sample` -> two 0603 stacked / side by side at the minimum pitch (2.54 mm with these numbers),
     [silk_rule_sample.png](../../Pico2W_TestBoard/docs/silk_rule_sample.png).
 28. **Connectors are labelled like parts** (rotated with the connector, on its top side, on its border); pin functions
     at the pins.
 29. **IC names:** horizontal, at the **nearest free spot** beside the IC (its decoupling caps usually take the sides).
     **Block titles and the board title are horizontal**; a block title goes preferably above its block and follows its
-    parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
+    parts (computed from the block's courtyards, never fixed coordinates). A title never goes over a via field
+    (the holder's contact islands: vias are no pads to the label placer); when the block's tallest part leaves no room
+    above it, the title may step down into the block's top band beside that part before going below the block (test
+    board: `CHARGER` beside L1 / C4, under the GND island). When a title finds no horizontal spot,
     consult the user (shorter or shared title, moving parts) instead of rotating it.
     Agreed exceptions are written in the generator next to the label, with the reason (test board: `MOTOR` vertical
     beside the motor mount: the arm leaves 4.75 mm between the ESC seat and the motor; `IMU BMI088` shortened from
