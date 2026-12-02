@@ -76,6 +76,10 @@ rather than one engineer's habit. Measured from the ESP32-S3 KiCad source:
    Never collect them in a separate "decoupling" block on the far side of the sheet. The exception, as on the
    RP2350 board, is a long row of identical decoupling capacitors for a large MCU: put it in a row under the MCU,
    **inside the MCU block**.
+   **A small IC is drawn together with its decoupling caps** (our rule, 2 Dec 2026): each cap stands next to the
+   supply pin it serves, its top is wired into the IC's supply wire under the one rail symbol, and its bottom gets
+   its own GND symbol right below it (section 3.2). SparkFun's LSM6DSOX block keeps the two 0.1 µF caps loose with
+   their own 3.3V and GND symbols; we wire them so the drawing shows which pin each cap belongs to.
 4. A function that repeats (two motor drivers, two ESC ports) gets one block per instance, drawn identically
    and placed side by side.
 5. Always include a **board interface block**: every external connector, header or module socket, drawn with
@@ -113,7 +117,8 @@ rather than one engineer's habit. Measured from the ESP32-S3 KiCad source:
   "Vin Max: 5.5V, Iout Max: 600mA".
 * **Capacitors stand vertically, rail on top, a GND symbol below.** Each capacitor has its own GND symbol;
   there are no GND bus wires.
-* **GND is a down-pointing GND symbol at every ground pin.** No ground wire leaves a part.
+* **GND is a down-pointing GND symbol at every ground pin or pin group.** Ground pins of one part on the same
+  side share one symbol through a short wire; there are no GND wires between parts (section 3.2).
 * **Switched rails get their own block** (*Peripheral Power Control*): a second LDO or a P-MOSFET switch, its
   control label (`ESP45/Q_EN`, `PERIPH_PWR`), a default-state pull resistor and jumper, and a note on the
   default behaviour ("Default: Peripheral Power is on. If LP_CTL jumper is cut and ESP32 goes to sleep,
@@ -132,9 +137,9 @@ rather than one engineer's habit. Measured from the ESP32-S3 KiCad source:
 2. Draw **one power-path block** that runs left to right: sources → protection / OR-ing → system rail →
    regulators / converters → output rails. Each converter can be its own block when it has many parts
    (inductor, feedback divider, compensation). The block chain must still read left to right.
-3. Rails appear **only as power symbols**: an up arrow for positive rails, a down GND symbol for ground. A power
-   symbol sits directly on the node (or on a short stub), placed above the part for supplies and below it for
-   ground. Never draw a rail as a long wire across the sheet or out of a block.
+3. Rails appear **only as power symbols**: an up arrow for positive rails, a down GND symbol for ground, placed
+   above the part for supplies and below it for ground, always on a short vertical wire (section 3.2). Never draw
+   a rail as a long wire across the sheet or out of a block.
 4. Draw protection and OR-ing in full: reverse-polarity FET, ideal diode, Schottky OR, load switch, fuse,
    measurement jumper. Put the **rating on the sheet next to each part** (V / I / Rds(on) / Vf), and the
    converter's limits and set-point formula as a note in the block ("VOUT = 0.6 V × (1 + R1/R2) = 5.1 V",
@@ -162,6 +167,47 @@ high-level reference for the power rails of this board".
    plus a one-line-per-stage power-path diagram (boxes and arrows, rail names on the arrows) in the same block.
 6. Converters show their limits as visible fields under the part (`Imax 3.5A`, `Vin 32V`, `VMax 5.5V`) and their
    set-point maths as a note beside it (`Output voltage: 0.8 * (180 + 33) / 33 = 5.16V`).
+
+### 3.2 Power and ground symbols: orientation and wiring (from the RedBoard RP2350 and XRP Controller, 2 Dec 2026)
+
+**What SparkFun does** (every power symbol in both KiCad 8 projects was checked: 315 symbols, 169 GND and 146 supply;
+crops in [sparkfun_reference](sparkfun_reference/): `power_symbols_decoupling_row.png`,
+`power_symbols_rp2350_supply.png`, `power_symbols_buck.png`)
+
+* **Power symbols are never rotated.** GND always points down; every supply arrow (`3.3V`, `1.1V`, `5V`, `VIN`,
+  `VBATT`, `VUSB`, `3.3V_P`) always points up. Not one of the 315 is turned sideways or upside down.
+* **The wire into a symbol is always vertical**: all 169 GND symbols are fed from above and all 146 supply arrows
+  from below. No symbol sits directly on a pin. The wire is short: median 2.54 mm, often 1.27 mm.
+* **Capacitors** stand upright: rail arrow on top, cap, and its own GND symbol directly below on a short wire. A
+  decoupling row is a line of these.
+* **Same-rail pins on one side of an IC are wired together** with a vertical wire and junction dots, fed from one
+  symbol: `3.3V` into IOVDD / QSPI_IOVDD / USB_OTP_VDD on the RP2350; LSM6DSOX VDD + VDDIO; the buck's GND pins
+  into one GND below.
+* **A horizontal pin** gets a stub out, then the wire turns up (supply) or down (GND) to the symbol.
+* **Dense headers** (XRP expansion headers, 20 pins with GND on pins 3, 8, 13, 18): the GND pins on one side are
+  joined by **one vertical wire running alongside the pins**, crossing the signal stubs that lead to the labels
+  (crossings without dots), down to a single GND symbol under the connector. Supply pins of a header take their
+  arrow above the connector, with the wire routed up from the pin.
+* An input rail arrow can sit on a horizontal rail wire over several caps (DRV8411A `VIN` over C32-C34), with a
+  junction where the wire meets the pin.
+
+**Rules for our boards**
+
+1. **Never rotate a power symbol.** GND points down, supply arrows point up, on every sheet. If a pin points the
+   wrong way, route the wire around to a spot where the symbol fits upright; do not flip the symbol.
+2. The **last run into a symbol is a vertical wire of 2.54 mm** (1.27 mm where space is tight): from above for GND,
+   from below for supplies. A symbol never sits directly on a pin.
+3. **Group same-rail pins on one side of a part**: wire them together (a short vertical bus with junction dots) and
+   give the group one symbol. Do not join pins on different sides of the part, and do not join pins when the wire
+   would have to detour around labels; those get their own symbols.
+4. **Small ICs with their caps** (section 2, rule 3): the decoupling cap stands beside the supply pin group, its top
+   wired into the group under the one supply arrow, its own GND symbol directly below it.
+5. A rail wire may cross signal stubs (the header bus), but avoid crossing another rail's wire. Turn or mirror the
+   part instead (the Pico power switch SW1 is mirrored so SYS is on top and GND below).
+6. `PWR_FLAG`s stand upright beside an upright rail arrow, joined by a U-shaped wire under both; never an upside-down
+   arrow under the flag.
+7. Keep power symbols clear of field text, notes, no-connect marks and the line in front of a signal pin, where
+   the signal's wire or label will go.
 
 ## 4. Netting: wires inside a block, labels between blocks
 
@@ -277,8 +323,8 @@ high-level reference for the power rails of this board".
 **Reference implementation: [Pico2W_TestBoard/tools/gen_schematic.py](../../Pico2W_TestBoard/tools/gen_schematic.py)**
 (first board in this style, 1 Dec 2026). The netlist stays in `tb_design.py`; only the block cells and part positions
 live in `sch_layout.py`. Everything else (wires, labels, power symbols, junctions, no-connects, fields) is derived from
-the netlist, and `check_netlist.py` proves KiCad's netlist equals the design. Result: 84 parts on two A3 sheets, 449
-wires, 64 global labels, **0 local-label fallbacks**, NETLIST OK, ERC 0 errors.
+the netlist, and `check_netlist.py` proves KiCad's netlist equals the design. Result: 85 parts on two A3 sheets, 525
+wires, 64 global labels, **0 local-label fallbacks, 0 rotated power symbols**, NETLIST OK, ERC 0 errors.
 
 The older boards (Drone_1S_Pico2W, PicoBalancer, Pico_Alvik_Adapter) still put a local label on every pin. Port them
 by copying the generator and writing a `sch_layout.py`; the design files don't change.
@@ -289,7 +335,9 @@ by copying the generator and writing a `sch_layout.py`; the design files don't c
 |---|---|
 | Block grid | `cell = (x0, y0, x1, y1)` per block; shared cell edges drawn once as dashed lines, edges on the frame skipped; title 3 mm centred |
 | Net class | `rail` if in `RAILS`; `local` if every pin is in one block; `global` otherwise |
-| Rails | one power symbol per pin, arrow up / GND down; vertical pins in line (flipped when the pin points the other way); horizontal pins: stub out, then up / down - unless the next pin row would be hit (checked 2 rows deep), then the symbol turns outward along the stub. Adjacent pins of one part on the same rail are wired together under one symbol (BQ25606 SYS / BAT pairs) |
+| Rails | `draw_rails`, run **last** (after global labels and local wires, so it bends around them). Symbols are never rotated. Pins of one part on the same side and rail form a group; `rail_join` wires each pin to the group (a Dijkstra search on the 1.27 mm grid, first step straight out of the pin), then `rail_tail` searches from the group's wires to a spot whose last 2.54 mm run is vertical (from below for supplies, from above for GND) and whose symbol and value text are clear. A lone pin pointing the right way takes its symbol 1.27 mm out (`rail_inline`). The search never touches another net's connection point, runs along a wire, enters a body, pin line, field text, note, label box or no-connect mark; it may cross a wire (cost 3 for a signal wire or stub, 20 for another rail's wire). Order: 2-pin parts in line first (a cap's GND right under it), then IC groups with their `decouple` caps joined before the symbol, then the rest. A join longer than the direct distance + 12.7 mm is refused (the pin gets its own symbol). `rotated power symbols: none` in the generator's summary is the check |
+| Decoupling | `decouple={"C12": "U4", ...}` per block in `sch_layout.py`: the cap's supply pin joins the IC's supply group; its GND pin keeps its own GND symbol |
+| Mirror | part option `"mirror"` in `sch_layout.py` writes `(mirror y)`; pin positions and field positions are pre-mirrored (KiCad mirrors the fields too) |
 | Local nets | Manhattan tree router: 2.54 mm stub from every pin, then L- or Z-shaped joins to the nearest tree point. A path is rejected if it touches any connection point of another net (pin end, stub end, label anchor, wire end), overlaps another net's wire, or ends on one; crossings are allowed; parts' bodies cost extra. Junction dots where three wire ends meet or a wire ends on another of the same net |
 | Global nets | pins of the net inside one block that lie within 30 mm of each other are wired together and get ONE label on a free 2.54 mm horizontal branch (text box checked against parts and other nets); pins farther apart get their own labels |
 | Order | every stub point is reserved first, then rails and global labels are drawn, then local nets (fewest pins first): early wires can never run through a later stub |
@@ -304,6 +352,11 @@ by copying the generator and writing a `sch_layout.py`; the design files don't c
 * Field position is absolute; displayed angle = field angle + symbol rotation.
 * Grouping all same-net pins of one part regardless of distance shorts nets (the Pico's GND pins on both sides got
   one wire through the label column). Group only adjacent pins.
+* Power symbols were turned sideways where a pin row was crowded (24 of 137 on this board before 2 Dec 2026). The
+  grid search fixed all of them; the cost was moving C6, R11 and the BMI088 / BNO086 caps a few grid steps.
+* Routing the rails before the signal wires boxed in the rigid L / Z signal router (the BNO086 crystal fell back to a
+  label). Rails go last: their search can bend around anything.
+* A 2-pin part's body box must cover the cap plates (±2 mm across the pin axis), or a wire squeezes past the plate.
 * Place the parts so local nets route without crossings: the netlist check catches shorts, but only a look at the PDF
   catches clutter. Iterate on `sch_layout.py` with `bash check_sch.sh` (netlist + ERC + PDF) and the rendered PNG.
 
@@ -315,6 +368,8 @@ by copying the generator and writing a `sch_layout.py`; the design files don't c
 * [ ] Every rail is a power symbol with a unique name; no rail is drawn as a label or a long wire.
 * [ ] Every power-path part shows its rating; every converter shows its limits / set-point formula.
 * [ ] Each capacitor stands vertically with its own GND symbol; input caps left of the converter, output caps right.
+* [ ] No power symbol is rotated: GND points down, supply arrows point up; each sits on a vertical wire, never on a pin.
+* [ ] Same-rail pins on one side of a part share one symbol; a small IC's decoupling caps are wired to its supply pins.
 * [ ] Wires inside blocks; global labels between blocks; no wire crosses a divider.
 * [ ] MCU nets are named `<pin>_<ROLE>`; the same name is used at the MCU, the peripheral and the header.
 * [ ] Active-low nets have an overbar; unconnected IC pins have `×`.
