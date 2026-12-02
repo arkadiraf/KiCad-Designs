@@ -1324,6 +1324,10 @@ def build(stage):
                        planes=PLANES, grid=0.05, widths={"signal": 0.2, "power": 0.5, "GND": 0.4}, diag=0.0,
                        margins=(6.0, 15.0, 40.0, 90.0))
         add_decoupling(board, os.path.join(BUILD, f"{TB_GEOM_NAME}_geometry.json"))
+        gp = os.path.join(BUILD, f"{TB_GEOM_NAME}_geometry.json")   # no router vias under parts (rule 22)
+        g = json.load(open(gp))
+        g["via_keepouts"] = [list(b) for b in via_keepout(board)]
+        json.dump(g, open(gp, "w"))
         return dp.finish(board, pcb, D.PROJECT, refill=False, prune_vias=False)
     if stage == "finish":
         dp.import_routes(board, os.environ.get("TB_ROUTES") or os.path.join(HERE, "routes.json"))   # TB_ROUTES: pour preview

@@ -134,6 +134,12 @@ class Board:
             self.exist_via[vv["net"]] = self.exist_via.get(vv["net"], np.zeros((self.ny, self.nx), bool)) | core
             self.padmask_all |= m
         self.dist_pad = ndimage.distance_transform_edt(~self.padmask_all) * G
+        # no vias under parts (placement rule 22): the parts' pad / body envelopes from gen_pcb.py ("via_keepouts",
+        # [x0, y0, x1, y1] in KiCad mm), grown by the via radius
+        self.via_block = np.zeros((self.ny, self.nx), bool)
+        rv = VIA["signal"][0] / 2
+        for x0, y0, x1, y1 in self.geom.get("via_keepouts", []):
+            self.via_block |= self.rect_mask((x0, y0, x1, y1), rv)
 
     # -- per-net clearance maps --------------------------------------------
     def width(self, net, kind):
@@ -155,7 +161,7 @@ class Board:
                 for l in LAYERS}
         via_ok = ((dist["F"] >= d / 2 + CLR + G / 2) & (dist["B"] >= d / 2 + CLR + G / 2) &
                   (self.dist_edge >= d / 2 + EDGE + G) &
-                  (self.dist_pad >= d / 2 + 0.15))
+                  (self.dist_pad >= d / 2 + 0.15) & ~self.via_block)
         return free, via_ok
 
     # -- A* -------------------------------------------------------------------
