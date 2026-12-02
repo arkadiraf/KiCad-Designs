@@ -37,6 +37,12 @@ starts by drawing that example's copper, before any other net, so nothing routed
   wrong: test board, TPS61235P CC pin, 2 Dec).
 * ICs without a layout example (sensors, MCU modules): their decoupling caps are routed in step 2.
 
+**After every routing step** run `layout_check.py --opt` on the board with that step's routes fixed (`TB_FIXED`) and
+keep **vias under parts at 0**: the router does not know the part envelopes, so a via it drops under a module or a
+connector is moved by hand (test board step 1: two VSYS vias under J2 and the Pico, moved beside them, 2 Dec). A pin
+boxed in by its neighbours' fan-out vias gets the vias staggered outward, not a route under the part's body
+(BMI088 pin 3 between GND pins 2 / 4).
+
 ## 1. Power paths
 
 ### 1.1 Width for the current

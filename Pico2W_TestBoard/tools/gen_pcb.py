@@ -634,6 +634,14 @@ def frame_copper(board):
     d6, c28, c27, k3 = padk("U9", "6"), padk("C28", "1"), padk("C27", "1"), padk("U9", "3")
     tracks.append(("3V3", 0.3, [d6, (c28[0], d6[1])], "F"))
     tracks.append(("ISNS_P", 0.3, [(c27[0], k3[1]), (pad_xy(board, "R28", 2)[0], k3[1])], "F"))
+    # BMI088 pin 3 (3V3_SENS) sits between GND pins 2 and 4: their fan-out vias staggered outward (0.15 mm) so pin 3
+    # runs straight down to C30 between them (the router otherwise went under the sensor body); pin 5 passes left of
+    # pin 4's via
+    b2, b3, b4, c30 = padk("U4", "2"), padk("U4", "3"), padk("U4", "4"), padk("C30", "1")
+    for bp, dx, dy in ((b2, 0.15, -1.14), (b4, -0.15, -0.99)):
+        tracks.append(("GND", 0.25, [bp, (bp[0], bp[1] - 0.5), (bp[0] + dx, bp[1] + dy)], "F"))
+        vias.append(("GND", bp[0] + dx, bp[1] + dy))
+    tracks.append(("3V3_SENS", 0.2, [b3, (b3[0], c30[1] + 0.6), c30], "F"))
     s2, s5 = padk("U9", "2"), padk("U9", "5")         # MCP6C04 VREF = VSS: pins 5 and 2 joined under the body, one
     tracks.append(("GND", 0.3, [s2, s5], "F"))        # via to GND (datasheet 5.1.5)
     tracks.append(("GND", 0.3, [s2, (s2[0] - 1.19, s2[1])], "F"))
@@ -890,7 +898,7 @@ def power_copper(board):
         dp._add_via(board, net, *K(x, y))
     zones = zones + z3
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones]
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
