@@ -36,55 +36,64 @@ The user **hand-assembles** every board: spacing, alignment and silkscreen serve
 
 ## 2. Inside a block: placement order and alignment
 
-9. **Decoupling caps first**, each at its pin (shortest pin -> cap -> GND via loop), per the datasheet layout.
-10. **Their orientation sets each side of the IC:** the caps on one side share one orientation and line up in one row
+9. **Datasheet layout first.** Before placing a special IC's circuit (regulators, chargers, switchers, sensors,
+   crystals, RF), read the datasheet's **layout guidelines and layout example** (usually a "Layout" section near the
+   end; view the figure, the text extract loses it) and place the IC's parts as the example shows: which side of the
+   IC holds the input caps, the output caps, the inductor / hot loop and the small control parts (compensation, set,
+   feedback, enable), and which side stays free for the analog pins to escape. Map the example onto the IC's
+   orientation on the board pin by pin (the figure is often turned against the footprint's top view). Note in the
+   generator comment which figure the block follows and any deviation with its reason. Test board: the TPS61235P
+   boost (datasheet SLVSCK4A, Figure 39) keeps its CC / AGND / FB / EN side for the CC and EN parts only and its input
+   cap at VIN + PGND; an input cap placed on the CC side boxed the CC pin in and it could not be routed.
+10. **Decoupling caps first**, each at its pin (shortest pin -> cap -> GND via loop), per the datasheet layout.
+11. **Their orientation sets each side of the IC:** the caps on one side share one orientation and line up in one row
     (top / bottom side) or column (left / right side), aligned horizontally and vertically with each other and with the
     IC's pins.
-11. **Then the resistors and other parts** of the IC's circuit (pull-ups, dividers, set resistors: less critical for
+12. **Then the resistors and other parts** of the IC's circuit (pull-ups, dividers, set resistors: less critical for
     short paths), turned like the caps on their side and aligned to the same rows / columns.
-12. **Inductors and hot loops follow the datasheet layout**, not the caps (ROUTING_GUIDELINES 1.2).
-13. **Parts align to each other:** the 90° / 270° choice comes from the alignment and the block's arrangement, not from
+13. **Inductors and hot loops follow the datasheet layout**, not the caps (ROUTING_GUIDELINES 1.2).
+14. **Parts align to each other:** the 90° / 270° choice comes from the alignment and the block's arrangement, not from
     a search; **180° is decided by the air wires** (section 4).
-14. A part that cannot join its side's row because copper around the IC forbids it (e.g. a cap whose pin sits between
+15. A part that cannot join its side's row because copper around the IC forbids it (e.g. a cap whose pin sits between
     two zones) stays on its own pin's line; say so in the generator comment.
 
 ## 3. Spacing (between courtyards)
 
 The spacing is measured between the parts' **courtyards as the KiCad library defines them** (the part's pads and body
 plus the library margin, 0.25 mm for chip parts; user 1 Dec: the library box is the reference, the tight visual box is
-the silkscreen box of rule 26). A courtyard encloses both the **pads** and the **physical body**, so a gap between
+the silkscreen box of rule 27). A courtyard encloses both the **pads** and the **physical body**, so a gap between
 courtyards holds for **pad to pad, body to body and pad to body** at once: pads must not come close and bodies must not
 touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, pad-body 1.17 mm).
 
-15. **1.0 mm preferred** wherever nothing constrains the placement.
-16. **0.5 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
+16. **1.0 mm preferred** wherever nothing constrains the placement.
+17. **0.5 mm minimum** where it is tight (caps at their IC's pins, rows in a crowded block, copied frame blocks).
     **Anything below 0.5 mm is agreed with the user first**; record each agreed exception (`SPACING_OK`).
-17. **2.0 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
+18. **2.0 mm round special ICs** (fine-pitch / leadless: QFN, LGA, WCSP, pin pitch ≤ 0.65 mm) for every part that is
     not in that IC's own circuit (soldering and rework room). The IC's own parts keep the 0.5 mm minimum.
-18. **Room at fine-pitch parts:** 2-3 mm free beside 0.5 mm-pitch parts for escapes and vias; watch for same-net pins
+19. **Room at fine-pitch parts:** 2-3 mm free beside 0.5 mm-pitch parts for escapes and vias; watch for same-net pins
     split by another pin (they need a via and room to reach it).
-19. When a part moves off copper built for it (a copied block's zone), add a same-net bridge zone and check every pad
+20. When a part moves off copper built for it (a copied block's zone), add a same-net bridge zone and check every pad
     the zone served still touches it (`zone_bridges()`, `zone_pad_check()`).
 
 ## 4. Air wires, orientation, vias
 
-20. **Draw the air wires** (minimum spanning tree per signal net, pad to pad: every existing track, via, stub and zone
+21. **Draw the air wires** (minimum spanning tree per signal net, pad to pad: every existing track, via, stub and zone
     ignored) and read the whole picture: a fan of long wires across a block means a block is in the wrong place.
-21. **180° flips:** for every free part (not a connector, module or zone-built part) keep the flip when the air wires
+22. **180° flips:** for every free part (not a connector, module or zone-built part) keep the flip when the air wires
     get > 0.5 mm shorter; repeat until none is left (`flip180: none`). Typical: a crystal whose XIN / XOUT face the
     wrong pins, an LGA sensor turned toward its MCU, a 2-pin part whose signal pad faced away.
-22. **No vias under parts:** fan-out and plane vias sit beside the pad, outside the part's pad / body envelope, on both
+23. **No vias under parts:** fan-out and plane vias sit beside the pad, outside the part's pad / body envelope, on both
     sides. Exceptions only where the datasheet asks: thermal vias in an exposed pad, USB-C A/B joins between the pad
     rows, a module's own underside pads, battery contact islands (list them with the reason: `EXEMPT`).
-23. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
+24. **Vias go through every layer:** a part on one side can sit under a module on the other, but its vias land in the
     module's pads; NPTH pegs and THT pins pass through too.
-24. **Reusing a tuned bottom-side block on the top:** mirror across a horizontal line, (x, y) -> (x + dx, dy - y), find
+25. **Reusing a tuned bottom-side block on the top:** mirror across a horizontal line, (x, y) -> (x + dx, dy - y), find
     each part's top rotation by matching pads; its copper areas mirror the same way.
 
 ## 5. Silkscreen and assembly drawings
 
-25. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
-26. **Value position: rotated with the part, on its top side, 0.1 mm above its silk box.** Every passive (R / C / L)
+26. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
+27. **Value position: rotated with the part, on its top side, 0.1 mm above its silk box.** Every passive (R / C / L)
     **and every IC** (not modules) gets a **silkscreen box round its pads**, **0.05 mm off the pad edges**, 0.1 mm line (clear of the solder-mask
     openings, so the fab does not clip it; it replaces the stock body marks / IC outlines; an IC's pin-1 dot sits
     outside its box corner, 0.1 mm clear of it). The value reads along the part and sits
@@ -95,23 +104,23 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator lists labels off their spot.
     Sample: `gen_pcb.py sample` -> two 0603 stacked / side by side at the minimum pitch (2.54 mm with these numbers),
     [silk_rule_sample.png](../../Pico2W_TestBoard/docs/silk_rule_sample.png).
-27. **Connectors are labelled like parts** (rotated with the connector, on its top side, on its border); pin functions
+28. **Connectors are labelled like parts** (rotated with the connector, on its top side, on its border); pin functions
     at the pins.
-28. **IC names:** horizontal, at the **nearest free spot** beside the IC (its decoupling caps usually take the sides).
+29. **IC names:** horizontal, at the **nearest free spot** beside the IC (its decoupling caps usually take the sides).
     **Block titles and the board title are horizontal**; a block title goes preferably above its block and follows its
     parts (computed from the block's courtyards, never fixed coordinates). When a title finds no horizontal spot,
     consult the user (shorter or shared title, moving parts) instead of rotating it.
     Agreed exceptions are written in the generator next to the label, with the reason (test board: `MOTOR` vertical
     beside the motor mount: the arm leaves 4.75 mm between the ESC seat and the motor; `IMU BMI088` shortened from
     `IMU BMI088 (SPI0)` to fit at 1.2 mm).
-29. **DNP parts print `DNP`**, no value; the user decides from the design what to fit if needed.
-30. **Text sizes, one per category, never shrunk** (height / stroke, mm). Every label on the board takes its
+30. **DNP parts print `DNP`**, no value; the user decides from the design what to fit if needed.
+31. **Text sizes, one per category, never shrunk** (height / stroke, mm). Every label on the board takes its
     category's size; a label that does not fit at its size is discussed with the user (move parts, shorter or shared
     text), never made smaller or rotated to fit. Text is never printed over pads.
 
     | Category | What it covers | Size / stroke |
     |---|---|---|
-    | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`): the largest size that fits between two 0603 at 2.55 mm pitch with the silk boxes (rule 26) | 0.7 / 0.15 |
+    | Part values | R / C / L values, `DNP`, diode / LED / crystal labels (e.g. `RED`, `Y1`): the largest size that fits between two 0603 at 2.55 mm pitch with the silk boxes (rule 27) | 0.7 / 0.15 |
     | Reference designators | R1, C1, U1 ... (Fab in hand assembly, silkscreen in machine assembly): same spot and size as the part's label | as their label |
     | Pin names | connector pin functions at the pins (`GND D- D+`, `5V1`, `ON / OFF`, ESC `- - S +`, deck `3V3 / GND / VSYS`), any pin pitch | 0.7 / 0.15 |
     | IC names | `U1 BQ25606` ...: part number with the reference | 1.0 / 0.15 |
@@ -121,7 +130,7 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 
     The generator holds them in one table (`SILK` in `Pico2W_TestBoard/tools/gen_pcb.py`, passed to `silk_pass` as
     `fixed_sizes`); after a run, list every silkscreen text by size and check each falls in its category.
-31. **Two assembly PDFs**, from one set of label positions: one with the **values / names**, one with the **reference
+32. **Two assembly PDFs**, from one set of label positions: one with the **values / names**, one with the **reference
     designators** (R1, R2 ...), on different layers at the same spots (`designators()`; `tools/export_assembly.sh`).
     The silkscreen follows the production method: **hand assembly (default): values on the silkscreen**, designators on
     Fab; **machine assembly: designators on the silkscreen** (`TB_ASSEMBLY=machine`), values on Fab.

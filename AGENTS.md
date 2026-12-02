@@ -173,6 +173,9 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
    * `layout_check.py` finds the special ICs from their pad pitch and lists pairs below 0.5 mm, unrelated parts within
      2 mm of a special IC, and pairs between 0.5 and 1.0 mm (acceptable only where constrained).
 4. **Alignment round special ICs** (placement order, the user's practice):
+   0. **Consult the datasheet's layout guidelines and layout example first** (PLACEMENT_GUIDELINES rule 9): place
+      the IC's input / output caps, inductor and control parts on the sides the example shows, mapped pin by pin onto
+      the IC's orientation, and keep the analog / control pins' side free for their own small parts.
    1. **Decoupling caps first**, each at its pin (shortest loop pin -> cap -> GND via), per the datasheet layout.
    2. **Their orientation sets each side of the IC**: the caps on one side share one orientation and line up in one
       row (top / bottom side) or column (left / right side), horizontally and vertically aligned with each other and
@@ -221,7 +224,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `BAT+`), signal names (`GND D- D+ GND`, `- - S +` on ESC seats), switch positions (`ON` / `OFF`),
    cell tab polarity.
 5. **Board identity**: board name and revision (`V01`), and a `FRONT` / orientation arrow where it matters.
-6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 30 (values and pin names 0.7 mm,
+6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 31 (values and pin names 0.7 mm,
    IC / connector names 1.0 mm, block titles 1.2 mm, board title 3.0 mm; strokes ≥ 0.15 mm), never shrunk; never over
    pads or exposed copper (silk is clipped by the mask), never under a part where it disappears once fitted. Bottom-side text is
    mirrored so it reads correctly from below.
@@ -235,7 +238,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    them, 0.1 mm line; the IC pin-1 dot outside its corner): horizontal part -> horizontal value centred above; vertical part ->
    vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
    stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes, never shrunk (table in
-   PLACEMENT_GUIDELINES rule 30): values / designators / pin names 0.7 mm, IC / connector / test-pad names 1.0 mm,
+   PLACEMENT_GUIDELINES rule 31): values / designators / pin names 0.7 mm, IC / connector / test-pad names 1.0 mm,
    block titles and board notes 1.2 mm bold, board title 3.0 mm bold; a label that does not fit is discussed with the
    user.
    **Titles are horizontal:** block titles, IC names and connector names are printed horizontally (the generator
