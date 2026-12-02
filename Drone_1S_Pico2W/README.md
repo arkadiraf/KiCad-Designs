@@ -464,6 +464,10 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
 * **Footprints matching the datasheets:** TPS61235P (RWL0009A incl. the SW tab), TPS22998 (RYZ0010A), BMI088
   (Bosch Fig. 11, clockwise pin order), BMP390 (Fig. 26), Pico 2 W (Fig. 5; TP2 = D− on the pin 21-40 side, confirmed
   on the photo), Sullins NPPN101BFLD (dwg 10489 layout D), CUS-12TB on the PCM12 pattern.
+* **To do, FC barometer (2 Dec):** switch the BMP390 to the **BMP581** (Pico2W_TestBoard already uses it: same
+  LGA-10 pinout and package, < 0.1 Pa RMS noise vs 0.9 Pa). FC design file + footprint
+  `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, BOM Digi-Key 828-BMP581CT-ND, firmware BMP5 driver (I2C 0x47 / 0x46,
+  chip ID 0x50). Review item 32 in [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md).
 * **Decisions open** (copper / BOM, not changed):
   1. **RP2350-E9:** the 100 k pull-downs on ON1-4 (R11-R14) and BOOST_EN (R19) may not hold the lines low against a
      latched Pico 2 W pad (the erratum asks for ≤ 8.2 k). Confirm for the RP2350 stepping bought; if it applies, fit
