@@ -192,7 +192,7 @@ PART_SET = {
     "L1": (-40.3, -12.6, 0), "C4": (-40.06, -8.3, 180), "C3": (-40.06, -16.9, 180), "C5": (-40.06, -19.9, 0),
     "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.1, 270), "R7": (-51.0, -24.85, 90),
     # 2.85 mm pitch (1.25 mm courtyard gaps): room for each vertical part's value to its left (label rule, 1 Dec)
-    "R4": (-48.1, -24.85, None), "R3": (-45.25, -24.85, None), "R6": (-42.4, -24.85, None), "R5": (-39.55, -24.85, None),
+    "R4": (-48.1, -24.85, None), "R3": (-45.25, -24.85, None), "R6": (-42.4, -24.85, None), "R5": (-39.55, -24.85, 90),
     "R2": (-55.0, 9.8, None),                                         # CC resistors at J1
     "SW1": (-65.7, -5.46, None),         # 1.0 mm courtyard gap to J1 (user 1 Dec; the frame's pair sat 0.09 mm apart):
                                          # SW1 0.46 mm down, J1 0.45 mm up (J1_DY), the pair stays centred on the tab
