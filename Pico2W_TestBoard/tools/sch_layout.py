@@ -66,14 +66,14 @@ POWER = dict(
                      "TPS22998: 10 A max continuous, 7 mOhm max (XSD7A: 7 A cont, 9 A burst).\n"
                      "1203 motor on the arm end, 9 mm PCD M2.", 45.72, 25.4)]),
         dict(title="MCU & Sensors", cell=(292.1, 203.2, 406.4, 248.92), parts={},
-             notes=[("Sheet 2: Pico 2 W, BMI088, BMP390, BNO086,\nFlow deck v2 headers, Pi Zero USB", 55.88, 18.0)]),
+             notes=[("Sheet 2: Pico 2 W, BMI088, BMP581, BNO086,\nFlow deck v2 headers, Pi Zero USB", 55.88, 18.0)]),
     ],
 )
 
 MCU = dict(
     name="MCU & Sensors", file="MCU_Sensors.kicad_sch", paper="A3", size=A3, frame=FRAME,
     title="Pico 2 W test board - MCU and sensors",
-    comment="Pico 2 W, BMI088 + BMP390 (FC), BNO086 (PicoBalancer), Flow deck v2, Pi Zero USB",
+    comment="Pico 2 W, BMI088 + BMP581 (FC: BMP390), BNO086 (PicoBalancer), Flow deck v2, Pi Zero USB",
     blocks=[
         dict(title="Pico 2 W", cell=(12.7, 12.7, 139.7, 160.02),
              parts={"U3": (63.5, 66.04, 0), "R12": (99.06, 81.28, 90), "R13": (25.4, 25.4, 0), "R14": (33.02, 25.4, 0)},
@@ -82,12 +82,12 @@ MCU = dict(
                      "Underside TP2 / TP3 = USB D- / D+ to the Pi Zero (J3).\n"
                      "RP2350-E9 (review decision 1): drive ON1 / BOOST_EN as outputs, never inputs;\n"
                      "if an A2 part misbehaves, fit 4.7k for R24 / R27 (100k).", 5.08, 124.0)]),
-        dict(title="BMI088 IMU + BMP390 Barometer", cell=(139.7, 12.7, 279.4, 160.02),
+        dict(title="BMI088 IMU + BMP581 Barometer", cell=(139.7, 12.7, 279.4, 160.02),
              parts={"L2": (17.78, 30.48, 90), "C14": (25.4, 40.64, 0),
                     "U4": (63.5, 60.96, 0), "C12": (38.1, 40.64, 0), "C30": (48.26, 40.64, 0),
                     "U5": (63.5, 116.84, 0), "C13": (38.1, 101.6, 0)},
              notes=[("3V3_SENS = 3V3 through L2 1 uH + C14 4.7 uF (Crazyflie Bolt / FC)\n"
-                     "BMI088: SPI0, PS = GND. BMP390: I2C0 address 0x77 (SDO, CSB high)", 5.08, 138.0)],
+                     "BMI088: SPI0, PS = GND. BMP581: I2C0 address 0x47 (SDO, CSB high)", 5.08, 138.0)],
              flags=[("3V3_SENS", 45.72, 20.32)]),
         dict(title="Flow Deck v2 Headers", cell=(279.4, 12.7, 406.4, 160.02),
              parts={"P1": (35.56, 60.96, 0), "P2": (91.44, 60.96, 0)},

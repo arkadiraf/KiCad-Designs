@@ -244,12 +244,12 @@ PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
     "R12": (51.0, -0.2, 0),                     # DShot 100R at the ESC header (user 2 Dec): beside J4 pin 2 (S), below
                                                 # the shunt; protects GP19 from the ESC cable
-    # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
+    # BMI088 + BMP581 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
     # SPI / I2C sensors at their buses (user 1 Dec): BMI088 centred on its SPI0 pin span (Pico right edge, y -6.7..-22)
     # with a 3.6 mm fan-out channel; C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
     "U4": (1.5, -15.0, 180), "C12": (1.78, -11.6, 0), "C30": (1.78, -19.2, 180), "L2": (1.78, -6.5, 180),
     "C14": (1.78, -9.05, 0),
-    # BMP390 at the I2C pins (Pico left edge, SCL pin 27 y 0.9, SDA pin 26 y 3.4); pull-ups at the master side, on the
+    # BMP581 at the I2C pins (Pico left edge, SCL pin 27 y 0.9, SDA pin 26 y 3.4); pull-ups at the master side, on the
     # pin lines (R14 SCL, R13 SDA); C13 on top of U5. 3V3_SENS reaches it from the L2 / C14 filter
     "U5": (-35.9, 2.15, 270), "C13": (-35.9, 4.95, 0), "R13": (-30.55, 3.5, 0), "R14": (-30.55, 0.9, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
@@ -1100,7 +1100,7 @@ def silk(board):
     labels = {"BT1": "", "J1": "", "J4": "", "U3": "", "H1": "", "D1": "RED", "J2": "", "J3": "",          # J2 / J3: CONNECTOR_NAMES
               "SW1": "", "TH1": "NTC", "P1": "DECK P1", "P2": "DECK P2", "R28": "5mR", "TP1": "BOOT", "TP2": "GND",
               "U8": "U8 TPS22998", "U9": "U9 MCP6C04", "U1": "U1 BQ25606", "U7": "U7 TPS61235P", "U2": "U2",   # U2 TPS22810 under the PICO SWITCH title
-              "U4": "U4 BMI088", "U5": "U5 BMP390", "U6": "U6 BNO086",
+              "U4": "U4 BMI088", "U5": "U5 BMP581", "U6": "U6 BNO086",
               }
     labels.update({r: "DNP" for r in D.DNP})     # not-populated parts print DNP, no value (user 1 Dec, AGENTS.md 5a)
     # value position (user 1 Dec, AGENTS.md 5a): along the part's direction, a vertical part's value to its left

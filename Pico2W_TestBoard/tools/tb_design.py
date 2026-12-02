@@ -5,7 +5,7 @@ A compact bring-up board that puts every circuit of the current designs on one P
 hardware before the drone frame / FC (Drone_1S_Pico2W) and PicoBalancer are built:
 
   * MCU     Raspberry Pi Pico 2 W, castellated SMD (the FC footprint, incl. the underside USB pads)      top
-  * Sensors BMI088 (SPI0) + BMP390 (I2C0) from the FC, BNO086 (SPI1) from PicoBalancer                    top
+  * Sensors BMI088 (SPI0) + BMP581 (I2C0; FC: BMP390, same pinout), BNO086 (SPI1) from PicoBalancer                    top
   * Deck    Crazyflie Flow deck v2 headers P1 / P2 (FC pinout, rows 22 mm)                                 top
   * Power   one 18650 in a Keystone 1042 holder; BQ25606 USB-C charger + power path; TPS22810 Pico switch
             with the slide switch SW1 (it powers the Pico, and the Pico enables everything else);
@@ -62,8 +62,8 @@ PINMAP = {
     17: "SPARE",            # FC DSHOT3
     18: "SPARE",            # FC DSHOT2
     19: "DSHOT1_MCU",       # -> R12 100R -> ESC S                          (FC)
-    20: "I2C_SDA",          # BMP390 + Flow deck left 4 (VL53L1X)           (FC)
-    21: "I2C_SCL",          # BMP390 + Flow deck left 5                     (FC)
+    20: "I2C_SDA",          # BMP581 + Flow deck left 4 (VL53L1X)           (FC)
+    21: "I2C_SCL",          # BMP581 + Flow deck left 5                     (FC)
     22: "BOOST_EN",         # TPS61235P EN (100 k pull-down)                (FC)
     26: "VBAT_SENSE",       # ADC0: cell voltage / 2 (NEW)
     27: "ESC_ISENSE",       # ADC1: MCP6C04 output, 0.25 V/A (NEW)
@@ -149,13 +149,14 @@ BOM = [
      "one 18650 cell (PicoBalancer holder footprint); pad 1 = +"),
     ("R15 R16", "100k", "Device:R", _R, "VBAT / 2 divider -> GP26 (ADC0); 21 uA from the cell"),
     ("C11", "100nF 16V", "Device:C", _C, "VBAT_SENSE filter"),
-    # --- BMI088 + BMP390 + sensor supply filter (FC) ---
+    # --- BMI088 + BMP581 + sensor supply filter (FC; BMP390 there) ---
     ("U4", "BMI088", "KD_Sensors:BMI088", "KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm", "IMU on SPI0 (FC)"),
     ("C12", "100nF 16V", "Device:C", _C, "BMI088 VDD decoupling"),
     # design review 2026-11-30, decision 16: one 100 nF per BMI088 supply pin (the Crazyflie Bolt does; the FC had one)
     ("C30", "100nF 16V", "Device:C", _C, "BMI088 VDDIO decoupling (review decision 16)"),
-    ("U5", "BMP390", "KD_Sensors:BMP390", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm", "barometer on I2C0, 0x77 (FC)"),
-    ("C13", "100nF 16V", "Device:C", _C, "BMP390 decoupling"),
+    ("U5", "BMP581", "KD_Sensors:BMP581", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
+     "barometer on I2C0, 0x47 (SDO, CSB high); BMP390 drop-in, < 0.1 Pa RMS (user 2 Dec)"),
+    ("C13", "100nF 16V", "Device:C", _C, "BMP581 decoupling"),
     ("L2", "1uH", "Device:L", "Inductor_SMD:L_0603_1608Metric", "sensor filter 3V3 -> 3V3_SENS (Bolt / FC)"),
     ("C14", "4.7uF 10V", "Device:C", _C, "3V3_SENS bulk"),
     # --- BNO086 (PicoBalancer, SparkFun BNO086 breakout v10 reference) ---
@@ -214,7 +215,7 @@ NO_CONNECT = {
     "U2": [4],                                            # CT open
     "U3": [21, 22, 24, 30, 35, 37, 40, "TP6", "SWCLK", "SWDIO"],   # GP16-18 spare, RUN, ADC_VREF, 3V3_EN, VBUS
     "U4": [1, 13],                                        # BMI088 INT2 / INT4 (DNC)
-    "U5": [7],                                            # BMP390 INT
+    "U5": [7],                                            # BMP581 INT (unused: firmware sets INT_CONFIG push-pull, enabled)
     "U6": [1, 7, 8, 12, 13, 21, 22, 23, 24],              # BNO086 NC pins (PicoBalancer)
     "P1": [2, 3, 6, 7, 9],
     "P2": [1, 2, 6, 7, 8, 10],
@@ -299,7 +300,7 @@ def build_nets():
     add("BAT", "R15", 1), add("VBAT_SENSE", "R15", 2)
     add("VBAT_SENSE", "R16", 1), add("GND", "R16", 2)
     add("VBAT_SENSE", "C11", 1), add("GND", "C11", 2)
-    # --- BMI088 (SPI) + BMP390 (I2C 0x77) on 3V3_SENS (fc_design.build_nets) ---
+    # --- BMI088 (SPI) + BMP581 (I2C 0x47) on 3V3_SENS (fc_design.build_nets; FC: BMP390 0x77) ---
     add("3V3_SENS", "U4", 3, 11)
     add("GND", "U4", 2, 4, 6, 7)
     add("SPI0_SCK", "U4", 8), add("SPI0_MOSI", "U4", 9), add("SPI0_MISO", "U4", 10, 15)
@@ -402,4 +403,5 @@ DIGIKEY_NEW = {
     "R28": ("Vishay Dale", "WSL25125L000FEA18", "WSLH-.005TR-ND", "5 mOhm 1 % 2 W 2512, in stock"),
     "U9": ("Microchip", "MCP6C04T-050E/CHY", "MCP6C04T-050E/CHYTR-ND", "current sense amp, gain 50, SOT-23-6"),
     "C29": ("Murata", "GRM188R72A472KA01D", "490-10739-1-ND", "4.7 nF 100 V X7R 0603 (user 2 Dec, cut tape)"),
+    "U5": ("Bosch Sensortec", "BMP581", "828-BMP581CT-ND", "barometer LGA-10 2x2 (cut tape); order 5 (user 2 Dec)"),
 }

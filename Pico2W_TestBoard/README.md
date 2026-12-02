@@ -24,7 +24,7 @@ holes, not the frame's centre plate.
 
 | Side | Carries |
 |---|---|
-| **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint) standing with its USB at the bottom edge; BMI088 + BMP390 (FC circuit, 3V3_SENS filter); BNO086 (PicoBalancer circuit); Crazyflie Flow deck v2 headers P1 / P2 (FC pinout); USB-C + BQ25606 charger; slide switch + TPS22810 Pico switch; TPS61235P 5.1 V boost; Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2); ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 -> DYS XSD7A on the arm, 1203 motor on the arm end |
+| **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint) standing with its USB at the bottom edge; BMI088 + BMP581 (FC circuit with the BMP390's drop-in successor, 3V3_SENS filter); BNO086 (PicoBalancer circuit); Crazyflie Flow deck v2 headers P1 / P2 (FC pinout); USB-C + BQ25606 charger; slide switch + TPS22810 Pico switch; TPS61235P 5.1 V boost; Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2); ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 -> DYS XSD7A on the arm, 1203 motor on the arm end |
 | **Bottom** | 18650 in a Keystone 1042 holder, + contact toward the ESC |
 
 ![top](docs/pcb_top.png) ![bottom](docs/pcb_bottom.png)
@@ -37,7 +37,7 @@ holes, not the frame's centre plate.
 | Pico switch | frame logic rail: SW1 -> R9 -> TPS22810 EN, VOUT -> D2 -> VSYS | netlist, placement (translated) | SW1 at the top edge near the arm (it carries only EN) |
 | 5.1 V boost | frame U7 block | netlist, placement, copper areas | - |
 | ESC channel | frame motor switch block (TPS22998, CT 0R, ON 100k) and the frame's arm geometry from its DXF (ESC pins at 38.28 / 55.72 mm, motor at 70 mm from the hub, pad order + S - -) | netlist, pad geometry, zone layout | **current sense** (below); the shunt sits between switch and seat, so the switch is 8 mm further in than on the frame. **The ESC sits on top** (frame: under the arm), so the seat's pad positions are mirrored across the arm: the ESC's + / S / - / - pads still meet nets ESC_V / DSHOT1 / GND / GND. Re-check on the real ESC before soldering |
-| Pico 2 W + BMI088 + BMP390 + deck headers | FC (`fc_design.py`) | netlist, pin map | GP26 / GP27 used as ADC (see pin map) |
+| Pico 2 W + BMI088 + BMP581 (FC: BMP390) + deck headers | FC (`fc_design.py`) | netlist, pin map | GP26 / GP27 used as ADC (see pin map) |
 | BNO086 | PicoBalancer (SparkFun BNO086 breakout v10 reference) | netlist (nets renamed IMU2_*) | on SPI1, shared with the Flow deck |
 | Pi Zero 2 W links | frame J7 (USB from the Pico's underside TP2 / TP3) and J8 (5V1) | | |
 | Cell | PicoBalancer Keystone 1042 footprint | | VBAT / 2 divider to GP26 |
@@ -64,6 +64,10 @@ USB-C J1 -> BQ25606 U1 -> SYS -> SW1 (EN) -> TPS22810 U2 -> D2 -> VSYS -> Pico 2
 * **ESC current sense (new, user 2026-12-01; measures the ESC + motor only, after the TPS22998):**
   * Parts: shunt **Vishay WSL25125L000FEA18** (5 mOhm 1 % **2 W** 2512, Digi-Key **WSLH-.005TR-ND**; 0.5 W at 10 A =
     25 % of its rating), amplifier **MCP6C04T-050E/CHY** (Digi-Key **MCP6C04T-050E/CHYTR-ND**). Datasheets in `Materials/`.
+* **Barometer: BMP581** (user 2 Dec) instead of the FC's BMP390: same LGA-10 package and pinout (drop-in), < 0.1 Pa RMS
+  noise vs 0.9 Pa, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581` (datasheet land pattern, pads +25 um). Firmware:
+  I2C address 0x47 (SDO high), chip ID 0x50, BMP5 register map; INT unused (set INT_CONFIG push-pull, enabled). Digi-Key
+  **828-BMP581CT-ND**, order 5. C29 = Murata GRM188R72A472KA01D (4.7 nF 100 V, Digi-Key **490-10739-1-ND**).
   * The WSL is two-terminal: **Kelvin by layout**. Its footprint (`KD_Power:R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin`,
     land pattern from the datasheet: pads 2.11 x 3.68 mm, 3.18 mm gap) adds sense pads at the inner pad edges as a net
     tie, so the sense lines are their own nets (ISNS_P / ISNS_N) and run as a pair straight to VIP / VIM. No vias under
@@ -92,7 +96,7 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 | 1 | CHG_PG (FC: GP27) | | 15 | IMU2_CS (BNO086) |
 | 2 | IMU2_WAKE (BNO086) | | 16-18 | spare (FC DSHOT4-2) |
 | 3 | IMU_INT_GYR | | 19 | DSHOT1 (100 R) |
-| 4-7 | SPI0 MISO, CS_ACC, SCK, MOSI (BMI088) | | 20 / 21 | I2C0 SDA / SCL (BMP390, deck VL53L1X) |
+| 4-7 | SPI0 MISO, CS_ACC, SCK, MOSI (BMI088) | | 20 / 21 | I2C0 SDA / SCL (BMP581 0x47, deck VL53L1X) |
 | 8 | IMU_INT_ACC | | 22 | BOOST_EN |
 | 9 | FLOW_CS (FC: GP26) | | 26 | VBAT_SENSE (ADC0, new) |
 | 10-12 | SPI1 SCK, MOSI, MISO (deck PMW3901 + BNO086) | | 27 | ESC_ISENSE (ADC1, new) |
@@ -163,7 +167,7 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   at GP26 (pin 31) in the same column (R15 / R16 stay at the battery end); the Pico
   switch (TPS22810 block) moved to the bottom edge between the charger and the Pico, one line ending at Pico pin 39
   (VSYS): air wires 1903 -> 1821 mm; sensors at their buses: BMI088 centred on its SPI0 pins, BNO086 beside its SPI1
-  pins on the bus's way to the deck header, BMP390 and the I2C pull-ups at the I2C pins (Pico left edge): 1785 mm; Pi connectors J3 (USB) / J2 (5V1) at the bottom
+  pins on the bus's way to the deck header, BMP581 and the I2C pull-ups at the I2C pins (Pico left edge): 1785 mm; Pi connectors J3 (USB) / J2 (5V1) at the bottom
   edge next to the Pico's USB end, 5V1 from the boost on B.Cu (1.0 mm, 3 vias); flow-deck headers at the bottom edge;
   antenna keep-out 2.5 mm longer toward the top; board title mid-top: 1692 mm; assembly drawings:
   [values / names](docs/Pico2W_TestBoard_assembly_values.pdf) and [reference designators](docs/Pico2W_TestBoard_assembly_refs.pdf)

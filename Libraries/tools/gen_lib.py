@@ -6,11 +6,11 @@
 Output (next to this tools/ folder):
 
     KD_Power.kicad_sym       BQ25606, TPS22997, TPS22998, TPS22810DBV, TPS61235P
-    KD_Sensors.kicad_sym     BMI088, BMP388
+    KD_Sensors.kicad_sym     BMI088, BMP390, BMP581, BMP388, BNO086
     KD_Modules.kicad_sym     RPi_Pico_2_W
     KD_Power.pretty/         Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm,
                              Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm
-    KD_Sensors.pretty/       Bosch_LGA-16_3x4.5mm_P0.5mm, Bosch_LGA-10_2x2mm_P0.5mm
+    KD_Sensors.pretty/       Bosch_LGA-16_3x4.5mm_P0.5mm, Bosch_LGA-10_2x2mm_P0.5mm (+ _BMP581 land pattern)
     KD_Modules.pretty/       RPi_Pico_2_W_SMD_Castellated
     KD_Connectors.pretty/    Bitcraze_FemaleDeck_1x10_P2.00mm_SMD, Sullins_NPPN101BFLD_1x10_P2.00mm_SMD
 
@@ -220,6 +220,19 @@ def sym_bmp390():
         "BMP390", "U", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm",
         "https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp390/",
         "Barometric pressure sensor, +-3 Pa, SPI / I2C, LGA-10 2x2 mm (successor of the BMP388, same footprint)",
+        "barometer pressure altitude bosch",
+        left=[("VDD", 10, PI), ("VDDIO", 1, PI), None, ("CSB", 6, IN), ("SCK", 2, IN), ("SDI", 4, BI)],
+        right=[("SDO", 5, BI), None, ("INT", 7, OC)],
+        bottom=[("VSS", 3, PI), ("VSS", 8, PI), ("VSS", 9, PI)])
+
+
+def sym_bmp581():
+    # Bosch BST-BMP581-DS004 table 28: same pins and LGA-10 2.0 x 2.0 mm package as the BMP390 (drop-in); its own
+    # footprint with the datasheet's land pattern (section 8.2: device pads + 25 um per side)
+    return symbol(
+        "BMP581", "U", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
+        "https://www.bosch-sensortec.com/products/environmental-sensors/pressure-sensors/bmp581/",
+        "Barometric pressure sensor, < 0.1 Pa RMS noise, SPI / I2C / I3C, LGA-10 2x2 mm (BMP390 pinout)",
         "barometer pressure altitude bosch",
         left=[("VDD", 10, PI), ("VDDIO", 1, PI), None, ("CSB", 6, IN), ("SCK", 2, IN), ("SDI", 4, BI)],
         right=[("SDO", 5, BI), None, ("INT", 7, OC)],
@@ -472,6 +485,27 @@ def fp_bmp388():
     return footprint("Bosch_LGA-10_2x2mm_P0.5mm", "Bosch BMP388 LGA-10, 2.0 x 2.0 x 0.75 mm, 0.5 mm pitch "
                      "(pads as OpenAXES / KiCad generator from BST-BMP388-DS001; see Libraries/README.md)",
                      "Bosch BMP388 barometer LGA", "smd", g, pads)
+
+
+def fp_bmp581():
+    """Bosch BMP581 LGA-10 (BST-BMP581-DS004 section 8.2, Fig. 32): the BMP390 / BMP388 pad positions, pads
+    0.30 x 0.325 mm (device pads + 25 um per side), 0.2 mm between pads; no vias, traces or solder mask under the
+    sensor (board layout rule)."""
+    pads = []
+    pos = [(0.25, -0.7625), (-0.25, -0.7625), (-0.7625, -0.5), (-0.7625, 0.0), (-0.7625, 0.5),
+           (-0.25, 0.7625), (0.25, 0.7625), (0.7625, 0.5), (0.7625, 0.0), (0.7625, -0.5)]
+    for n, (x, y) in enumerate(pos, 1):
+        w, h = (0.30, 0.325) if abs(y) > 0.7 else (0.325, 0.30)
+        pads.append(smd(n, "rect", x, y, w, h, f"bmp581_{n}"))
+    g = [text("reference", "REF**", 0, -1.7, "F.SilkS", size=0.8, thick=0.15),
+         text("value", "BMP581", 0, 1.7, "F.Fab", size=0.5, thick=0.08),
+         rect(-1.0, -1.0, 1.0, 1.0, "F.Fab", 0.1),
+         line(0.5, -1.0, 1.0, -0.5, "F.Fab", 0.1),
+         line(0.6, -1.25, 1.2, -1.25, "F.SilkS", 0.15),
+         rect(-1.25, -1.25, 1.25, 1.25, "F.CrtYd", 0.05)]
+    return footprint("Bosch_LGA-10_2x2mm_P0.5mm_BMP581", "Bosch BMP581 LGA-10, 2.0 x 2.0 x 0.75 mm, 0.5 mm pitch, "
+                     "datasheet land pattern (BST-BMP581-DS004 8.2: pads +25 um per side)",
+                     "Bosch BMP581 barometer LGA", "smd", g, pads)
 
 
 def fp_bitcraze_female():
@@ -773,6 +807,7 @@ FOOTPRINTS = {
                  ("Fuse_Littelfuse_1812L", fp_littelfuse_1812l),
                  ("R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin", fp_wsl2512_kelvin)],
     "KD_Sensors": [("Bosch_LGA-16_3x4.5mm_P0.5mm", fp_bmi088), ("Bosch_LGA-10_2x2mm_P0.5mm", fp_bmp388),
+                   ("Bosch_LGA-10_2x2mm_P0.5mm_BMP581", fp_bmp581),
                    ("CEVA_LGA-28_3.8x5.2mm_P0.5mm", fp_bno086)],
     "KD_Modules": [("RPi_Pico_2_W_SMD_Castellated", fp_pico), ("RPi_Pico_Socket_2x20_P2.54mm_Vertical", fp_pico_socket)],
     "KD_Connectors": [("Bitcraze_FemaleDeck_1x10_P2.00mm_SMD", fp_bitcraze_female),
@@ -783,7 +818,7 @@ FOOTPRINTS = {
 }
 SYMBOLS = {
     "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550, sym_mcp6c04],
-    "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp388, sym_bno086],
+    "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp581, sym_bmp388, sym_bno086],
     "KD_Modules": [sym_pico2w, sym_pico_w_socket],
 }
 
