@@ -28,6 +28,7 @@ G = 0.2            # grid pitch, mm
 CLR = 0.2          # copper clearance, mm
 EDGE = 0.4         # copper to board edge, mm (OSH Park min 15 mil = 0.381)
 VIA_COST = 2.0     # mm-equivalent cost of a via
+TWIN = 1.2         # centre distance of the second via on power nets, mm (0.8 mm vias, 0.4 mm apart)
 TURN_COST = 0.2    # per 45 degree direction change
 DIAG = 0.05        # extra track margin: a 45-degree segment between grid points can pass
                    # a pad corner closer than its grid vertices (DRC hit 0.179 mm, v1.7)
@@ -197,7 +198,32 @@ class Board:
         t = np.clip(((X - x1) * dx + (Y - y1) * dy) / L2, 0, 1)
         return (X - (x1 + t * dx)) ** 2 + (Y - (y1 + t * dy)) ** 2 <= r * r
 
-    def commit(self, net, kind, path, tree):
+    def twin_via(self, net, kind, s, n, tree, free, via_ok):
+        """Second via beside a power via (review 30 Nov, section 4 finding 4: charge current > 1.5 A), joined to
+        the first by a short track on both layers. Tried at TWIN mm in the 8 directions; skipped if none fits."""
+        w = WIDTH[kind]
+        d, drill = VIA[kind]
+        k = int(round(TWIN / G))
+        j0, i0 = s[1], s[2]
+        for dj, di in DIRS:
+            j, i = j0 + dj * k, i0 + di * k
+            if not (0 <= j < self.ny and 0 <= i < self.nx) or not via_ok[j, i]:
+                continue
+            line = [(j0 + dj * t, i0 + di * t) for t in range(k + 1)]
+            if not all(free[l][jj, ii] or self.own[l][jj, ii] == n for l in LAYERS for jj, ii in line):
+                continue
+            p = (round(self.x0 + i0 * G, 4), round(self.y0 + j0 * G, 4))
+            q = (round(self.x0 + i * G, 4), round(self.y0 + j * G, 4))
+            self.vias.append({"net": net, "x": q[0], "y": q[1], "d": d, "drill": drill})
+            for l in LAYERS:
+                self.tracks.append({"net": net, "layer": l, "x1": p[0], "y1": p[1], "x2": q[0], "y2": q[1], "w": w})
+                m = self.seg_mask(*p, *q, max(w, d) / 2 + G / 2)
+                self.own[l][m & (self.own[l] == 0)] = n
+                tree[l] |= m
+            return True
+        return False
+
+    def commit(self, net, kind, path, tree, free=None, via_ok=None):
         n = self.nid[net]
         w = WIDTH[kind]
         d, drill = VIA[kind]
@@ -213,6 +239,8 @@ class Board:
                 for l in LAYERS:
                     self.own[l][m & (self.own[l] == 0)] = n
                     tree[l] |= m
+                if kind == "power" and free is not None and not self.twin_via(net, kind, s, n, tree, free, via_ok):
+                    print(f"   no room for a second {net} via at {xy(s)}")
                 cur = [s]
             else:
                 cur.append(s)
@@ -266,7 +294,7 @@ class Board:
                 self.failed_pins.append((net, pin))
                 ok = False
                 continue
-            self.commit(net, kind, path, tree)
+            self.commit(net, kind, path, tree, free, via_ok)
             tree[l] |= m
         return ok
 

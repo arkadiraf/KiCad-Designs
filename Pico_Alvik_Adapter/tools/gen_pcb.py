@@ -16,7 +16,7 @@ import re
 import sys
 
 import pcbnew
-from design import (PROJECT, LIB, COMPONENTS, POWER_NETS, build_nets, uid,
+from design import (PROJECT, LIB, COMPONENTS, POWER_NETS, build_nets, uid, REVISION, DATE,
                     BX0, BY0, BOARD_W, BOARD_H, PICO_C, NANO_C, NOTCH_W, NOTCH_H)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,11 +41,15 @@ FLIP_LR = getattr(pcbnew, "FLIP_DIRECTION_LEFT_RIGHT", True)
 # bottom side passive placement (top-view coordinates) and silk labels
 BOTTOM_PARTS = {
     #  ref    x      y      rot   label
-    "C1":  (CX,   106.0,  0,   ""),
+    "C1":  (CX,   106.0,  0,   None),      # None: print the value from design.py (AGENTS.md 5a.1)
     "JP2": (CX,   110.4,  0,   "3V3"),
-    "JP3": (CX,   130.8,  0,   "RST"),
+    "JP3": (CX,   128.0,  0,   "RST"),
     "D1":  (CX,   135.6,  0,   "D1"),
+    "R1":  (CX,   140.0,  180, None),
 }
+# Nano header pin tags on the bottom (knocked-out text, AGENTS.md 5a.4 / 5b): pin -> name, side of the pad
+PIN_TAGS = {"1": "TX", "2": "RX", "4": "GND", "17": "3V3", "27": "VBUS", "30": "VIN"}
+VALUE_H, TAG_H = 0.7, 0.7
 
 
 # ---------------------------------------------------------------------------
@@ -145,17 +149,44 @@ def board_outline_pts():
     return [(x0, y0), (x1, y0), (x1, y1), (nx1, y1), (nx1, ny), (nx0, ny), (nx0, y1), (x0, y1)]
 
 
-def add_text(board, txt, x, y, layer, size=0.8, rot=0, mirror=False):
+def add_text(board, txt, x, y, layer, size=0.8, rot=0, mirror=False, bold=False, knockout=False):
     t = pcbnew.PCB_TEXT(board)
     t.SetText(txt)
     t.SetPosition(V(x, y))
     t.SetLayer(layer)
     t.SetTextSize(V(size, size))
-    t.SetTextThickness(mm(0.15))                 # >= 5 mil silk for OSH Park
+    t.SetTextThickness(mm(max(0.15, size * 0.15 if bold else 0.15)))     # >= 5 mil silk for OSH Park
     if rot:
         t.SetTextAngle(pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
     t.SetMirrored(mirror)
+    if knockout:
+        t.SetIsKnockout(True)
     board.Add(t)
+    return t
+
+
+def short_value(v):
+    """BOM value -> silkscreen short form (AGENTS.md 5a.1): '10uF 10V' -> 10u, '470' -> 470R, '4.7k' -> 4k7."""
+    v = v.split()[0]
+    m = re.fullmatch(r"([\d.]+)([pnumkM]?)(F|R|Ohm)?", v)
+    if not m:
+        return v
+    num, mult, unit = m.groups()
+    if unit == "F":
+        return num.replace(".", mult) if "." in num else num + mult
+    if "." in num:
+        return num.replace(".", mult or "R")
+    return num + (mult or "R")
+
+
+def dot(board, x, y, layer, d=0.5):
+    c = pcbnew.PCB_SHAPE(board)
+    c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+    c.SetCenter(V(x, y))
+    c.SetEnd(V(x + d / 4, y))
+    c.SetWidth(mm(d / 2))
+    c.SetLayer(layer)
+    board.Add(c)
 
 
 def add_poly(board, pts, layer, w=0.15, fill=True):
@@ -210,6 +241,44 @@ def rect_pts(cx, cy, w, h):
 
 
 # ---------------------------------------------------------------------------
+def silk(board):
+    """Hand-assembly silkscreen (AGENTS.md 5a, review decision 9). Bottom text is mirrored (reads from below);
+    positions are top-view coordinates."""
+    B, F = pcbnew.B_SilkS, pcbnew.F_SilkS
+    bb = lambda p: [pcbnew.ToMM(v) for v in (p.GetBoundingBox().GetLeft(), p.GetBoundingBox().GetTop(),
+                                              p.GetBoundingBox().GetRight(), p.GetBoundingBox().GetBottom())]
+    # bottom passives: value / function to the right of the part, clear of the header tags on the left
+    for ref, (x, y, rot, lbl) in BOTTOM_PARTS.items():
+        txt = short_value(COMPONENTS[ref][1]) if lbl is None else lbl
+        if COMPONENTS[ref][3].get("DNP"):
+            txt = "DNP"
+        if ref == "D1":
+            add_text(board, txt, x - 3.4, y, B, VALUE_H, mirror=True)
+            continue
+        add_text(board, txt, x + 2.9, y, B, VALUE_H, mirror=True)
+    d1 = board.FindFootprintByReference("D1")
+    diode_mark(board, d1, pcbnew.ToMM(d1.GetPosition().y) + 2.0)
+    # Nano header: pin names in knocked-out tags beside the pads (inboard), pin-1 dot
+    j1 = board.FindFootprintByReference("J1")
+    jp = {p.GetNumber(): p for p in j1.Pads()}
+    for pin, name in PIN_TAGS.items():
+        x0, y0, x1, y1 = bb(jp[pin])
+        w = len(name) * TAG_H * 0.85 + 0.6                     # tag width incl. the knockout margin
+        x = x0 - 0.45 - w / 2 if x0 > CX else x1 + 0.45 + w / 2
+        add_text(board, name, x, (y0 + y1) / 2, B, TAG_H, mirror=True, knockout=True)
+    x0, y0, x1, y1 = bb(jp["1"])
+    dot(board, x1 + 0.9, (y0 + y1) / 2, B)
+    add_text(board, "USB", CX, BY0 + 2.0, B, 0.8, mirror=True)
+    add_text(board, "PICO-ALVIK", CX - 1.0, 119.2, B, 1.2, rot=90, mirror=True, bold=True)
+    add_text(board, f"V{REVISION}", CX + 1.2, 119.2, B, 1.2, rot=90, mirror=True, bold=True)
+    # top: Pico W pin-1 dot inside the pad row (only ~0.6 mm between pad 1 and the edge), name, TOP
+    u1 = board.FindFootprintByReference("U1")
+    x0, y0, x1, y1 = bb(next(p for p in u1.Pads() if p.GetNumber() == "1"))
+    dot(board, x1 + 0.6, (y0 + y1) / 2, F)
+    add_text(board, "PICO-ALVIK", 113.5, 116.5, F, 2.5, rot=90, bold=True)
+    add_text(board, f"V{REVISION}  TOP", 117.0, 116.5, F, 1.2, rot=90, bold=True)
+
+
 def place():
     os.makedirs(OUT, exist_ok=True)
     write_project()
@@ -220,8 +289,8 @@ def place():
 
     tb = board.GetTitleBlock()
     tb.SetTitle("Pico Alvik Adapter")
-    tb.SetRevision("1.7")
-    tb.SetDate("2026-11-27")
+    tb.SetRevision(REVISION)
+    tb.SetDate(DATE)
     tb.SetCompany("KiCad-Designs")
     tb.SetComment(0, "Raspberry Pi Pico W carrier in Arduino Nano form factor for the Arduino Alvik")
 
@@ -286,19 +355,7 @@ def place():
         add_rule_area(board, rect_pts(px + tx, py + ty, 2.4, 2.4), pcbnew.F_Cu, f"KEEPOUT_TP{i + 1}")
     add_rule_area(board, rect_pts(px + 3.124, py + 5.7, 7.6, 2.6), pcbnew.F_Cu, "KEEPOUT_SWD")
 
-    # silkscreen
-    for ref, (x, y, rot, lbl) in BOTTOM_PARTS.items():
-        if lbl:
-            dx = 3.4 if ref.startswith("D") else 2.9
-            add_text(board, lbl, x - dx, y, pcbnew.B_SilkS, 0.6, mirror=True)
-    add_text(board, "PICO-ALVIK v1.7", CX, 120.6, pcbnew.B_SilkS, 0.7, rot=90, mirror=True)
-    # component markings: diode direction and capacitor value
-    d1 = board.FindFootprintByReference("D1")
-    diode_mark(board, d1, pcbnew.ToMM(d1.GetPosition().y) + 2.0)
-    c1 = board.FindFootprintByReference("C1")
-    add_text(board, COMPONENTS["C1"][1].split()[0], pcbnew.ToMM(c1.GetPosition().x) - 3.1,
-             pcbnew.ToMM(c1.GetPosition().y), pcbnew.B_SilkS, 0.6, mirror=True)
-    add_text(board, "USB", CX, BY0 + 2.0, pcbnew.B_SilkS, 0.8, mirror=True)
+    silk(board)
 
     pcbnew.SaveBoard(PCB, board)
     board = pcbnew.LoadBoard(PCB)
