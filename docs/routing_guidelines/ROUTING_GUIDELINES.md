@@ -76,6 +76,12 @@ Rules:
 6. **Voltage drop budget**: on a 1S cell every 10 mOhm costs 0.1 V at 10 A. Count switch RON, shunt, connector, copper.
    Keep the ESC path short and straight: cell -> plane -> via field -> switch -> shunt -> ESC pad.
 
+**Width follows the current in the branch, not the net name.** A power net's branch that only reaches a control or
+indicator pin (a slide switch on an EN pin, an LED resistor, a divider, a sense input) carries µA - mA and is routed at
+signal width (0.25 mm); only the branches that carry the load current get the power width. The router sizes a whole net
+from `WIDTHS`, so check each power net's tree after the step and narrow such branches (test board, 2 Dec: SYS -> SW1 /
+R7 at 0.25 mm, SYS charger -> TPS22810 at 0.8 mm).
+
 ### 1.2 Switching regulators and chargers
 
 7. **Hot loop first**: input capacitor -> switch pin -> GND pin, as small as possible, on one layer, with the cap at the
