@@ -1,3 +1,4 @@
 (sym_lib_table
   (lib (name "PicoAlvik")(type "KiCad")(uri "${KIPRJMOD}/PicoAlvik.kicad_sym")(options "")(descr "Pico Alvik Adapter project symbols"))
+  (lib (name "PicoAlvik_Power")(type "KiCad")(uri "${KIPRJMOD}/PicoAlvik_Power.kicad_sym")(options "")(descr "rail symbols"))
 )

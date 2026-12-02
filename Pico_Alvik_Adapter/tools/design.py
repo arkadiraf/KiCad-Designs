@@ -18,6 +18,8 @@ import uuid
 
 PROJECT = "Pico_Alvik_Adapter"
 LIB = "PicoAlvik"          # project-local symbol + footprint library nickname
+REVISION = "1.8"
+DATE = "2026-12-02"
 
 _NS = uuid.UUID("6f1c1a3e-3a51-4d2e-9a43-5c0b5a1d0001")
 
@@ -93,6 +95,11 @@ SIGNALS = [
     ("A7",            26,   12,   "GP9",  ""),
 ]
 
+# Series resistors between a Pico output and the Nano pin: Nano net -> (ref, Pico-side net).
+# R1 470R on D1_TX (v1.8, review 30 Nov decision 8): the Nano ESP32 has 499R there; it limits the current
+# into the STM32's RX while the Alvik is off and the Pico is on USB (TX idles high). 0R fits the same pad.
+SERIES_R = {"D1_TX": ("R1", "GP20_TX")}
+
 # ---------------------------------------------------------------------------
 # Full netlist:  net -> list of (reference, pin)
 # ---------------------------------------------------------------------------
@@ -104,7 +111,13 @@ def build_nets():
 
     for name, npin, ppin, _gp, _c in SIGNALS:
         add(name, "J1", npin)
-        add(name, "U1", ppin)
+        if name in SERIES_R:                   # Pico -> R -> Nano pin (review decision 8)
+            ref, pico_net = SERIES_R[name]
+            add(name, ref, 2)
+            add(pico_net, ref, 1)
+            add(pico_net, "U1", ppin)
+        else:
+            add(name, "U1", ppin)
 
     # Ground
     for p in (3, 8, 13, 18, 23, 28, 33, 38):
@@ -166,6 +179,8 @@ COMPONENTS = {
            "Diode_SMD:Nexperia_CFP3_SOD-123W", {}),
     "C1": ("Device:C", "10uF 10V",
            "Capacitor_SMD:C_0805_2012Metric", {}),
+    "R1": ("Device:R", "470",
+           "Resistor_SMD:R_0603_1608Metric", {}),
     "JP2": ("Jumper:SolderJumper_2_Bridged", "3V3",
             "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm", {}),
     "JP3": ("Jumper:SolderJumper_2_Open", "RST-RUN",
