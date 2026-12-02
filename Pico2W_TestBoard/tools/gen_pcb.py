@@ -626,6 +626,14 @@ def frame_copper(board):
     g2 = padk("U2", "2")                               # TPS22810 GND: outward (-x) to a via
     tracks.append(("GND", 0.4, [g2, (g2[0] - 1.06, g2[1])], "F"))
     vias.append(("GND", g2[0] - 1.06, g2[1]))
+    # TPS22810 Figure 34 (routing step 0): VIN pin 1 -> C9, VOUT pins 6 / 5 (QOD tied to VOUT) -> C10, short and wide
+    v1, c9, v6, v5, c10 = padk("U2", "1"), padk("C9", "1"), padk("U2", "6"), padk("U2", "5"), padk("C10", "1")
+    tracks.append(("SYS", 0.6, [v1, (c9[0], v1[1])], "F"))
+    tracks.append(("VSYS_SW", 0.6, [v5, v6, (c10[0], v6[1])], "F"))
+    # MCP6C04 (step 0): VDD pin 6 -> C28 beside it; C27 (VIP filter) onto the ISNS_P Kelvin line at pin 3's level
+    d6, c28, c27, k3 = padk("U9", "6"), padk("C28", "1"), padk("C27", "1"), padk("U9", "3")
+    tracks.append(("3V3", 0.3, [d6, (c28[0], d6[1])], "F"))
+    tracks.append(("ISNS_P", 0.3, [(c27[0], k3[1]), (pad_xy(board, "R28", 2)[0], k3[1])], "F"))
     s2, s5 = padk("U9", "2"), padk("U9", "5")         # MCP6C04 VREF = VSS: pins 5 and 2 joined under the body, one
     tracks.append(("GND", 0.3, [s2, s5], "F"))        # via to GND (datasheet 5.1.5)
     tracks.append(("GND", 0.3, [s2, (s2[0] - 1.19, s2[1])], "F"))
