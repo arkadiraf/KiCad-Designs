@@ -1,0 +1,68 @@
+Quantity,Order quantity,Manufacturer,Manufacturer Part Number,Digi-Key Part Number,Customer Reference,Description,Note
+1,1,GCT,USB4105-GF-A,2073-USB4105-GF-ACT-ND,J1,USB-C receptacle (GCT USB4105-GF-A) (USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal); charging input (sink),frame J10
+2,4,Yageo,RC0603FR-075K1L,311-5.10KHRCT-ND,R1 R2,5.1k (R_0603_1608Metric); USB-C CC1 / CC2 pull-downs (sink),frame
+1,1,Texas Instruments,BQ25606RGER,296-47743-1-ND,U1,"BQ25606 (Texas_RGE0024H_VQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm); 1S 3 A charger, power path",frame
+1,1,Wurth Elektronik,74438357010,732-11197-1-ND,L1,"1uH, Isat 6.2 A (Wurth 74438357010) (L_Wuerth_MAPI-4030); charger buck inductor",frame
+1,3,Samsung,CL10B105KA8NNNC,1276-1184-1-ND,C1,"1uF 25V (C_0603_1608Metric); VBUS, at pin 24",frame; Digi-Key PN to confirm
+2,4,Murata,GRM21BR61E106KA73L,490-5523-1-ND,C2 C8,"10uF 25V (C_0805_2012Metric); PMID, buck input",frame
+2,4,Murata,GRM21BR61E106KA73L,490-5523-1-ND,C3 C4,"10uF 25V (C_0805_2012Metric); SYS (<= 20 uF + the TPS22810's 1 uF, SLUSCK6C)",frame
+1,3,Murata,GRM21BR61E106KA73L,490-5523-1-ND,C5,10uF 25V (C_0805_2012Metric); BAT,frame
+1,3,Murata,GRM188R61A475KAAJD,490-14373-1-ND,C6,4.7uF 10V (C_0603_1608Metric); REGN,frame (GRM188R61A475KE15D obsolete); Digi-Key PN from memory - confirm
+1,3,Murata,GRM188R71H473KA61D,,C7,47nF 16V (C_0603_1608Metric); BTST bootstrap,frame; pick an active 47 nF 0603 if not stocked; pick an active equivalent at Digi-Key (value / package / voltage as in Value)
+1,3,Yageo,RC0603FR-07240RL,311-240HRCT-ND,R3,240 (R_0603_1608Metric); ICHG: 677/240 = 2.82 A (frame value; Molicel cell),frame: ICHG 2.82 A; Digi-Key PN by pattern - confirm
+1,3,Yageo,RC0603FR-07150RL,311-150HRCT-ND,R4,150 (R_0603_1608Metric); ILIM: 3.2 A input limit,frame
+1,3,Yageo,RC0603FR-075K1L,311-5.10KHRCT-ND,R5,"5.1k (R_0603_1608Metric); TS divider top, REGN -> TS",frame
+1,3,Yageo,RC0603FR-0730KL,311-30.0KHRCT-ND,R6,"30k (R_0603_1608Metric); TS divider bottom, TS -> GND",frame; Digi-Key PN by pattern - confirm
+1,1,Semitec,103AT-2,4316-103AT-2-ND,TH1,"10k NTC 103AT-2 (PinHeader_1x02_P2.54mm_Vertical); cell NTC (frame circuit), fitted (user 2026-12-01): bead on leads, soldered at the holder's edge and taped to the cell",frame
+0,0,Yageo,RC0603FR-0710KL,311-10.0KHRCT-ND,R8,10k (R_0603_1608Metric); TS = 25 C stand-in for TH1 (DNP: TH1 fitted),DNP; DNP (TH1 fitted); Digi-Key PN by pattern - confirm
+1,1,Lite-On,LTST-C171KRKT,160-1427-1-ND,D1,LED red 0805 (LED_0805_2012Metric); STAT charge LED,frame; Digi-Key PN to confirm
+1,3,Yageo,RC0603FR-072K2L,311-2.20KHRCT-ND,R7,2.2k (R_0603_1608Metric); STAT LED series resistor,frame
+1,1,Nidec Components,CUS-12TB,563-1102-1-ND,SW1,SPDT slide (Nidec CUS-12TB) (SW_SPDT_PCM12); board power switch on EN/UVLO (signal only),frame; 12 weeks lead time (Nov 2026)
+1,3,Yageo,RC0603JR-070RL,311-0.0GRCT-ND,R9,0R (R_0603_1608Metric); SW1 common -> EN/UVLO (150k = UVLO divider option),frame; Digi-Key PN by pattern - confirm
+0,0,Yageo,RC0603FR-07100KL / RC0603FR-071M27L,,R10 R11,"100k / 1.27M (DNP) (R_0603_1608Metric); UVLO divider option (EN -> GND, EN -> VOUT)",DNP; DNP: UVLO divider option
+1,1,Texas Instruments,TPS22810DBVT,296-45304-1-ND,U2,"TPS22810DBV (SOT-23-6); Pico VSYS switch, internal UVLO",frame
+2,4,Murata,GRM188R71C105KA12D,,C9 C10,1uF 16V (C_0603_1608Metric); TPS22810 VIN / VOUT,frame; pick an active 1 uF 0603 if not stocked; pick an active equivalent at Digi-Key (value / package / voltage as in Value)
+1,1,onsemi,MBR120VLSFT1G,MBR120VLSFT1GOSCT-ND,D2,Schottky 20V 1A (MBR120VLSFT1G) (D_SOD-123F); VSYS back-feed block (the Pico's own USB),frame
+1,1,Raspberry Pi,SC1633,2648-SC1633CT-ND,U3,"Raspberry Pi Pico 2 W (RPi_Pico_2_W_SMD_Castellated); MCU, castellated SMD; underside TP2 / TP3 (USB) to the Pi Zero","Pico 2 W without headers (Mouser, not Digi-Key)"
+1,3,Yageo,RC0603FR-07100RL,311-100HRCT-ND,R12,100 (R_0603_1608Metric); DShot series resistor at the Pico (Bolt / FC),FC; Digi-Key PN by pattern - confirm
+2,4,Yageo,RC0603FR-074K7L,311-4.70KHRCT-ND,R13 R14,4.7k (R_0603_1608Metric); I2C0 SDA / SCL pull-ups (FC),FC; Digi-Key PN by pattern - confirm
+1,1,Keystone,1042,36-1042-ND,BT1,Keystone 1042 18650 holder (Keystone_1042_1x18650_SMD); one 18650 cell (PicoBalancer holder footprint); pad 1 = +,PicoBalancer
+2,4,Yageo,RC0603FR-07100KL,311-100KHRCT-ND,R15 R16,100k (R_0603_1608Metric); VBAT / 2 divider -> GP26 (ADC0); 21 uA from the cell,
+1,3,Murata,GRM188R71C104KA01D,490-1532-1-ND,C11,100nF 16V (C_0603_1608Metric); VBAT_SENSE filter,100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+1,1,Bosch Sensortec,BMI088,828-1082-1-ND,U4,BMI088 (Bosch_LGA-16_3x4.5mm_P0.5mm); IMU on SPI0 (FC),FC
+1,3,Murata,GRM188R71C104KA01D,490-1532-1-ND,C12,100nF 16V (C_0603_1608Metric); BMI088 VDD decoupling,100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+1,3,Murata,GRM188R71C104KA01D,490-1532-1-ND,C30,100nF 16V (C_0603_1608Metric); BMI088 VDDIO decoupling (review decision 16),100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+1,5,Bosch Sensortec,BMP581,828-BMP581CT-ND,U5,"BMP581 (Bosch_LGA-10_2x2mm_P0.5mm_BMP581); barometer on I2C0, 0x47 (SDO, CSB high); BMP390 drop-in, < 0.1 Pa RMS (user 2 Dec)",new (user 2 Dec): BMP390 drop-in
+1,3,Murata,GRM188R71C104KA01D,490-1532-1-ND,C13,100nF 16V (C_0603_1608Metric); BMP581 decoupling,100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+1,3,TDK,MLZ1608N1R0LT000,445-6753-1-ND,L2,1uH (L_0603_1608Metric); sensor filter 3V3 -> 3V3_SENS (Bolt / FC),FC
+1,3,Murata,GRM188R61A475KAAJD,490-14373-1-ND,C14,4.7uF 10V (C_0603_1608Metric); 3V3_SENS bulk,FC; Digi-Key PN from memory - confirm
+1,1,CEVA,BNO086,1888-BNO086CT-ND,U6,"BNO086 (CEVA_LGA-28_3.8x5.2mm_P0.5mm); 9-axis IMU with fusion, SPI1",PicoBalancer
+1,1,Epson,FC-135 32.7680KA-A5,SER4103CT-ND,Y1,32.768kHz 12.5pF (Crystal_SMD_3215-2Pin_3.2x1.5mm); BNO086 XIN32 / XOUT32,PicoBalancer
+2,4,Murata,GRM1885C1H220JA01D,490-1404-1-ND,C15 C16,22pF 50V (C_0603_1608Metric); crystal load,PicoBalancer (stock); Digi-Key PN from memory - confirm
+3,5,Murata,GRM188R71C104KA01D,490-1532-1-ND,C17 C18 C19,"100nF 16V (C_0603_1608Metric); BNO086 VDD, VDDIO, CAP",100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+4,6,Yageo,RC0603FR-0710KL,311-10.0KHRCT-ND,R17 R18 R19 R20,"10k (R_0603_1608Metric); BNO086 NRST, BOOTN, PS0/WAKE, H_CSN pull-ups",PicoBalancer; Digi-Key PN by pattern - confirm
+2,4,Yageo,RC0603FR-074K7L,311-4.70KHRCT-ND,R21 R22,"4.7k (R_0603_1608Metric); BNO086 S_SDA / S_SCL pull-ups (sensor bus, unused)",Digi-Key PN by pattern - confirm
+1,3,Yageo,RC0603FR-0710KL,311-10.0KHRCT-ND,R23,10k (R_0603_1608Metric); BNO086 PS1 pull-up (SPI mode),Digi-Key PN by pattern - confirm
+1,0,-,-,,TP1,test pad (TestPoint_Pad_D1.5mm); BNO086 BOOTN (bootloader),"copper test pad, no part"
+1,0,-,-,,TP2,test pad (TestPoint_Pad_D1.5mm); GND beside TP1 (tweezers),"copper test pad, no part"
+2,2,Samtec,TMM-110-01-T-S-SM-P-TR,612-TMM-110-01-T-S-SM-P-CT-ND,P1 P2,TMM-110-01-T-S-SM-P (PinHeader_1x10_P2.00mm_Vertical_SMD_Pin1Left); Crazyflie Flow deck v2 headers,FC: trim the posts to ~1.9 mm after soldering
+1,1,JST,B2B-PH-K-S(LF)(SN),455-1704-ND,J2,"B2B-PH-K (JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical); Pi Zero 5.1 V: 5V1, GND",frame J8
+1,1,JST,BM04B-SRSS-TBT(LF)(SN),455-BM04B-SRSS-TBTCT-ND,J3,"BM04B-SRSS-TB (JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical); Pi Zero USB to the Pico: GND, D-, D+, GND",frame J7 (TBT: peel off the pick-and-place cap)
+1,1,Texas Instruments,TPS61235PRWLR,296-47376-1-ND,U7,"TPS61235P (Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm); 5.1 V boost, true disconnect",frame
+1,1,Wurth Elektronik,74438357010,732-11197-1-ND,L3,"1uH, Isat 6.2 A (Wurth 74438357010) (L_Wuerth_MAPI-4030); boost inductor",frame
+2,4,Murata,GRM21BR61E106KA73L,490-5523-1-ND,C20 C21,"10uF 25V (C_0805_2012Metric); boost input, on BAT",frame
+3,3,Samsung,CL31B226KPHNFNE,1276-3145-1-ND,C22 C23 C24,22uF 10V (C_1206_3216Metric); boost output (>= 20 uF effective),frame
+1,3,Yageo,RC0603FR-07100KL,311-100KHRCT-ND,R24,100k (R_0603_1608Metric); BOOST_EN pull-down: Pico off = Pi off,frame
+1,3,Yageo,RC0603FR-0751KL,311-51.0KHRCT-ND,R25,51k (R_0603_1608Metric); boost CC limit 2.44 A,frame: CC 2.44 A; Digi-Key PN by pattern - confirm
+1,3,Murata,GRM188R71H103KA01D,,C25,"10nF 16V (C_0603_1608Metric); CC pin, parallel to R25",frame; end of life at distributors - any 10 nF 0603 X7R; pick an active equivalent at Digi-Key (value / package / voltage as in Value)
+1,1,Texas Instruments,TPS22998RYZR,296-TPS22998RYZRCT-ND,U8,TPS22998 (Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm); ESC high-side switch ~7.5 A,frame
+1,3,Murata,GRM21BR61E106KA73L,490-5523-1-ND,C26,"10uF 25V (C_0805_2012Metric); TPS22998 VIN, at the pins",frame
+1,3,Yageo,RC0603JR-070RL,311-0.0GRCT-ND,R26,0R (R_0603_1608Metric); CT strap to GND: slowest rise ~2.5 ms,frame; Digi-Key PN by pattern - confirm
+1,3,Yageo,RC0603FR-07100KL,311-100KHRCT-ND,R27,100k (R_0603_1608Metric); ON pull-down: Pico off = motor off,frame
+1,1,Vishay Dale,WSL25125L000FEA18,WSLH-.005TR-ND,R28,"5mR 2W 2512 (Vishay WSL25125L000FEA18) (R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin); ESC current shunt, Kelvin by layout (NEW)",new
+1,1,Microchip,MCP6C04T-050E/CHY,MCP6C04T-050E/CHYTR-ND,U9,"MCP6C04T-050E/CHY (SOT-23-6); current sense amp, gain 50 (NEW)",new
+1,3,Murata,GRM188R71H103KA01D,,C27,10nF 16V (C_0603_1608Metric); VIP bypass (datasheet 5.1.4),any 10 nF 0603 X7R; pick an active equivalent at Digi-Key (value / package / voltage as in Value)
+1,3,Murata,GRM188R71C104KA01D,490-1532-1-ND,C28,100nF 16V (C_0603_1608Metric); MCP6C04 VDD bypass,100 nF 16 V X7R 0603 (stock value); Digi-Key PN from memory - confirm
+1,3,Yageo,RC0603FR-071KL,311-1.00KHRCT-ND,R29,1k (R_0603_1608Metric); output RC to the ADC (TALs board),Digi-Key PN by pattern - confirm
+1,3,Murata,GRM188R72A472KA01D,490-10739-1-ND,C29,"4.7nF 100V (C_0603_1608Metric); output RC, 34 kHz (Murata GRM188R72A472KA01D)",new (user 2 Dec)
+1,1,Sullins,PRPC040SAAN-RC,S1011EC-40-ND,J4,"ESC DYS XSD7A (); ESC seat: 1 +, 2 S, 3 / 4 -, 5-7 motor phases (no net)",ESC seat: 1x40 strip cut to 4 + 3 (frame)

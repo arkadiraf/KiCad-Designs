@@ -106,10 +106,10 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 
 | Layer | Use |
 |---|---|
-| L1 F.Cu | all parts, signals, GND pour, solid power zones: charger (SW_CHG, SYS, BAT, PMID, VBUS - the frame's areas), boost (SW_BST, 5V1), ESC (BAT at the TPS22998 VIN with a via field to the BAT plane, ESC_SW, ESC_V) |
+| L1 F.Cu | all parts, signals, GND pour, solid power zones drawn from the datasheet layouts: charger (SW_CHG, SYS, BAT, PMID, VBUS), boost (SW_BST, VIN, 5V1), ESC (BAT at the TPS22998 VIN merged with the cell's + island, ESC_SW, ESC_V) |
 | L2 In1 | GND plane |
-| L3 In2 | BAT plane |
-| L4 B.Cu | the 18650 holder, GND pour |
+| L3 In2 | BAT copper only where needed (a 5.5 mm band from the + island to the boost, a 3.2 mm strip under the Pico to the charger and R15), signals (SPI1 / deck, BNO086 control), GND fill (2 Dec) |
+| L4 B.Cu | the 18650 holder and its via islands, long crossings (5V1, VSYS, DShot, ISNS_OUT), GND pour |
 
 * **The frame's blocks, mirrored to the top.** The frame's charger, Pico-switch and boost blocks are bottom-side
   layouts. Mirroring a bottom layout across a horizontal line gives a valid top-side layout with the same pad geometry,
@@ -120,8 +120,8 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
   solid (no thermal spokes).
 * The holder's locating pegs pass through the board: the holder sits on the centre line, 2 mm toward the USB end, so
   the three peg holes land between parts (one between the Pico's pin rows) and the frame's D+/D- crossover (B.Cu)
-  stays clear of its - contact. The charger's BAT zone reaches the BAT plane through two vias at C5 (beside the -
-  contact): enough for the 2.82 A charge current, but no margin; add vias there if the copper is reworked.
+  stays clear of its - contact. The charger's BAT copper reaches the In2 BAT strip through four vias at C5 (2.82 A
+  charge current); the BQ25606 exposed pad has 3 x 3 thermal vias, the boost's PGND / output ground 7 GND vias.
 * The Pico 2 W antenna end has a copper keep-out on every layer.
 * The stock GCT USB4105 land pattern breaks the 0.26 mm hole-clearance rule at its own pegs; it is the frame's J10 part,
   approved there as a rule exception (`Pico2W_TestBoard.kicad_dru`, scoped to J1).
@@ -146,43 +146,25 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 | PRPC header drawing (section 11) | ESC seat holes 1.0 mm / pads 1.7 mm = the recommended layout; the + post carries the ESC current soldered at both ends (< 1 mOhm) |
 | Clean-up (dangling vias) | checked after routing (DRC) |
 
-## Status (1 Dec 2026): placement reworked (120 x 70 mm body), re-route needed
+## Status (2 Dec 2026): routed, fabrication outputs ready
 
-* Schematic: NETLIST OK, ERC 0 errors (1 accepted warning). Pre-route DRC 0 errors.
-* Main body extended to 120 x 70 mm (163.6 x 70.1 mm with the USB tab and the motor arm), parts pushed outwards, the
-  holder's BAT / GND via islands trimmed until no part sits over them (BAT 110 vias, GND 77). The + island is also
-  solid F.Cu BAT copper joined to the TPS22998 VIN zone, so the ESC is fed from the cell contact on the top layer (the
-  BAT plane in parallel; the island's 1 mm via grid runs up to U8, no separate VIN via field); R27 (ON pull-down) moved in line with U8 pin 10, beyond R26.
-* USB / charger area (1 Dec): J1 and SW1 stay on the tab (CC resistors R1 / R2 beside J1); the charger core (BQ25606,
-  L1, its capacitors and the frame's copper areas) moved down into the clear lower-left area with its resistors and
-  LED spread out; a solid F.Cu **GND path** runs from J1's GND pins / shield straight to the GND island (also F.Cu),
-  so signals from J1 cross it on B.Cu. GND island 121 vias. The cell NTC **TH1 is fitted** (R8 DNP), at the holder's
-  edge beside the cell. VBUS is routed 1.0 mm (3.2 A).
-* **Placement finished (1 Dec) against the layout rules** (AGENTS.md 5b, `tools/layout_check.py --opt`): every
-  fine-pitch IC (U1, U4, U5, U6, U7, U8) has its decoupling caps at the pins, each side in one row / column with the
-  caps' orientation and the resistors aligned after them (0 alignment issues); courtyard gaps >= 0.5 mm everywhere,
-  1.0 mm where nothing constrains them, no unrelated part within 2 mm of a fine-pitch IC; `flip180: none`; no via under
-  a part. BNO086 crystal moved beside its XIN / XOUT pins with the load caps in line. The ESC current-sense RC (R29 / C29) sits at
-  the Pico ADC pin (GP27, pin 32), on the pin's line (routing guideline rule 19), and the VBAT / 2 filter cap C11
-  at GP26 (pin 31) in the same column (R15 / R16 stay at the battery end); the Pico
-  switch (TPS22810 block) moved to the bottom edge between the charger and the Pico, one line ending at Pico pin 39
-  (VSYS): air wires 1903 -> 1821 mm; sensors at their buses: BMI088 centred on its SPI0 pins, BNO086 beside its SPI1
-  pins on the bus's way to the deck header, BMP581 and the I2C pull-ups at the I2C pins (Pico left edge): 1785 mm; Pi connectors J3 (USB) / J2 (5V1) at the bottom
-  edge next to the Pico's USB end, 5V1 from the boost on B.Cu (1.0 mm, 3 vias); flow-deck headers at the bottom edge;
-  antenna keep-out 2.5 mm longer toward the top; board title mid-top: 1692 mm; assembly drawings:
-  [values / names](docs/Pico2W_TestBoard_assembly_values.pdf) and [reference designators](docs/Pico2W_TestBoard_assembly_refs.pdf)
-  at the same spots (`tools/export_assembly.sh`; hand assembly by default, `TB_ASSEMBLY=machine` puts the designators on
-  the silkscreen); rules in [docs/placement_guidelines](../docs/placement_guidelines/PLACEMENT_GUIDELINES.md); C6 stays on U1's REGN pin line. Frame-block parts have absolute
-  positions (`PART_SET`); their copper areas follow through same-net bridge zones (`zone_bridges()`). Pour preview
-  without routes: DRC 0 ([docs/layout_zones_preview.png](docs/layout_zones_preview.png), power zones only).
-* Routing: the old routes (`tools/routes.json`, 40 of 63 nets) no longer match the placement: full re-route.
-  ```sh
-  cd tools
-  bash k10.sh python3 gen_pcb.py geom && bash k10.sh python3 layout_check.py --opt && bash render_place.sh 200
-  ROUTER_PASSES=2 nohup python3 -u router.py tb > ../build/router.log &            # detached
-  cp ../build/tb_routes.json routes.json && bash k10.sh python3 gen_pcb.py finish   # pours, DRC
-  ```
-  Raise VBUS to 1.0 mm where it is a track (routing guideline).
+* **Fabrication package:** [fabrication/](fabrication/) - OSH Park 4-layer Gerber zip, top / bottom stencils, positions,
+  BOM with Digi-Key numbers ([fabrication/README.md](fabrication/README.md)). Final DRC (KiCad 10, pours filled):
+  **0 errors, 0 unconnected pads, schematic parity checked**.
+* **Layout from the datasheets** (placement rule 9, routing step 0): BQ25606 (SLUSCK6C 12.1), TPS61235P (SLVSCK4A
+  Figure 39), TPS22810, TPS22998, MCP6C04 (VREF = VSS, one via); copper areas drawn from the placed pads
+  (`charger_zones()`, `boost_zones()`). Placement checks at zero: courtyards >= 0.5 mm (1.0 mm where a value label
+  sits between parts), 0 alignment issues, `flip180: none`, no via under a part, every label on its rule spot.
+* **Routing** in the guideline order, each step reviewed: 0 datasheet patterns, 1 power, 2 decoupling (23 pairs),
+  3 fast lines (USB, SPI0 / SPI1, DShot with its 100 R at the ESC header, crystal), 4 analog (Kelvin lines, ISNS_OUT,
+  VBAT / 2 divider moved to the ADC pin), 5 regular signals on F / In2 / B with hand escape vias at the BNO086, the
+  Pico / BMI088 strip, USB-C CC2 and the BMP581. Final routes: `tools/routes.json`.
+* **Parts changed on 2 Dec:** barometer **BMP581** (BMP390 drop-in, datasheet land pattern), C29 Murata
+  GRM188R72A472KA01D (4.7 nF 100 V).
+* Renders: [docs/r3d_iso.png](docs/r3d_iso.png), [top](docs/r3d_top.png), [bottom](docs/r3d_bottom.png); per-layer
+  copper: `docs/route_final_*.png`; assembly drawings: [values / names](docs/Pico2W_TestBoard_assembly_values.pdf),
+  [reference designators](docs/Pico2W_TestBoard_assembly_refs.pdf).
+* Before soldering: re-check the ESC's + / S / - / - pad order on the real ESC (it sits on top here, seat mirrored).
 
 ## Regenerate
 
@@ -197,6 +179,7 @@ bash k10.sh python3 layout_check.py --opt    # air wires, 180° flips, vias unde
 bash export_assembly.sh                      # assembly PDFs: values / names and reference designators
 python3 router.py tb && cp ../build/tb_routes.json routes.json   # router (minutes; output frozen in routes.json)
 bash k10.sh python3 gen_pcb.py finish        # routes + planes / pours, DRC
+python3 export_bom.py && bash export_fab.sh   # BOM (Digi-Key) + Gerbers / drill / stencils / positions -> ../fabrication
 ```
 
 KiCad 10 in the cloud container: `sudo bash ../tools/setup_kicad10.sh` (see ../AGENTS.md section 4).
