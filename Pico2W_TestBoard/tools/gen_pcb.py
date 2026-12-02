@@ -185,9 +185,10 @@ PART_SET = {
     # from SW pins 19 / 20, joined through BTST cap C7's SW pad (a 3.7 x 1.9 mm SW area); (3) SYS caps at L1's SYS end
     # (C4 above it) and at the SYS pins (C3, its GND pad on GND pins 17 / 18), C5 on the BAT pins, one column x -40.06;
     # (6) REGN cap C6 above, its track straight up between the PMID area and C7 (pins 23 / 22 / 21 exit in the parts'
-    # order). Rows y -13.75 (C2, C7) and -10.7 (C8, C6), all horizontal;
+    # order). Rows y -13.75 (C2, C7) and -10.7 (C8, C6), all horizontal, in two
+    # columns (C8 over C2: a straight PMID strip; C6 over C7: the REGN track jogs right into C6 above C7);
     # gaps 0.5 mm at the IC, wider where a value label sits between two parts (rule 27). Copper: charger_zones()
-    "C2": (-48.5, -13.75, 180), "C7": (-44.7, -13.75, 0), "C8": (-49.0, -10.7, 180), "C6": (-45.22, -10.7, 0),
+    "C2": (-48.5, -13.75, 180), "C7": (-44.7, -13.75, 0), "C8": (-48.5, -10.7, 180), "C6": (-44.7, -10.7, 0),
     "L1": (-40.3, -12.6, 0), "C4": (-40.06, -8.3, 180), "C3": (-40.06, -16.9, 180), "C5": (-40.06, -19.9, 0),
     "C1": (-51.0, -17.3, None), "D1": (-51.0, -21.1, 270), "R7": (-51.0, -24.85, 90),
     # 2.85 mm pitch (1.25 mm courtyard gaps): room for each vertical part's value to its left (label rule, 1 Dec)
@@ -584,7 +585,8 @@ def frame_copper(board):
               (px, py + math.copysign(0.55, ey - py))
         tracks.append(("GND", 0.2, [(px, py), end], "F"))
     c6, c7 = padk("C6", "1"), padk("C7", "1")         # REGN up between the PMID area and C7, into C6; BTST straight up
-    tracks.append(("REGN", 0.2, [u1["22"], (u1["22"][0], c6[1])], "F"))
+    tracks.append(("REGN", 0.2, [u1["22"], (u1["22"][0], c6[1] - 1.6), (c6[0], c6[1] - 1.6 + (c6[0] - u1["22"][0])),
+                                  c6], "F"))
     tracks.append(("BTST", 0.25, [padk("U1", "21"), (padk("U1", "21")[0], c7[1])], "F"))
     tracks.append(("PMID", 0.25, [u1["23"], (u1["23"][0], u1["23"][1] + 1.1)], "F"))
     a7, b7 = padk("J1", "A7"), padk("J1", "B7")        # CHG_DM: A7 / B7 joined round the west pad ends
