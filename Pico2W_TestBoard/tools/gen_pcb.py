@@ -628,6 +628,12 @@ def frame_copper(board):
     tracks.append(("BOOST_EN", 0.2, [en, (en[0], en[1] - 0.45), (r24[0], en[1] - 0.45), r24], "F"))
     g1, c22g = q("U7", "1"), q("C22", "2")             # PGND pin 1 -> C22's GND pad (output loop, Figure 39)
     tracks.append(("GND", 0.5, [(g1[0] - 0.3, g1[1]), (c22g[0], c22g[1] - 0.9)], "F"))
+    # two more GND vias for the boost's heat (user 2 Dec; the package sheds ~95 % of its heat through its pins):
+    # free spots from the router's clearance maps, each tied to its pad by a 0.4 mm track
+    for (vx, vy), (px, py) in (((166.1, 97.0), (g1[0] - 0.3, g1[1])), ((165.35, 96.35), c22g)):
+        v = (vx - ORIGIN_X, ORIGIN_Y - vy)
+        tracks.append(("GND", 0.4, [v, (px, py)], "F"))
+        vias.append(("GND", *v))
     c5x, c5y = padk("C5", "1")                         # charger BAT -> BAT plane: 3 vias below C5 (placed before the
     for dx in (-0.9, 0.0, 0.9, 1.8):                   # holder's GND island, which then fills round them); 4 vias
                                                        # for the 2.8 A charge current (In2 BAT strip; U1 13 / 14 none)
