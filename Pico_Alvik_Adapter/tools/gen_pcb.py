@@ -258,6 +258,9 @@ def silk(board):
         if ref == "D1":
             add_text(board, txt, x - 3.4, y, B, VALUE_H, mirror=True)
             continue
+        if ref == "R1":                                         # right of R1 is the TX tag of J1 pin 1
+            add_text(board, txt, x - 2.75, y, B, VALUE_H, mirror=True)
+            continue
         add_text(board, txt, x + 2.9, y, B, VALUE_H, mirror=True)
     d1 = board.FindFootprintByReference("D1")
     diode_mark(board, d1, pcbnew.ToMM(d1.GetPosition().y) + 2.0)
