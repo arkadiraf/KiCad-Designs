@@ -241,7 +241,8 @@ ESC_BOTTOM = {
 
 PLACE_TOP = {
     "U3": (PICO_C[0], PICO_C[1], PICO_ROT),
-    "R12": (-34.0, 15.0, 90),                   # DShot 100R beside GP19 (pin 25, left row near the antenna end)
+    "R12": (51.0, -0.2, 0),                     # DShot 100R at the ESC header (user 2 Dec): beside J4 pin 2 (S), below
+                                                # the shunt; protects GP19 from the ESC cable
     # BMI088 + BMP390 + 3V3_SENS filter + I2C pull-ups: bottom band, right of the Pico
     # SPI / I2C sensors at their buses (user 1 Dec): BMI088 centred on its SPI0 pin span (Pico right edge, y -6.7..-22)
     # with a 3.6 mm fan-out channel; C12 on pin 11, C14 / L2 stacked above (one column), C30 under pin 3
