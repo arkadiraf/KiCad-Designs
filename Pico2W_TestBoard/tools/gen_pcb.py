@@ -526,7 +526,7 @@ def _kz(board):
 def charger_zones(board):
     """BQ25606 copper areas (datasheet 12.1, placement rule 9), from the placed pads (KiCad coordinates, y down):
     SW: pins 19 / 20 -> C7's SW pad -> L1 pad 1, kept small; PMID: pin 23 straight up into C2, a strip on to C8;
-    SYS: L1 pad 2 -> C4 above / C3 below -> along under C3 into pins 15 / 16; BAT: pins 13 / 14 -> C5."""
+    SYS (from 0.5 mm inside C4's SYS pad): L1 pad 2 -> C4 above / C3 below -> along under C3 into pins 15 / 16; BAT: pins 13 / 14 -> C5."""
     P, G = _kz(board)
     sw, l1, c7 = P("U1", "19"), P("L1", "1"), P("C7", "2")
     pm, c2, c8 = P("U1", "23"), P("C2", "1"), P("C8", "1")
@@ -539,7 +539,7 @@ def charger_zones(board):
          ("PMID", [(pm[0] - 0.17, pm[1] + 0.06), (pm[0] + 0.15, pm[1] + 0.06), (pm[0] + 0.15, c2[1] - 0.8),
                    (c8[0] + 0.5, c2[1] - 0.8), (c8[0] + 0.5, c8[1] - 0.7), (c8[0] + 0.03, c8[1] - 0.7),
                    (c8[0] + 0.03, c2[1] + 1.0), (pm[0] - 0.17, c2[1] + 1.0)]),
-         ("SYS", [(l2[0] - 0.49, c4[1] + 0.68), (l2[0] + 0.49, c4[1] + 0.68), (l2[0] + 0.49, sy[1] + 0.35),
+         ("SYS", [(l2[0] - 0.49, c4[1] + 0.2), (l2[0] + 0.49, c4[1] + 0.2), (l2[0] + 0.49, sy[1] + 0.35),
                   (sy[0] + 0.64, sy[1] + 0.35), (sy[0] + 0.64, sy[1] + 0.15), (sy[0] - 0.26, sy[1] + 0.15),
                   (sy[0] - 0.26, sy[1] - 0.52), (l2[0] - 0.49, sy[1] - 0.52)]),
          ("BAT", [(bt[0] - 0.26, bt[1] - 0.13), (bt[0] + 0.44, bt[1] - 0.13), (bt[0] + 0.44, bt[1] + 0.1),
@@ -629,7 +629,8 @@ def frame_copper(board):
     g1, c22g = q("U7", "1"), q("C22", "2")             # PGND pin 1 -> C22's GND pad (output loop, Figure 39)
     tracks.append(("GND", 0.5, [(g1[0] - 0.3, g1[1]), (c22g[0], c22g[1] - 0.9)], "F"))
     c5x, c5y = padk("C5", "1")                         # charger BAT -> BAT plane: 3 vias below C5 (placed before the
-    for dx in (-0.9, 0.0, 0.9):                        # holder's GND island, which then fills round them)
+    for dx in (-0.9, 0.0, 0.9, 1.8):                   # holder's GND island, which then fills round them); 4 vias
+                                                       # for the 2.8 A charge current (In2 BAT strip; U1 13 / 14 none)
         tracks.append(("BAT", 0.4, [(c5x, c5y), (c5x + dx, c5y - 2.2)], "F"))
         vias.append(("BAT", c5x + dx, c5y - 2.2))
     g2 = padk("U2", "2")                               # TPS22810 GND: outward (-x) to a via
@@ -944,7 +945,7 @@ def power_copper(board):
         dp._add_via(board, net, *K(x, y))
     zones = zones + z3
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4"), ("U5", "3")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4"), ("U5", "3"), ("U1", "13"), ("U1", "14")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones if l != "I"]   # In2 areas fill round the vias
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
