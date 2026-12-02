@@ -271,7 +271,9 @@ PLACE_TOP = {
     # VBAT / 2 filter cap at the ADC as well (pin 31, GP26): same column as C29, VBAT_SENSE pad on the pin's line
     "C11": (-30.0, -8.49, 90),
     "R8": (-36.7, -24.85, 270),                            # TS 10k stand-in (DNP: TH1 fitted)
-    "R15": (27.5, 16.0, 0), "R16": (31.55, 16.0, 0),   # VBAT / 2
+    # VBAT / 2 divider at the ADC (user 2 Dec): R15 on pin 31's line (BAT pad on a via to the In2 BAT plane), R16 right
+    # above it, their VBAT_SENSE pads in one column -> C11 -> pin 31; the 50k node stays a few mm long
+    "R15": (-33.3, -9.27, 0), "R16": (-33.3, -6.73, 180),
 }
 
 
@@ -1024,7 +1026,7 @@ BLOCK_TITLES = [
     ("IMU2 BNO086 (SPI1)", ["U6", "Y1", "C15", "C16", "C17", "C18", "C19", "R17", "R18", "R19", "R20", "R21", "R22",
                             "R23", "TP1", "TP2"]),
     ("BARO (I2C)", ["U5", "C13", "R13", "R14"]),
-    ("ADC", ["R29", "C29", "C11"]),                # RC filters of the two ADC inputs (pins 31 / 32)
+    ("ADC", ["R29", "C29", "C11", "R15", "R16"]),  # RC filter / divider of the two ADC inputs (pins 31 / 32)
 ]
 
 
