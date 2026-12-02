@@ -125,6 +125,8 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
 ## 5c. Routing guidelines
 
 Route in this order and size power for its current: see [docs/routing_guidelines/ROUTING_GUIDELINES.md](docs/routing_guidelines/ROUTING_GUIDELINES.md).
+0. the datasheet layout pattern round each IC first (hot loop, SW node, local power areas, each pin's link to its
+   own caps / control parts, as the layout example draws it; ROUTING_GUIDELINES section 0),
 1. power paths (width from the current: IPC-2221 table; zones above 3 A; one via per amp; small switching loops),
 2. decoupling caps, each to its IC pin, right after the main power path (the router does them first: `route_pair`),
 3. fast data lines (USB pairs, SPI clock, DShot, crystals: short, over an unbroken GND plane),

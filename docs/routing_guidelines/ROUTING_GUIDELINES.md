@@ -2,6 +2,8 @@
 
 How the boards in this repository are routed, in the order they are routed:
 
+0. **Datasheet pattern round each IC**: the copper of the IC's recommended layout (hot loop, SW node, local power
+   areas, the short links from its pins to its own caps, inductor and control parts), IC by IC (section 0).
 1. **Power paths**: battery, charger, regulators, motor / ESC current. Width sized for the current.
 2. **Decoupling caps**: each cap to its IC pin (and its GND via), right after the main power path (section 1.4).
 3. **Fast data lines**: SPI, USB, DShot, crystals.
@@ -16,6 +18,24 @@ Each section gives the rules, then how the generators and `router.py` apply them
 L1 F.Cu, L2 In1 GND plane, L3 In2 power plane (BAT), L4 B.Cu. Two-layer boards: 1 oz both sides, GND pours.
 
 ---
+
+## 0. Datasheet pattern round each IC (routed first)
+
+Placement put each IC's parts where its datasheet layout example shows them (PLACEMENT_GUIDELINES rule 9); routing
+starts by drawing that example's copper, before any other net, so nothing routed later can take its room:
+
+* **What:** for each IC with a layout example (regulators, chargers, switchers, load switches, current-sense amplifiers,
+  crystals), the copper the figure shows: the hot loop (input cap -> switch -> GND), the SW node to the inductor, the
+  local power areas (VIN / VOUT / PMID / SYS ...), each pin's short link to its own cap or control part (BTST, REGN,
+  CC / COMP, FB, EN pull-down, CT, VREF), the AGND / PGND joins and the GND vias the figure places. Pins that leave
+  the IC's circuit (to another block) end in a stub or via at the pattern's edge; the later steps carry them on.
+* **How:** as zones, hand tracks and vias computed from the placed pads (`charger_zones()`, `boost_zones()`,
+  `frame_copper()`, `esc_layout()` in `Pico2W_TestBoard/tools/gen_pcb.py`), so they follow the parts when placement
+  changes; the router sees them as fixed copper. Map the figure onto the IC's orientation pin by pin, as for placement.
+* **Check** each pattern against its figure before step 1 (a close-up render of the copper per IC), and the escape of
+  every pin that leaves the pattern (a pin boxed in by the pattern's copper means the pattern or the placement is
+  wrong: test board, TPS61235P CC pin, 2 Dec).
+* ICs without a layout example (sensors, MCU modules): their decoupling caps are routed in step 2.
 
 ## 1. Power paths
 
@@ -129,7 +149,7 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 
 | Guideline | How it is applied |
 |---|---|
-| Order power -> decoupling -> fast -> analog -> regular | power copper is drawn by `gen_pcb.py` as zones, via fields and hand stubs before the router runs (`power_copper`); then `router.py` routes the **decoupling pairs** first (`decoupling_pairs()` in `gen_pcb.py` writes them to the geometry: each 2-pad cap with a GND pad and the nearest IC pin of its net within 6 mm; `Board.route_pair()` routes cap -> pin as a two-pin connection, skipped when a zone already joins them), then `POWER_NETS`, then signals by length. **To do:** give the router a class order (fast, analog, regular) from a `NET_CLASS` map in the design file |
+| Order IC patterns -> power -> decoupling -> fast -> analog -> regular | the datasheet patterns round the ICs (section 0) and the power copper are drawn by `gen_pcb.py` as zones, via fields and hand stubs before the router runs (`power_copper`); then `router.py` routes the **decoupling pairs** first (`decoupling_pairs()` in `gen_pcb.py` writes them to the geometry: each 2-pad cap with a GND pad and the nearest IC pin of its net within 6 mm; `Board.route_pair()` routes cap -> pin as a two-pin connection, skipped when a zone already joins them), then `POWER_NETS`, then signals by length. **To do:** give the router a class order (fast, analog, regular) from a `NET_CLASS` map in the design file |
 | Width per current | `WIDTHS` (per net) and `POWER_NETS` in the design file -> `export_geom(extra=...)`; zones for > 3 A. **To do:** derive the width from a per-net current (`NET_CURRENT`) with the table above, and fail the export if a track width is below it |
 | Vias per amp | via fields in `power_copper` / `holder_islands`; `plane_fanout` adds `FANOUT_N` vias at high-current pads |
 | Distance of analog from noise | **To do:** per-net extra clearance in `router.py` (the geometry already carries per-net settings) for analog nets against `NOISY` nets (SW nodes, motor, SPI SCK, DShot) |
@@ -144,8 +164,8 @@ charger set / sense pins (ICHG, ILIM, TS), regulator feedback.
 |---|---|---|---|
 | Power, high current | cell + / - (holder contacts) | up to ~14 A (ESC 9 A burst + boost input ~4.6 A + logic) | B.Cu islands, 64 / 30 vias, BAT / GND planes |
 | | BAT -> ESC switch -> shunt -> ESC + (ESC_SW, ESC_V) | 7 A cont, 9 A burst | F.Cu zones (frame layout); the VIN zone merges with the + island's F.Cu copper (110 vias) |
-| | charger: VBUS, PMID, SW_CHG, SYS, BAT | 3.2 A in, 2.8 A charge | the frame's zones round the BQ25606; 3 BAT vias at C5 |
-| | boost: SW_BST, 5V1 | ~5 A peak in the inductor, 2.44 A out | the frame's zones; 5V1 to the Pi connector J2 on B.Cu: 1.0 mm track, 3 vias at C24 |
+| | charger: VBUS, PMID, SW_CHG, SYS, BAT | 3.2 A in, 2.8 A charge | datasheet-pattern zones round the BQ25606 (`charger_zones`, SLUSCK6C 12.1); 3 BAT vias at C5 |
+| | boost: SW_BST, 5V1 | ~5 A peak in the inductor, 2.44 A out | datasheet-pattern zones (`boost_zones`, SLVSCK4A Figure 39); 5V1 to the Pi connector J2 on B.Cu: 1.0 mm track, 3 vias under C23 |
 | Power, low current | VSYS, VSYS_SW, 3V3, 3V3_SENS | 0.5 A, 0.3 A, mA | 0.5 / 0.25 mm tracks |
 | Fast | USB_DP / USB_DM (Pico -> Pi), CHG_DP / CHG_DM (USB-C -> charger), SPI0 (BMI088), SPI1 (deck, BNO086), DShot1, IMU2_XIN / XOUT | see section 2 | pair hand routes for CHG_D± (frame), router for the rest |
 | Analog | VBAT_SENSE, ESC_ISENSE, ISNS_P / ISNS_N, ISNS_OUT, TS, ICHG, ILIM, 3V3_SENS | µA - mA | Kelvin lines from the shunt sense pads, RC at the ADC |
