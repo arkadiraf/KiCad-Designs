@@ -111,13 +111,13 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 | L3 In2 | BAT copper only where needed (a 5.5 mm band from the + island to the boost, a 3.2 mm strip under the Pico to the charger and R15), signals (SPI1 / deck, BNO086 control), GND fill (2 Dec) |
 | L4 B.Cu | the 18650 holder and its via islands, long crossings (5V1, VSYS, DShot, ISNS_OUT), GND pour |
 
-* **The frame's blocks, mirrored to the top.** The frame's charger, Pico-switch and boost blocks are bottom-side
-  layouts. Mirroring a bottom layout across a horizontal line gives a valid top-side layout with the same pad geometry,
-  so `gen_pcb.py` copies them as (x + dx, dy - y), finds each part's top rotation by matching its pads, and mirrors
-  their copper areas the same way. The ESC block is mirrored in the same way.
-* The ESC path is the frame's: cell + contact -> BAT plane -> via field -> BAT zone at the TPS22998 -> ESC zones -> seat
-  pad 1; return through the seat's GND pins into the GND plane and pours. Holder contacts and seat GND pins connect
-  solid (no thermal spokes).
+* **Power blocks from the datasheet layouts** (2 Dec, placement rule 9 / routing step 0): the charger (BQ25606,
+  SLUSCK6C 12.1) and the boost (TPS61235P, SLVSCK4A Figure 39) are placed and their copper areas drawn from the placed
+  pads (`charger_zones()`, `boost_zones()`); the Pico switch and the ESC block keep the frame's circuits (the ESC block
+  mirrored from the frame's bottom-side layout, its copper computed in `esc_layout()`).
+* The ESC path: cell + contact -> the + island (B.Cu, 88 vias, joined on F.Cu to the TPS22998 VIN area) -> ESC_SW ->
+  Kelvin shunt -> ESC_V -> seat pad 1; the boost takes BAT from the island through the 5.5 mm In2 band. Return through
+  the seat's GND pins into the GND plane and pours. Holder contacts and seat GND pins connect solid (no thermal spokes).
 * The holder's locating pegs pass through the board: the holder sits on the centre line, 2 mm toward the USB end, so
   the three peg holes land between parts (one between the Pico's pin rows) and the frame's D+/D- crossover (B.Cu)
   stays clear of its - contact. The charger's BAT copper reaches the In2 BAT strip through four vias at C5 (2.82 A

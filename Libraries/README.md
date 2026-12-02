@@ -22,6 +22,7 @@ the symbol points at it instead of duplicating it.
 | `KD_Power` | **TPS61235P** 5.1 V boost | 9 | `KD_Power:Texas_RWL_VQFN-HR-9_2.5x2.5mm_P0.5mm` | Drone_1S frame (optional) |
 | `KD_Sensors` | **BMI088** IMU | 16 | `KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm` | Drone_1S FC |
 | `KD_Sensors` | **BMP390** barometer (and the obsolete BMP388, same pins) | 10 | `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm` | Drone_1S FC |
+| `KD_Sensors` | **BMP581** barometer (BMP390 pinout and package, < 0.1 Pa RMS) | 10 | `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581` (datasheet land pattern: pads 0.30 x 0.325 mm, +25 um per side) | Pico2W_TestBoard; Drone_1S FC next revision (review item 32) |
 | `KD_Modules` | **Raspberry Pi Pico 2 W**, castellated SMD (plus the underside TP1–3 USB, TP6 BOOTSEL and SWD pads) | 47 | `KD_Modules:RPi_Pico_2_W_SMD_Castellated` | Drone_1S FC |
 | `KD_Connectors` | **Bitcraze female deck connector** 1×10 2.00 mm SMD (Crazyflie decks) | stock `Connector_Generic:Conn_01x10` | `KD_Connectors:Bitcraze_FemaleDeck_1x10_P2.00mm_SMD` | Drone_1S frame (first layout) |
 | `KD_Connectors` | **Sullins NPPN101BFLD-RC** 1×10 2.00 mm SMD socket, layout D (drawing 10489: 0.90 × 2.0 mm pads, ±1.6 mm stagger, 4.6 mm high) | stock `Connector_Generic:Conn_01x10` | `KD_Connectors:Sullins_NPPN101BFLD_1x10_P2.00mm_SMD` | Drone_1S frame J5/J6 |
@@ -57,6 +58,7 @@ are listed in [sources/SOURCES.md](sources/SOURCES.md).
 | TPS61235P | **TI datasheet SLVSCK4A**, Redherring32/Xbox-Portable, k5utd/Cobalt-Cowboy, unsurv/unsurv-offline | **TI RWL0009A land pattern** = footprint after adding the SW-pad tab (0.975 × 0.3 mm) | **confirmed** against the datasheet |
 | BMI088 | **Bosch BST-BMI088-DS001 rev 1.9** (4 GNDA, 6 GNDIO; pin 2 NC to GND), Crazyflie Bolt 1.1, murexrobotics, bit-bots | **Bosch landing pattern 8.2**: 0.25 × 0.675 mm pads at ±1.2625 / ±2.0125 (replaces the ArduPilot 0.35 × 0.59 pads) | **confirmed** |
 | BMP388 / **BMP390** | **Bosch BST-BMP390-DS002** (same pinout as BMP388), Crazyflie Bolt 1.1, leelili444, VENDETTAFC, tvc-drone, NxtPX4v2 | Bosch BMP390 bottom-view pads = OpenAXES = KiCad generator | **confirmed**; BMP388 obsolete, BMP390 symbol added |
+| **BMP581** | **Bosch BST-BMP581-DS004** (table 28 pinout, section 8.2 land pattern; user upload 2 Dec 2026) | same pins and pad positions as the BMP390; pads from Fig. 32 | **confirmed** (2 Dec 2026) |
 | Pico 2 W | Pico 2 W datasheet §2.1 (same pinout as Pico / Pico W) | datasheet Fig. 5; TP1–3 / TP6 and SWD names from the module's bottom silkscreen (photo); TP1–3 also = Pico 2 datasheet Fig. 5 | good (TP positions corrected after the photo) |
 | Bitcraze female deck | — | Bitcraze female deck connector drawing (bitcraze/hardware) | good |
 
