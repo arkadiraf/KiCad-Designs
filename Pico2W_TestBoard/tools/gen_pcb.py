@@ -940,12 +940,18 @@ def power_copper(board):
         dp._add_track(board, net, w, kpts(pts), lay[l])
     for net, x, y in vias:
         dp._add_via(board, net, *K(x, y))
+    # BQ25606 exposed pad (pin 25, GND): 3 x 3 thermal vias at 0.9 mm pitch (user 2 Dec; datasheet 12.1 item 7:
+    # sufficient thermal vias under the IC to the GND planes); the board's 0.6 / 0.3 mm via (min hole 0.3 mm)
+    ex, ey = pad_xy(board, "U1", "25")
+    for dx in (-0.9, 0.0, 0.9):
+        for dy in (-0.9, 0.0, 0.9):
+            dp._add_via(board, "GND", *K(ex + dx, ey + dy))
     z3, v3 = holder_islands(board, zones)
     for net, x, y in v3:
         dp._add_via(board, net, *K(x, y))
     zones = zones + z3
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4"), ("U5", "3"), ("U1", "13"), ("U1", "14")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4"), ("U5", "3"), ("U1", "13"), ("U1", "14"), ("U1", "25")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones if l != "I"]   # In2 areas fill round the vias
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
