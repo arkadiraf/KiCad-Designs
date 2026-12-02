@@ -199,7 +199,7 @@ BOM = [
     ("C27", "10nF 16V", "Device:C", _C, "VIP bypass (datasheet 5.1.4)"),
     ("C28", "100nF 16V", "Device:C", _C, "MCP6C04 VDD bypass"),
     ("R29", "1k", "Device:R", _R, "output RC to the ADC (TALs board)"),
-    ("C29", "4.7nF 16V", "Device:C", _C, "output RC, 34 kHz"),
+    ("C29", "4.7nF 100V", "Device:C", _C, "output RC, 34 kHz (Murata GRM188R72A472KA01D)"),
     # ESC seat: plated holes built by gen_pcb.py from the frame DXF geometry (no library footprint)
     ("J4", "ESC DYS XSD7A", "Connector_Generic:Conn_01x07", "", "ESC seat: 1 +, 2 S, 3 / 4 -, 5-7 motor phases (no net)"),
 ]
@@ -401,5 +401,5 @@ if __name__ == "__main__":
 DIGIKEY_NEW = {
     "R28": ("Vishay Dale", "WSL25125L000FEA18", "WSLH-.005TR-ND", "5 mOhm 1 % 2 W 2512, in stock"),
     "U9": ("Microchip", "MCP6C04T-050E/CHY", "MCP6C04T-050E/CHYTR-ND", "current sense amp, gain 50, SOT-23-6"),
-    "C29": ("Murata", "GRM188R71H472KA01D", "", "4.7 nF 50 V X7R 0603 (stock value, MPN to confirm)"),
+    "C29": ("Murata", "GRM188R72A472KA01D", "490-10739-1-ND", "4.7 nF 100 V X7R 0603 (user 2 Dec, cut tape)"),
 }
