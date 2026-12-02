@@ -254,10 +254,10 @@ PLACE_TOP = {
     "U5": (-35.9, 2.15, 270), "C13": (-35.9, 4.95, 0), "R13": (-30.55, 3.5, 0), "R14": (-30.55, 0.9, 0),
     # BNO086 cluster: top band, right of the Pico's antenna end (spread for routing, 1 Dec)
     # BNO086 (final, 1 Dec): C17 (VDD pin 3) and C18 (VDDIO pin 28) in a row above; C19 on the CAP pin's line; the
-    # crystal beside its XIN / XOUT pins (right side) with the load caps in a column; strap resistors in two rows
+    # crystal beside its XIN / XOUT pins (right side); C19 1 mm out from U6 (user 2 Dec: room for the RST escape via) with the load caps in a column; strap resistors in two rows
     # moved 11 mm down (user 1 Dec): beside its SPI1 pins (Pico right edge, y 0.9..16.1), on the bus's way to P2
     "U6": (1.5, 8.5, 0), "Y1": (5.9, 8.88, 90), "C15": (8.9, 10.9, 90), "C16": (8.9, 6.85, 270),
-    "C17": (1.75, 13.5, 90), "C18": (4.3, 13.5, 90), "C19": (-2.05, 8.47, 270),
+    "C17": (1.75, 13.5, 90), "C18": (4.3, 13.5, 90), "C19": (-3.05, 8.47, 270),
     "R17": (11.45, 13.45, 90), "R18": (14.0, 13.45, 90), "R19": (16.55, 13.45, 90), "R20": (19.1, 13.45, 90),
     "R21": (11.45, 7.9, 270), "R22": (14.0, 7.9, 90), "R23": (16.55, 7.9, 90),
     "TP1": (22.5, 13.45, 0), "TP2": (22.5, 17.9, 0),
@@ -858,8 +858,10 @@ def fast_hand_routes(board):
     dm, dp = pad_xy(board, "U3", "TP2"), pad_xy(board, "U3", "TP3")
     jm, jp = pad_xy(board, "J3", "2"), pad_xy(board, "J3", "3")
     top = jm[1] + 0.77                                 # J3 pin top edge (pads 1.55 mm tall)
-    tracks = [("USB_DM", 0.2, [dm, (dm[0], -34.0), (-3.95, -34.0), (-3.95, -29.25), (jm[0], -29.25), (jm[0], top)], "F"),
-              ("USB_DP", 0.2, [dp, (dp[0], -33.45), (-4.4, -33.45), (-4.4, -28.8), (jp[0], -28.8), (jp[0], top)], "F")]
+    # vertical runs 0.35 mm further off the Pico edge (user 2 Dec; J3's mounting pad limits it): room for Pico pin 2's
+    # escape via (CHG_PG)
+    tracks = [("USB_DM", 0.2, [dm, (dm[0], -34.0), (-3.6, -34.0), (-3.6, -29.25), (jm[0], -29.25), (jm[0], top)], "F"),
+              ("USB_DP", 0.2, [dp, (dp[0], -33.45), (-4.05, -33.45), (-4.05, -28.8), (jp[0], -28.8), (jp[0], top)], "F")]
     xo, y2 = pad_xy(board, "U6", "26"), pad_xy(board, "Y1", "2")
     tracks.append(("IMU2_XOUT", 0.2, [xo, (xo[0] + 1.54, xo[1]), (y2[0] - 0.6, y2[1] + 0.3)], "F"))   # Y1 at 90: pads lie across
     return [], tracks, []
