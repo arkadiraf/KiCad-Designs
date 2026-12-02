@@ -651,6 +651,13 @@ def frame_copper(board):
         tracks.append(("GND", 0.25, [bp, (bp[0], bp[1] - 0.5), (bp[0] + dx, bp[1] + dy)], "F"))
         vias.append(("GND", bp[0] + dx, bp[1] + dy))
     tracks.append(("3V3_SENS", 0.2, [b3, (b3[0], c30[1] + 0.6), c30], "F"))
+    # BMP581 (U5) top row (user 2 Dec, after the larger datasheet pads): GND pin 3's via to the right of the row, so
+    # I2C_SDA (pin 4, between GND and 3V3_SENS) gets its own escape via straight above its pin
+    g3, sd = padk("U5", "3"), padk("U5", "4")
+    tracks.append(("GND", 0.25, [g3, (g3[0], g3[1] + 0.16), (g3[0] + 0.5, g3[1] + 0.66), (g3[0] + 0.5, g3[1] + 0.94)], "F"))
+    vias.append(("GND", g3[0] + 0.5, g3[1] + 0.94))
+    tracks.append(("I2C_SDA", 0.2, [sd, (sd[0] + 0.05, sd[1] + 0.79)], "F"))
+    vias.append(("I2C_SDA", sd[0] + 0.05, sd[1] + 0.79))
     s2, s5 = padk("U9", "2"), padk("U9", "5")         # MCP6C04 VREF = VSS: pins 5 and 2 joined under the body, one
     tracks.append(("GND", 0.3, [s2, s5], "F"))        # via to GND (datasheet 5.1.5)
     tracks.append(("GND", 0.3, [s2, (s2[0] - 1.19, s2[1])], "F"))
@@ -937,7 +944,7 @@ def power_copper(board):
         dp._add_via(board, net, *K(x, y))
     zones = zones + z3
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
-           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4")}
+           {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4"), ("U5", "3")}
     dp.FRAME_FANOUT_N = FANOUT_N
     avoid = [(n, kpts(p)) for n, l, p in zones if l != "I"]   # In2 areas fill round the vias
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
