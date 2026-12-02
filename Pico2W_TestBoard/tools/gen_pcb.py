@@ -601,8 +601,13 @@ def frame_copper(board):
     b6, a6 = padk("J1", "B6"), padk("J1", "A6")
     xe = b6[0] + 0.9
     tracks.append(("CHG_DP", 0.2, [a6, (xe, a6[1]), (xe, b6[1]), b6], "F"))
-    tracks.append(("CHG_DP", 0.2, [(xe, b6[1]), (xe + 0.2, b6[1] - 0.75)], "F"))
-    vias.append(("CHG_DP", xe + 0.2, b6[1] - 0.75))
+    # breakout via on the loop between A6 and B6 (user 2 Dec: it sat in front of CC2's pin B5); CC2 takes that spot
+    ym = (a6[1] + b6[1]) / 2
+    tracks.append(("CHG_DP", 0.2, [(xe, ym), (xe + 0.6, ym)], "F"))
+    vias.append(("CHG_DP", xe + 0.6, ym))
+    b5 = padk("J1", "B5")                              # CC2 escape via, between the CHG_DP join and the VBUS neck
+    tracks.append(("CC2", 0.2, [b5, (b5[0] + 0.95, b5[1]), (b5[0] + 1.2, b5[1] + 0.25)], "F"))
+    vias.append(("CC2", b5[0] + 1.2, b5[1] + 0.25))
     u3, u4 = u1["3"], u1["4"]
     v3, v4 = (u3[0] - 1.44, u3[1] + 0.4), (u4[0] - 1.34, u4[1] - 0.2)
     tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3], "F"))
