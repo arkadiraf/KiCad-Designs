@@ -144,6 +144,28 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     The silkscreen follows the production method: **hand assembly (default): values on the silkscreen**, designators on
     Fab; **machine assembly: designators on the silkscreen** (`TB_ASSEMBLY=machine`), values on Fab.
 
+### 5.1 Learned from SparkFun's KiCad boards (2 Dec 2026)
+
+Reference renders: [docs/sparkfun_reference](../sparkfun_reference/README.md) (IoT RedBoard RP2350, XRP Controller,
+Thing Plus ESP32-S3). SparkFun assembles by machine, so their silkscreen carries only what the **user** of the board
+needs; we keep our hand-assembly values (rule 27) and add their user-facing labels:
+
+33. **Header and connector pin names in filled tags**: each pin name in a solid silkscreen box with the text knocked out
+    (inverted), beside its pin (`GND`, `3V3`, `IO44`, `5V`), the tag 0.2 mm larger than the text; plain text where
+    there is no room. The connector's name (block-title size) on its outer side (`MotorL`, `Servo1`, `Qwiic`, `DBG`).
+34. **Controls and indicators are named by function**: buttons (`RESET`, `BOOT`, `USER`), LEDs by meaning (`STAT`,
+    `CHG`, `PWR`, `LOW VOLT`), switch positions (`ON` / `OFF`), test points by signal (`MEAS`, `GND`).
+35. **Limits and polarity at the input**: the input voltage range or limit (`6-15V`, `11V MAX!`), the barrel or
+    battery polarity symbol (+ -o- -), `+` / `-` at battery and motor pads; assembly-direction notes where a part
+    can go in the wrong way (`INSERT CONTACTS THIS SIDE`).
+36. **Outlines**: connectors, buttons and modules get a bracket outline (corners or the open side toward the board
+    edge); passives no stock body outline (rule 27's silk box instead).
+37. **Board identity in free space**: the board name (board-title size) and, where room allows, a logo of our own; never
+    over parts or pads. A Fab-layer note outside the outline may carry ordering data (copper weights, finish,
+    silkscreen colour), as SparkFun's "Ordering Instructions" box.
+38. **Machine-assembly boards** (`TB_ASSEMBLY=machine`, rule 32): no values on the silkscreen, designators only where
+    they help (or on Fab only, SparkFun style); the user-facing labels of rules 33-37 stay.
+
 ## 6. Checks before routing
 
 Run after every placement change (`layout_check.py --opt`, KiCad 10 Python) and keep them at zero:

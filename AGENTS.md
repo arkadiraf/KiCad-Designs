@@ -121,6 +121,9 @@ pip install numpy scipy cairosvg     # router + renders (run with python3)
 * **Schematic style:** follow [docs/schematic_style/SCHEMATIC_STYLE.md](docs/schematic_style/SCHEMATIC_STYLE.md)
   (SparkFun-style: one dashed block per function, power path left to right, rails as power symbols, wires
   inside blocks and global labels between them). Apply it to a board's schematic the next time it changes.
+  Also (SparkFun KiCad boards, 2 Dec): a **Power Rails** table + power-path diagram on the power sheet, converter
+  limits and set-point maths beside the part, decoupling caps in a row under their IC, and a hierarchical top sheet
+  with sheet pins and buses once a board outgrows two sheets (SCHEMATIC_STYLE 3.1, 6).
 
 ## 5c. Routing guidelines
 
@@ -226,6 +229,11 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `BAT+`), signal names (`GND D- D+ GND`, `- - S +` on ESC seats), switch positions (`ON` / `OFF`),
    cell tab polarity.
 5. **Board identity**: board name and revision (`V01`), and a `FRONT` / orientation arrow where it matters.
+5b. **User-facing labels (SparkFun study, 2 Dec; PLACEMENT_GUIDELINES 5.1, rules 33-38)**: header pin names in filled
+   tags (knocked-out text), connector names on their outer side; buttons, LEDs and test points named by function
+   (`RESET`, `BOOT`, `CHG`, `STAT`, `MEAS`); input limits and polarity (`6-15V`, `11V MAX!`, + -o- -); assembly-direction
+   notes; bracket outlines on connectors / buttons / modules; board name (and our own logo) in free space; ordering
+   notes on Fab outside the outline. Machine-assembly boards drop the values from the silk, the user labels stay.
 6. **Legibility**: the fixed text sizes of PLACEMENT_GUIDELINES rule 31 (values and pin names 0.7 mm,
    IC / connector names 1.0 mm, block titles 1.2 mm, board title 3.0 mm; strokes ≥ 0.15 mm), never shrunk; never over
    pads or exposed copper (silk is clipped by the mask), never under a part where it disappears once fitted. Bottom-side text is
