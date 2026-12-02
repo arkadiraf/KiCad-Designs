@@ -1856,12 +1856,15 @@ def _bbox(item):
     return [pcbnew.ToMM(b.GetLeft()), pcbnew.ToMM(b.GetTop()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom())]
 
 
+GEOM_IN2 = False      # export / route In2 as a third signal layer ("I"); set by boards whose router uses it
+
+
 def export_geom(board, nets, path, power=None, keepouts=(), extra=None, planes=(), areas=(), grid=None, widths=None,
                 diag=None, pad_margin=None, margins=None):
     """Router input (router.py): outline, pads, keep-outs, hand-routed tracks / vias, nets (KiCad mm).
     power: power nets (default fc_design.POWER_NETS); extra: net -> {"width", "via_cost"}; planes: nets the router
     leaves to the planes."""
-    cu = {pcbnew.F_Cu: "F", pcbnew.B_Cu: "B"}
+    cu = {pcbnew.F_Cu: "F", pcbnew.B_Cu: "B", **({pcbnew.In2_Cu: "I"} if GEOM_IN2 else {})}   # "I": In2 routed (opt-in)
     pads = [{"ref": fp.GetReference(), "pin": pd.GetNumber(), "net": pd.GetNetname(),
              "layers": [n for l, n in cu.items() if pd.IsOnLayer(l)], "bbox": _bbox(pd)}
             for fp in board.GetFootprints() for pd in fp.Pads()]
@@ -1894,7 +1897,7 @@ def import_routes(board, path, drop=()):
     data = json.load(open(path))
     data["tracks"] = [t for t in data["tracks"] if t["net"] not in drop]       # incremental runs: re-route these nets
     data["vias"] = [v for v in data["vias"] if v["net"] not in drop]
-    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
+    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "I": pcbnew.In2_Cu}
     for t in data["tracks"]:
         tr = pcbnew.PCB_TRACK(board)
         tr.SetStart(V(t["x1"], t["y1"]))

@@ -33,7 +33,7 @@ TURN_COST = 0.2
 DIAG = 0.05
 WIDTH = {"signal": 0.25, "power": 0.4, "GND": 0.4}
 VIA = {"signal": (0.6, 0.3), "power": (0.6, 0.3), "GND": (0.6, 0.3)}
-LAYERS = ("F", "B")
+LAYERS = ("F", "I", "B")        # top, In2, bottom (In2 a routing layer since 2 Dec); vias go through all three
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 POWER_KIND = set()
 # Pico2W_TestBoard additions: a cap on A* expansions per connection attempt (an unreachable target in the 90 mm window
@@ -87,7 +87,7 @@ class Board:
             self.own[l][~self.inside] = -1
         for k in self.geom["keepouts"]:
             m = point_in_poly(self.X, self.Y, k["pts"])
-            for l in k["layers"]:
+            for l in (LAYERS if set(k["layers"]) >= {"F", "B"} else k["layers"]):
                 self.own[l][m] = -1
         gid = -2
         for s in self.geom["shapes"]:           # net-tie bridges of solder jumpers
@@ -159,7 +159,7 @@ class Board:
             dist[l] = ndimage.distance_transform_edt(~foreign) * G
         free = {l: (dist[l] >= w / 2 + CLR + G / 2 + DIAG) & (self.dist_edge >= w / 2 + EDGE + G)
                 for l in LAYERS}
-        via_ok = ((dist["F"] >= d / 2 + CLR + G / 2) & (dist["B"] >= d / 2 + CLR + G / 2) &
+        via_ok = (np.logical_and.reduce([dist[l] >= d / 2 + CLR + G / 2 for l in LAYERS]) &
                   (self.dist_edge >= d / 2 + EDGE + G) &
                   (self.dist_pad >= d / 2 + 0.15) & ~self.via_block)
         return free, via_ok
@@ -180,15 +180,15 @@ class Board:
             if not any(m.any() for m in starts.values()):
                 return None
             free = {l: m & win for l, m in free.items()}
-        li = {"F": 0, "B": 1}
-        tmask = np.zeros((2, ny, nx), bool)
+        li = {l: k for k, l in enumerate(LAYERS)}
+        tmask = np.zeros((len(LAYERS), ny, nx), bool)
         for l, m in target.items():
             tmask[li[l]] |= m & free[l]
         if not tmask.any():
             return None
         tj, ti = np.nonzero(tmask.any(axis=0))
         ti0, ti1, tj0, tj1 = ti.min(), ti.max(), tj.min(), tj.max()
-        fr = np.stack([free["F"], free["B"]])
+        fr = np.stack([free[l] for l in LAYERS])
         vo = via_ok
 
         def h(i, j):
@@ -239,13 +239,16 @@ class Board:
                     gs[s2] = ng
                     prev[s2] = s
                     heapq.heappush(heap, (ng + h(i2, j2), ng, s2))
-            if vo[j, i] and fr[1 - L, j, i]:
-                s2 = (1 - L, j, i, 8)
-                ng = g + via_cost
-                if ng < gs.get(s2, INF):
-                    gs[s2] = ng
-                    prev[s2] = s
-                    heapq.heappush(heap, (ng + h(i, j), ng, s2))
+            if vo[j, i]:                                   # a via: to any other layer (through hole)
+                for L2 in range(len(LAYERS)):
+                    if L2 == L or not fr[L2, j, i]:
+                        continue
+                    s2 = (L2, j, i, 8)
+                    ng = g + via_cost
+                    if ng < gs.get(s2, INF):
+                        gs[s2] = ng
+                        prev[s2] = s
+                        heapq.heappush(heap, (ng + h(i, j), ng, s2))
         return None
 
     # -- commit a path ----------------------------------------------------------
@@ -262,14 +265,15 @@ class Board:
         n = self.nid[net]
         w = self.width(net, kind)
         d, drill = VIA[kind]
-        names = ("F", "B")
+        names = LAYERS
         xy = lambda s: (round(self.x0 + s[2] * G, 4), round(self.y0 + s[1] * G, 4))
         # split by layer, keep only corner points
         runs, cur = [], [path[0]]
         for s in path[1:]:
             if s[0] != cur[-1][0]:
                 runs.append(cur)
-                self.vias.append({"net": net, "x": xy(s)[0], "y": xy(s)[1], "d": d, "drill": drill})
+                if not (self.vias and self.vias[-1]["net"] == net and (self.vias[-1]["x"], self.vias[-1]["y"]) == xy(s)):
+                    self.vias.append({"net": net, "x": xy(s)[0], "y": xy(s)[1], "d": d, "drill": drill})
                 m = self.seg_mask(*xy(s), *xy(s), d / 2 + G / 2)
                 for l in LAYERS:
                     self.own[l][m & (self.own[l] == 0)] = n
@@ -302,7 +306,7 @@ class Board:
             for layers, m in self.pad_cells.get(tuple(pin), []):
                 for l in layers:
                     lay[l] |= m
-                if len(layers) == 2:
+                if len(layers) >= 2:
                     joint |= m
         for l, m in self.exist.get(net, {}).items():
             lay[l] |= m
@@ -325,11 +329,13 @@ class Board:
                 parent[x] = parent[parent[x]]
                 x = parent[x]
             return x
-        jj, ii = np.nonzero(joint & (lab["F"] > 0) & (lab["B"] > 0))
+        jj, ii = np.nonzero(joint)                      # vias / through-hole pads join every layer they touch
         for j, i in zip(jj, ii):
-            a, b = find(lab["F"][j, i]), find(lab["B"][j, i])
-            if a != b:
-                parent[a] = b
+            ks = [lab[l][j, i] for l in LAYERS if lab[l][j, i] > 0]
+            for a in ks[1:]:
+                ra, rb = find(a), find(ks[0])
+                if ra != rb:
+                    parent[ra] = rb
         comps = {}
         for l in LAYERS:
             for k in np.unique(lab[l]):
@@ -381,7 +387,7 @@ class Board:
                 if path is not None:
                     break
             if path is None:
-                jj, ii = np.nonzero(c["F"] | c["B"])
+                jj, ii = np.nonzero(np.logical_or.reduce([c[l] for l in LAYERS]))
                 print(f"   FAILED {net} near ({self.x0 + ii.mean() * G:.1f}, {self.y0 + jj.mean() * G:.1f})")
                 self.failed_pins.append((net, (round(self.x0 + ii.mean() * G, 1), round(self.y0 + jj.mean() * G, 1))))
                 ok = False

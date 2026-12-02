@@ -44,6 +44,7 @@ dp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(dp)
 dp.KICAD_CLI = next((p for p in ("/usr/bin/kicad-cli", dp.KICAD_CLI) if os.path.isfile(p)), dp.KICAD_CLI)
 dp.BUILD = BUILD
+dp.GEOM_IN2 = True          # In2 is a routing layer (user 2 Dec): BAT copper only where needed, signals on the rest
 
 import tb_design as D                           # noqa: E402
 
@@ -882,6 +883,33 @@ def b_cu_5v1(board):
     return zones, tracks, vias
 
 
+def in2_bat(board):
+    """In2 BAT copper (user 2 Dec: In2 no longer a full BAT plane, it also carries signals). KiCad coordinates:
+    * east band, 5.5 mm (boost input ~4.6 A peak; 0.5 oz inner): the cell's + contact island -> the boost's BAT vias
+      (L3, C20 / C21, U7 VIN);
+    * a 3.2 mm strip (charge current 2.8 A, BATFET discharge) under the Pico (no vias there) to the charger's BAT vias
+      (U1 pins 13 / 14, C5), passing over R15's BAT via (VBAT / 2 divider);
+    * the charger end: an area round its BAT vias. Zones fill round the other nets' vias; the rest of In2 is GND."""
+    G = lambda pts: [(x - ORIGIN_X, ORIGIN_Y - y) for x, y in pts]
+    isl = pad_xy(board, "BT1", 1)
+    ix, iy = isl[0] + ORIGIN_X, ORIGIN_Y - isl[1]
+    band = [(154.4, 98.9), (ix - 5.5, 98.9), (ix - 5.5, iy - 5.6), (ix + 5.5, iy - 5.6), (ix + 5.5, iy + 5.6),
+            (ix - 5.5, iy + 5.6), (ix - 5.5, 104.4), (154.4, 104.4)]
+    r15 = (lambda q: (q[0] + ORIGIN_X, ORIGIN_Y - q[1]))(pad_xy(board, "R15", 1))
+    path = [(156.0, 101.6), (127.0, 101.6), (r15[0] + 0.7, r15[1] + 0.3), (108.8, 120.2)]
+    hw = 1.6
+    quads = []
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        nx, ny = -uy, ux
+        a0, b0 = (ax - ux * hw, ay - uy * hw), (bx + ux * hw, by + uy * hw)
+        quads.append([(a0[0] + nx * hw, a0[1] + ny * hw), (b0[0] + nx * hw, b0[1] + ny * hw),
+                      (b0[0] - nx * hw, b0[1] - ny * hw), (a0[0] - nx * hw, a0[1] - ny * hw)])
+    chg = [(105.9, 117.9), (111.0, 117.9), (111.0, 123.0), (105.9, 123.0)]
+    return [("BAT", "I", G(p)) for p in [band, chg] + quads]
+
+
 def power_copper(board):
     z1, t1, v1 = frame_copper(board)
     z2, t2, v2 = esc_layout(board)
@@ -891,6 +919,7 @@ def power_copper(board):
     zones, tracks, vias = z1 + z2 + z3 + z4 + z5, t1 + t2 + t3 + t4 + t5, v1 + v2 + v3 + v4 + v5
     zones += zone_bridges(board, zones)
     zone_pad_check(board, zones)
+    zones += in2_bat(board)
     lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
     for net, w, pts, l in tracks:
         dp._add_track(board, net, w, kpts(pts), lay[l])
@@ -903,7 +932,7 @@ def power_copper(board):
     skip = {("BT1", "1"), ("BT1", "2")} | {("U8", str(n)) for n in (1, 2, 3, 4, 5)} | {("C26", "1")} | \
            {("U1", n) for n in ("6", "9", "17", "18")} | {("U7", "5"), ("U2", "2"), ("C5", "1"), ("U9", "2"), ("U9", "5"), ("U4", "2"), ("U4", "4")}
     dp.FRAME_FANOUT_N = FANOUT_N
-    avoid = [(n, kpts(p)) for n, l, p in zones]
+    avoid = [(n, kpts(p)) for n, l, p in zones if l != "I"]   # In2 areas fill round the vias
     under = {("U3", "TP1"), ("U3", "SWD_GND")}        # pads that are under the Pico module themselves
     n_f, failed = dp.plane_fanout(board, nets=PLANES, avoid=avoid, skip=skip | under, keepout=via_keepout(board))
     others = {(fp.GetReference(), p.GetNumber()) for fp in board.GetFootprints() for p in fp.Pads()} - under
@@ -944,11 +973,12 @@ def add_decoupling(board, path):
 
 def keepouts():
     x0, y0, x1, y1 = ANT_KEEPOUT
-    return [{"pts": kpts([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), "layers": ["F", "B"]}]
+    return [{"pts": kpts([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), "layers": ["F", "I", "B"]}]
 
 
 def pours(board, zones):
-    """Planes and pours: F.Cu GND, In1 GND, In2 BAT, B.Cu GND (priority 0); local power zones priority 2, solid."""
+    """Planes and pours: F.Cu GND, In1 GND, In2 GND fill, B.Cu GND (priority 0); local power zones (In2 BAT copper
+    included) priority 2, solid."""
     full = kpts(outline_pts())
     for p in board.FindFootprintByReference("U1").Pads():
         if p.GetNumber() in ("6", "9", "17", "18"):
@@ -984,7 +1014,7 @@ def pours(board, zones):
         board.Add(z)
     zone("GND", pcbnew.F_Cu, full, 0)
     zone("GND", pcbnew.In1_Cu, full, 0, clr=0.3)
-    zone("BAT", pcbnew.In2_Cu, full, 0, clr=0.3)
+    zone("GND", pcbnew.In2_Cu, full, 0, clr=0.3)        # In2: GND fill round the BAT copper and the In2 signals
     zone("GND", pcbnew.B_Cu, full, 0)
     # same-net areas on one layer that overlap (islands, the GND path, ESC / charger zones and their bridges) are
     # merged into one outline each: KiCad flags overlapping zones of one priority
@@ -1002,7 +1032,7 @@ def pours(board, zones):
         for i in range(acc.OutlineCount()):
             ch = acc.Outline(i)
             pts_k = [(ch.CPoint(j).x, ch.CPoint(j).y) for j in range(ch.PointCount())]
-            zone(net, pcbnew.F_Cu if l == "F" else pcbnew.B_Cu, None, 2, solid=True, poly=pts_k)
+            zone(net, {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "I": pcbnew.In2_Cu}[l], None, 2, solid=True, poly=pts_k)
 
 
 # block titles follow their parts (user 1 Dec): placed from the block's courtyards, not at fixed coordinates
