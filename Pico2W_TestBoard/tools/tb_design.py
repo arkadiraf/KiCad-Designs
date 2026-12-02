@@ -119,7 +119,7 @@ BOM = [
     ("C3 C4", "10uF 25V", "Device:C", _C08, "SYS (<= 20 uF + the TPS22810's 1 uF, SLUSCK6C)"),
     ("C5", "10uF 25V", "Device:C", _C08, "BAT"),
     ("C6", "4.7uF 10V", "Device:C", _C, "REGN"),
-    ("C7", "47nF 16V", "Device:C", _C, "BTST bootstrap"),
+    ("C7", "47nF 50V", "Device:C", _C, "BTST bootstrap"),
     ("R3", "240", "Device:R", _R, "ICHG: 677/240 = 2.82 A (frame value; Molicel cell)"),
     ("R4", "150", "Device:R", _R, "ILIM: 3.2 A input limit"),
     ("R5", "5.1k", "Device:R", _R, "TS divider top, REGN -> TS"),
@@ -136,7 +136,7 @@ BOM = [
     ("R9", "0R", "Device:R", _R, "SW1 common -> EN/UVLO (150k = UVLO divider option)"),
     ("R10 R11", "100k / 1.27M (DNP)", "Device:R", _R, "UVLO divider option (EN -> GND, EN -> VOUT)"),
     ("U2", "TPS22810DBV", "KD_Power:TPS22810DBV", "Package_TO_SOT_SMD:SOT-23-6", "Pico VSYS switch, internal UVLO"),
-    ("C9 C10", "1uF 16V", "Device:C", _C, "TPS22810 VIN / VOUT"),
+    ("C9 C10", "1uF 50V", "Device:C", _C, "TPS22810 VIN / VOUT"),
     ("D2", "Schottky 20V 1A (MBR120VLSFT1G)", "Device:D_Schottky", "Diode_SMD:D_SOD-123F",
      "VSYS back-feed block (the Pico's own USB)"),
     # --- Pico 2 W (FC) ---
@@ -184,7 +184,7 @@ BOM = [
     ("C22 C23 C24", "22uF 10V", "Device:C", _C12, "boost output (>= 20 uF effective)"),
     ("R24", "100k", "Device:R", _R, "BOOST_EN pull-down: Pico off = Pi off"),
     ("R25", "51k", "Device:R", _R, "boost CC limit 2.44 A"),
-    ("C25", "10nF 16V", "Device:C", _C, "CC pin, parallel to R25"),
+    ("C25", "10nF 100V", "Device:C", _C, "CC pin, parallel to R25"),
     # --- ESC channel (frame motor switch block) + current sense (NEW) ---
     ("U8", "TPS22998", "KD_Power:TPS22998", "KD_Power:Texas_RYZ0010A_WQFN-HR-10_2x1.5mm_P0.5mm", "ESC high-side switch ~7.5 A"),
     ("C26", "10uF 25V", "Device:C", _C08, "TPS22998 VIN, at the pins"),
@@ -197,7 +197,7 @@ BOM = [
      "KD_Power:R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin", "ESC current shunt, Kelvin by layout (NEW)"),
     # Microchip MCP6C04T-050E/CHY, Digi-Key MCP6C04T-050E/CHYTR-ND (user 2026-12-01); datasheet DS20006179A in Materials/
     ("U9", "MCP6C04T-050E/CHY", "KD_Power:MCP6C04", "Package_TO_SOT_SMD:SOT-23-6", "current sense amp, gain 50 (NEW)"),
-    ("C27", "10nF 16V", "Device:C", _C, "VIP bypass (datasheet 5.1.4)"),
+    ("C27", "10nF 100V", "Device:C", _C, "VIP bypass (datasheet 5.1.4)"),
     ("C28", "100nF 16V", "Device:C", _C, "MCP6C04 VDD bypass"),
     ("R29", "1k", "Device:R", _R, "output RC to the ADC (TALs board)"),
     ("C29", "4.7nF 100V", "Device:C", _C, "output RC, 34 kHz (Murata GRM188R72A472KA01D)"),

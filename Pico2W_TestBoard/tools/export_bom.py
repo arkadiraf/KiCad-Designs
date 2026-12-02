@@ -41,7 +41,7 @@ MPN = {
     "C3 C4": (M, "GRM21BR61E106KA73L", "frame"),
     "C5": (M, "GRM21BR61E106KA73L", "frame"),
     "C6": (M, "GRM188R61A475KAAJD", "frame (GRM188R61A475KE15D obsolete)"),
-    "C7": (M, "GRM188R71H473KA61D", "frame; pick an active 47 nF 0603 if not stocked"),
+    "C7": ("Samsung", "CL10B473KB8NNNC", "47 nF 50 V X7R 0603 (user 2 Dec)"),
     "R3": (Y, "RC0603FR-07240RL", "frame: ICHG 2.82 A"),
     "R4": (Y, "RC0603FR-07150RL", "frame"),
     "R5": (Y, "RC0603FR-075K1L", "frame"),
@@ -54,7 +54,7 @@ MPN = {
     "R9": (Y, "RC0603JR-070RL", "frame"),
     "R10 R11": (Y, "RC0603FR-07100KL / RC0603FR-071M27L", "DNP: UVLO divider option"),
     "U2": (TI, "TPS22810DBVT", "frame"),
-    "C9 C10": (M, "GRM188R71C105KA12D", "frame; pick an active 1 uF 0603 if not stocked"),
+    "C9 C10": ("Taiyo Yuden", "UMK107AB7105KA-T", "1 uF 50 V X7R 0603 (user 2 Dec)"),
     "D2": ("onsemi", "MBR120VLSFT1G", "frame"),
     "U3": ("Raspberry Pi", "SC1633", "Pico 2 W without headers (Mouser, not Digi-Key)"),
     "R12": (Y, "RC0603FR-07100RL", "FC"),
@@ -86,14 +86,14 @@ MPN = {
     "C22 C23 C24": ("Samsung", "CL31B226KPHNFNE", "frame"),
     "R24": (Y, "RC0603FR-07100KL", "frame"),
     "R25": (Y, "RC0603FR-0751KL", "frame: CC 2.44 A"),
-    "C25": (M, "GRM188R71H103KA01D", "frame; end of life at distributors - any 10 nF 0603 X7R"),
+    "C25": ("Samsung", "CL10B103KC8NNNC", "10 nF 100 V X7R 0603 (user 2 Dec)"),
     "U8": (TI, "TPS22998RYZR", "frame"),
     "C26": (M, "GRM21BR61E106KA73L", "frame"),
     "R26": (Y, "RC0603JR-070RL", "frame"),
     "R27": (Y, "RC0603FR-07100KL", "frame"),
     "R28": ("Vishay Dale", "WSL25125L000FEA18", "new"),
     "U9": ("Microchip", "MCP6C04T-050E/CHY", "new"),
-    "C27": (M, "GRM188R71H103KA01D", "any 10 nF 0603 X7R"),
+    "C27": ("Samsung", "CL10B103KC8NNNC", "10 nF 100 V X7R 0603 (user 2 Dec)"),
     "C28": (M, "GRM188R71C104KA01D", "100 nF 16 V X7R 0603 (stock value)"),
     "R29": (Y, "RC0603FR-071KL", ""),
     "C29": (M, "GRM188R72A472KA01D", "new (user 2 Dec)"),
@@ -120,6 +120,8 @@ def yageo_dk(mpn):
 # common capacitors not in the drone / PicoBalancer lists (Digi-Key numbers from memory: confirm before ordering)
 EXTRA_DK = {"GRM188R61A475KAAJD": "490-14373-1-ND", "GRM188R71C104KA01D": "490-1532-1-ND",
             "GRM1885C1H220JA01D": "490-1404-1-ND"}
+# chosen by the user (2 Dec, Digi-Key order lines)
+USER_DK = {"UMK107AB7105KA-T": "587-3247-1-ND", "CL10B473KB8NNNC": "1276-1063-1-ND", "CL10B103KC8NNNC": "1276-1196-1-ND"}
 
 
 def dnp_line(refs):
@@ -134,7 +136,7 @@ def main():
         rl = refs.split()
         dnp = all(r in D.DNP for r in rl)
         n = 0 if dnp else len(rl)
-        dk, conf = NEW_DK.get(mpn) or DK.get(mpn, ""), ""
+        dk, conf = NEW_DK.get(mpn) or USER_DK.get(mpn) or DK.get(mpn, ""), ""
         if mpn.startswith("RC0603"):                         # one consistent pattern for every Yageo 0603
             known = dk
             dk = yageo_dk(mpn) or dk

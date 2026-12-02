@@ -25,8 +25,8 @@ Board: 163.6 x 70.1 mm (120 x 70 mm body + USB-C tab + motor arm), 4 layers.
 | `.GKO` | board outline |
 | `.XLN` | Excellon drill, inch, PTH + NPTH merged |
 
-**Before ordering parts:** BOM lines marked "confirm" have Digi-Key numbers from a pattern or from memory; lines marked
-"pick an active equivalent" (C7 47 nF, C9 / C10 1 uF, C25 / C27 10 nF) need a current 0603 X7R part of that value.
+**Before ordering parts:** BOM lines marked "confirm" have Digi-Key numbers from a pattern or from memory; C7, C9 / C10,
+C25 / C27 are the parts chosen on 2 Dec (Samsung CL10B473KB8NNNC, Taiyo Yuden UMK107AB7105KA-T, Samsung CL10B103KC8NNNC).
 The Pico 2 W (SC1633) comes from Mouser.
 
 **Assembly notes:** hand assembly (values on the silkscreen); trim the Samtec P1 / P2 posts to ~1.9 mm after soldering;
