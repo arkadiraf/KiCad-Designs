@@ -1369,6 +1369,10 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
         for n, px, py, pr in pts:                          # other nets' vias (FC v02, 3 Dec: a GND stub crossed a 3V3 via)
             if n != net and _segd(px, py, x0, y0, x1, y1) < w / 2 + pr + CL:
                 return False
+        for k in range(6):                                 # board edge (FC v02, 3 Dec: a stub cut a fillet corner)
+            sx, sy = x0 + (x1 - x0) * k / 5, y0 + (y1 - y0) * k / 5
+            if min(_segd(sx, sy, *ea, *eb) for ea, eb in edges) < w / 2 + 0.42:
+                return False
         for n, l, s, sw in segs:
             if n != net and l == side:
                 for t_ in (0.0, 0.25, 0.5, 0.75, 1.0):

@@ -33,47 +33,61 @@ G.KICAD_CLI = "/usr/bin/kicad-cli" if os.path.isfile("/usr/bin/kicad-cli") else 
 VS, mm = G.VS, G.mm
 
 # Bottom-side parts, scad (x, y) of the footprint origin, rotation (deg). v01 positions kept for its parts.
+# Placement by docs/placement_guidelines (rule numbers in brackets) and the user (3 Dec: barometer to one side, the rest
+# as central as possible):
+#   [2]  sensors at their buses: TMF8829 at the SPI1 pins (GP10-12, front -y), BMP581 at the I2C pins (GP20 / 21, front
+#        +y, the "one side"), PMW3901 (SPI1 + FLOW_CS GP26) right behind the BMI088, which stays at the CG (v01).
+#   [9-12] TMF8829 per DS001140 Fig. 25: each supply cap at its own pin at the package ends (VDDC / VDD at the ends of
+#        the EN-CS row, VDDV / VIO at the ends of the SCK-MISO row, VDDD at pin 14), signal pins straight out between
+#        them; caps in one column per end, the EN / INT / CS resistors in a row below.
+#   [18] 2.0 mm courtyard gap round the special ICs (BMI088, BMP581, PMW3901) for parts outside their circuit.
+#   [19] BMI088 escapes keep 2-3 mm free on its signal side (C2 moved off it).
+TMF_C, PMW_C, BMP_C = (6.85, -5.8), (-9.0, 0.0), (8.0, 4.0)
+_tx, _ty = TMF_C
+_px, _py = PMW_C
+_ROW_M, _ROW_P = _ty - 1.04, _ty + 1.04          # TMF8829 pad rows (rot 90): -y row pins 1-8, +y row pins 9-16
 BOTTOM = [
-    # --- centre cluster round the BMI088 (user 3 Dec: barometer to one side, the rest as central as possible) ---
-    ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", (0.0, 0.0), 180),          # BMI088 at the CG (v01)
-    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (0.5, 4.0), 90),                  # BMI088 VDD
-    ("C2", "Capacitor_SMD", "C_0603_1608Metric", (-0.5, -5.0), 0),                 # BMI088 VDDIO (decision 16)
-    # PMW3901 in front of the BMI088: supply pins +y (caps above), SPI pins -y (toward the TMF8829)
-    ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", (6.8, 0.0), ROT_PMW),
-    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (3.95, 5.6), 90),                 # VDD 1V8 (pin 2)
-    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (6.0, 5.6), 90),                 # VDDIO (pin 3)
-    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (8.05, 5.6), 90),                 # VREG 100n (pin 4)
-    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (10.1, 5.6), 90),                # VREG 4.7u
-    ("R10", "Resistor_SMD", "R_0603_1608Metric", (12.15, 5.6), 270),                 # NRESET pull-up (pin 7)
-    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (3.95, 9.45), 90),                 # VDDIO bulk
-    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.8, 9.9), 180),                  # FLOW_CS pull-up (GP26 path)
-    # TMF8829 under the PMW3901 (-y), pad rows along x; its caps in a row below it
-    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", (6.4, -5.9), 90),
-    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (2.3, -9.7), 90),                 # VIO (pin 9)
-    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (4.35, -9.7), 90),                # VDD (pin 8)
-    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (6.4, -9.7), 270),                # VDDD 1V8 (pin 14)
-    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (8.45, -9.7), 90),                # VDDC (pin 1)
-    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (10.5, -9.7), 90),               # VDDV (pin 16)
-    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (12.5, -5.9), 90),               # 3V3 bulk
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (-4.5, -5.0), 0),                  # TOF_CS pull-up
-    # 1.8 V LDO behind the TMF8829
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-1.5, -8.6), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-4.9, -8.6), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-6.95, -8.6), 90),
-    # --- barometer pushed to the rear +y side, with the 3V3_SENS filter and the I2C pull-ups ---
-    ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", (-14.0, 4.0), 0),
-    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (-14.0, 6.6), 180),
-    ("L1", "Inductor_SMD", "L_0603_1608Metric", (-9.5, 2.9), 180),
-    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (-9.5, 5.0), 0),
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (-18.2, 2.4), 0),
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (-18.2, 4.5), 0),
-    # --- v01 positions ---
-    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),                # DShot, under GP19..GP16
+    # --- IMU at the CG ---
+    ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", (0.0, 0.0), 180),          # BMI088 (v01)
+    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (0.5, 4.0), 90),                  # VDD, on the VDD pin's line (rule 15:
+    # vertical against side T's L1 / C4: the v01 hand escape runs straight from the VDD pin into its pad)
+    ("C2", "Capacitor_SMD", "C_0603_1608Metric", (-1.5, -5.9), 270),               # VDDIO (decision 16), on the pin-9 column, below the escape vias (rule 19)
+    ("L1", "Inductor_SMD", "L_0603_1608Metric", (4.3, 4.0), 0),                    # 3V3 -> 3V3_SENS (IMU + baro)
+    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (4.3, 6.1), 0),
+    # --- TMF8829 ToF at the SPI1 pins ---
+    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, 90),
+    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 5.35, _ROW_M), 0),         # VDDC (pin 1)
+    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 5.35, _ROW_P), 0),         # VDDV (pin 16)
+    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 5.35, _ROW_M), 0),         # VDD (pin 8)
+    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 5.35, _ROW_P), 0),         # VIO (pin 9)
+    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.05, _ty + 3.8), 90),     # VDDD 1V8 (pin 14)
+    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 4.6, _ty + 3.8), 0),      # 3V3 bulk, beside C8
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx, _ty - 4.0), 270),             # TOF_EN pull-down (pin 3)
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 2.3, _ty - 4.0), 90),      # TOF_INT pull-up (pin 4)
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx - 2.3, _ty - 4.0), 90),      # TOF_CS pull-up (pin 6)
+    # --- PMW3901 flow behind the BMI088: supply pins +y (caps in a row above, each on its pin's line), SPI -y ---
+    ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
+    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.6), 90),           # VREG 100n (pin 4)
+    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.6, _py + 5.6), 90),    # VDDIO (pin 3)
+    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.6), 90),     # VDD 1V8 (pin 2)
+    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 7.95, _py + 5.6), 90),     # VDDIO bulk
+    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.6), 90),    # VREG 4.7u
+    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),      # NRESET pull-up (pin 7)
+    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.77, 8.9), 180),              # FLOW_CS pull-up on GP26's line
+    # 1.8 V LDO behind the PMW3901 (out of its SPI path), caps in its row
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-17.0, -6.5), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-20.6, -6.5), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-13.4, -6.5), 270),
+    # --- BMP581 at the I2C pins (front +y), pull-ups beside it at the master side ---
+    ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
+    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (11.0, 5.0), 90),
+    ("R2", "Resistor_SMD", "R_0603_1608Metric", (13.05, 5.0), 270),
+    # --- v01 positions: DShot series resistors under GP19..GP16 ---
+    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.01, 10.4), 90),
     ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.09, 10.4), 90),
     ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.63, 10.4), 90),
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (-19.5, -8.2), 0),                 # TOF_EN pull-down (GP0, rear)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-19.5, -10.3), 180),              # TOF_INT pull-up (GP1, rear)
 ]
 
 

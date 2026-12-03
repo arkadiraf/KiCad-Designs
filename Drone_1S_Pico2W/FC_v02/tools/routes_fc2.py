@@ -49,9 +49,9 @@ T("3V3_SENS", W, (0.5, 1.263), (0.5, 3.225))                                  # 
 T("GND", W, (0.5, 4.775), (0.5, 5.65));                                       V("GND", 0.5, 5.65)  # C1 pad 2
 T("IMU_CS_GYR", W, (-0.5, 1.263), (-0.5, 2.0), (-0.8, 2.3), (-0.8, 2.7));     V("IMU_CS_GYR", -0.8, 2.7)
 
-# BMP581 moved to the rear +y side (user 3 Dec: barometer to one side, the rest in the centre): the v01 escapes,
+# BMP581 at the I2C pins (front +y; user 3 Dec: barometer to one side), placement rule 2: the v01 escapes,
 # drawn round (-6, 0) with C3 at (-6, 2.6), shifted by BMP_OFF.
-BMP_OFF = (-8.0, 4.0)
+BMP_OFF = (14.0, 4.0)
 
 
 def Tb(net, w, *pts, layer="B"):
