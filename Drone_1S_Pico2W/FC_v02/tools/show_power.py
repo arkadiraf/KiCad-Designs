@@ -6,10 +6,10 @@ edge = json.load(open('/opt/kicad10/rootfs/work/out/fc2/edge.json'))
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', n)
 FB = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
 NETCOL = {"3V3_SENS": (0, 90, 230), "1V8": (150, 0, 200), "FLOW_VREG": (230, 120, 0), "3V3": (220, 30, 30)}
-NAMES = {"U2": "IMU BMI088", "U3": "BARO BMP581", "U4": "ToF TMF8829", "U5": "FLOW PMW3901", "U6": "LDO 1V8", "L1": "L1 1uH"}
+NAMES = {"U2": "IMU BMI088", "U3": "BARO BMP581", "U4": "ToF TMF8829", "U5": "FLOW PMW3901", "U6": "LDO 1V8", "L1": "L1 1uH", "SW1": "BOOT SW1"}
 CAP3V3 = {"C5": ("U4", "1"), "C6": ("U4", "16"), "C7": ("U4", "8"), "C9": ("U4", "9"), "C10": ("U4", "8"),
           "C12": ("U5", "3"), "C13": ("U5", "3"), "C16": ("U6", "1")}
-keep = lambda r: r[0] in "UCL" and r != "U1"
+keep = lambda r: (r[0] in "UCL" and r != "U1") or r in ("SW1",)
 sc = 42
 xs = [p[0] for p in edge]; ys = [p[1] for p in edge]
 x0, x1, y0, y1 = min(xs) - 2, max(xs) + 2, min(ys) - 2, max(ys) + 2
@@ -61,4 +61,21 @@ for net, txt in (("3V3_SENS", "3V3_SENS (L1 out: IMU, baro, C1-C4, C18)"), ("1V8
     g.rectangle([x, 44, x + 24, 62], fill=NETCOL[net]); g.text((x + 30, 44), txt, fill=(0, 0, 0), font=F(15)); x += len(txt) * 9 + 60
 g.text((12, 72), "lines = connections to route (air wires, shortest tree per net); dark pads = GND (to the In1 plane); resistors parked off the board",
        fill=(70, 70, 70), font=F(14))
+# J1 / J2 board-to-board headers (top side, through-hole: seen here from below) with their pin functions
+for r in ("J1", "J2"):
+    jp = sorted([p for p in d["pads"] if p[0] == r], key=lambda p: int(p[1]))
+    xs_ = [c(p)[0] for p in jp]; ys_ = [c(p)[1] for p in jp]
+    (u0, v0), (u1, v1) = T(min(xs_) - 1.0, min(ys_) - 1.0), T(max(xs_) + 1.0, max(ys_) + 1.0)
+    g.rectangle([min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1)], outline=(60, 60, 60), width=3)
+    above = ys_[0] > 100                                    # KiCad y down: J2 (scad -y) lies below the board centre
+    for p in jp:
+        u, v = T(*c(p))
+        col = (0, 120, 0) if p[2] == "GND" else ((220, 30, 30) if p[2] == "VSYS" else (60, 60, 60))
+        g.ellipse([u - 0.5 * sc, v - 0.5 * sc, u + 0.5 * sc, v + 0.5 * sc], fill=col)
+        name = p[2] or "nc"
+        g.text((u, v + (32 if above else -32)), name, fill=col, font=FB(13), anchor="mm")
+        g.text((u, v), p[1], fill=(255, 255, 255), font=FB(12), anchor="mm")
+    u, v = T((min(xs_) + max(xs_)) / 2, (min(ys_) + max(ys_)) / 2)
+    g.text((u, v + (58 if above else -58)), r + " (to frame " + ("J5" if r == "J1" else "J6") + ", top side)",
+           fill=(0, 0, 0), font=FB(16), anchor="mm")
 im.save('/home/user/KiCad-Designs/Drone_1S_Pico2W/FC_v02/docs/power_connections.png'); print(im.size)

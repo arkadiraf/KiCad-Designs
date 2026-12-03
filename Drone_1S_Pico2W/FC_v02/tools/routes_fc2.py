@@ -85,8 +85,8 @@ Vi("GND", -0.25, 0.25)
 
 # BMI088 VDD (pin 3, at (1.263, -0.5) after the turn) -> C1 at the bottom end of the IMU (caps top / bottom, user 3 Dec):
 # out past the supply-row pad ends, down beside the row, into C1 pad 1; C1 pad 2 -> GND via below it.
-Tc("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -3.7), (1.1, -3.975))
-Tc("GND", W, (1.1, -5.525), (1.1, -6.4));                                      Vc("GND", 1.1, -6.4)
+Tc("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -3.95), (1.1, -4.225))
+Tc("GND", W, (1.1, -5.775), (1.1, -6.65));                                     Vc("GND", 1.1, -6.65)
 # IMU_CS_GYR (pin 5, at (1.263, 0.5) after the turn): the turned v01 via would land on the Pico's underside SWCLK pad
 # (3.2, 0.58) on the top: out past the pad ends and up to a via clear of it, below the L1 / C2 row.
 Tc("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       Vc("IMU_CS_GYR", 2.0, 2.4)
@@ -94,7 +94,7 @@ Tc("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       Vc(
 
 # BMP581 at the rear next to SW1 (user 3 Dec), the v01 escapes,
 # drawn round (-6, 0) with C3 at (-6, 2.6), shifted by BMP_OFF.
-BMP_OFF = (-8.5, 0.0)
+BMP_OFF = (-15.0, 0.0)
 
 
 def Tb(net, w, *pts, layer="B"):
@@ -108,14 +108,14 @@ def Vb(net, x, y, d=0.6, drill=0.3):
 # ------------------------------------------------------------------ U3 BMP581 --------------------------------------
 # 3V3_SENS: VDD (10) + VDDIO (1) at the -y / +x corner, SDO (5) + CSB (6) at the +y / -x corner, both to C3 pad 1
 Tb("3V3_SENS", W, (-5.238, -0.5), (-5.238, -1.0), (-5.75, -1.0), (-5.75, -0.763))
-Tb("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 2.6), (-5.225, 2.6))   # C3 at y 2.6
+Tb("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 2.85), (-5.225, 2.85))   # C3 at y 2.85
 Tb("3V3_SENS", W, (-6.762, 0.5), (-7.2, 0.5), (-7.2, 1.0), (-6.25, 1.0), (-6.25, 0.763))
-Tb("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-5.6, 1.3), (-5.6, 2.2))
+Tb("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-5.6, 1.3), (-5.6, 2.45))
 # GND: VSS 8 + 9 (+x side) and VSS 3 (-x side), each to a via
 Tb("GND", W, (-5.238, 0.5), (-5.238, 0.0))
 Tb("GND", W, (-5.238, 0.25), (-4.75, 0.25));                                   Vb("GND", -4.75, 0.25)
 Tb("GND", W, (-6.762, -0.5), (-7.05, -0.8), (-7.05, -1.2));                    Vb("GND", -7.05, -1.2)
-Tb("GND", W, (-6.775, 2.6), (-7.6, 2.6), (-7.6, 3.4));                         Vb("GND", -7.6, 3.4)   # C3 pad 2
+Tb("GND", W, (-6.775, 2.85), (-7.6, 2.85), (-7.6, 3.65));                       Vb("GND", -7.6, 3.65)   # C3 pad 2
 # I2C out to free stub ends (the router continues from there)
 Tb("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
 Tb("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))

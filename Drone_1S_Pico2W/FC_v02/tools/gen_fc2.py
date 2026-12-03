@@ -42,7 +42,7 @@ VS, mm = G.VS, G.mm
 #        them; caps in one column per end, the EN / INT / CS resistors in a row below.
 #   [18] 2.0 mm courtyard gap round the special ICs (BMI088, BMP581, PMW3901) for parts outside their circuit.
 #   [19] BMI088 escapes keep 2-3 mm free on its signal side (C2 moved off it).
-TMF_C, PMW_C, BMP_C = (7.3, 0.0), (0.0, 0.0), (-14.5, 0.0)
+TMF_C, PMW_C, BMP_C = (7.3, 0.0), (0.0, 0.0), (-21.0, 0.0)
 from routes_fc2 import IMU_C, IMU_ROT                 # noqa: E402  (escapes follow the IMU)
 _tx, _ty = TMF_C
 _px, _py = PMW_C
@@ -50,14 +50,14 @@ _ix, _iy = IMU_C
 _s = 1 if IMU_ROT == 90 else -1                      # IMU cluster drawn for rot 90, turned 180 for rot 270
 # Row along x at y 0 (user 3 Dec): ToF (front) - flow camera (board middle) - IMU - barometer (rear); 2 mm courtyard
 # gaps round the special ICs (rule 18). Caps in rows above (+y) and below (-y) each part; resistors parked.
-_RT, _RB = 5.75, -5.75      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU
+_RT, _RB = 6.0, -6.0      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", IMU_C, IMU_ROT),
-    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 1.1, _iy - _s * 4.75), 270 if _s > 0 else 90),  # VDD (pin 3)
-    ("C2", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 4.75), 90 if _s > 0 else 270),  # VDDIO (pin 11)
-    ("L1", "Inductor_SMD", "L_0603_1608Metric", (_ix + _s * 1.1, _iy + _s * 4.75), 90 if _s > 0 else 270),   # 3V3 -> 3V3_SENS
-    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 8.4), 90 if _s > 0 else 270),   # 3V3_SENS bulk
+    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 1.1, _iy - _s * 5.0), 270 if _s > 0 else 90),  # VDD (pin 3)
+    ("C2", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 5.0), 90 if _s > 0 else 270),  # VDDIO (pin 11)
+    ("L1", "Inductor_SMD", "L_0603_1608Metric", (_ix + _s * 1.1, _iy + _s * 5.0), 90 if _s > 0 else 270),   # 3V3 -> 3V3_SENS
+    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 8.65), 90 if _s > 0 else 270),   # 3V3_SENS bulk
     # --- ToF in front, turned 180 (EN / INT / MOSI / CS column -> front); rows from its pin columns forward ---
     ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, 180),
     ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.04, _RT), 90),           # VDDV (pin 16)
@@ -71,21 +71,21 @@ BOTTOM = [
     ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.75, _RB), 90),            # TOF_CS pull-up (parked)
     # --- flow camera in the middle: supply pins +y (caps in the top row), SPI pins -y; bulk C12 below ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
-    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.6), 90),           # VREG 100n (pin 4), on its line
-    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.6, _py + 5.6), 90),     # VDD 1V8 (pin 2)
-    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.6), 90),     # VDDIO (pin 3)
-    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.6), 90),     # VREG 4.7u
-    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 1.95, _py - 6.0), 270),   # VDDIO bulk, bottom row, on a pin column
+    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.85), 90),           # VREG 100n (pin 4), on its line
+    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.6, _py + 5.85), 90),     # VDD 1V8 (pin 2)
+    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.85), 90),     # VDDIO (pin 3)
+    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.85), 90),     # VREG 4.7u
+    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 1.95, _py - 6.25), 270),   # VDDIO bulk, bottom row, on a pin column
     ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (parked)
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up (parked)
-    # 1.8 V LDO at the rear, caps in its row
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-17.0, -6.5), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-20.6, -6.5), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-13.4, -6.5), 270),
+    # 1.8 V LDO at the bottom (-y) edge (user 3 Dec), caps in its row
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-16.0, -11.3), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-19.6, -11.3), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-12.4, -11.3), 270),
     # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); I2C pull-ups at the Pico pins ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
-    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),          # VDD (pin 10), +y side
-    ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 2.9), 0),   # VDDIO (pin 1), -y side
+    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.85), 180),          # VDD (pin 10), +y side
+    ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 3.15), 0),   # VDDIO (pin 1), -y side
     ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.6), 0),                    # (parked)
     ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.6), 180),                  # (parked)
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
@@ -157,6 +157,7 @@ def build():
         place_bottom(board, ref, lib, fpn, xy, rot)
     # SW1 BOOTSEL at the rear edge, bottom (v01); J9 SWD removed (the Pico 2 W's own SWD pads, user 3 Dec)
     ref, lib, fpn, _val, xy, rot = FC["bootsel"]
+    xy = (xy[0], -xy[1])                          # rear top corner (+y), user 3 Dec (v01: rear, -y)
     place_bottom(board, ref, lib, fpn, xy, rot)
     G.text(board, "BOOT", VS(xy[0], xy[1] - 2.5), pcbnew.B_SilkS, 0.8, 0.15)
     electrical(board)
