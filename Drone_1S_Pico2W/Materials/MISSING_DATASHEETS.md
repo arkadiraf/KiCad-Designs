@@ -11,7 +11,6 @@ Parts that still need a Digi-Key number: [../fabrication/BOM_to_source.md](../fa
 |---|---|---|---|
 | 3 | JST **SHR-04V-S-B / SHR-03V-S-B, SSH-003T-P0.2-H** | SH housing and contact pages (the SH catalog received covers the headers) | wire gauge, crimp tool |
 | 4 | JST **PHR-2, SPH-002T-P0.5S** | PH housing and contact pages | wire gauge (24–26 AWG for 2.5 A), crimp tool |
-| 7 | Flow deck v2 **TI TLV70218** (VCOM LDO) and **Maxim DS28E05** (deck ID) | TI / Analog Devices datasheets (blocked from the build container, 3 Dec) | TLV70218 input limit (5.5 V recommended) vs VSYS on VCOM; DS28E05 is optional |
 | 6 | Hardware (spacers, screws, nuts, inserts) | the chosen parts' drawings | FC stack is now a 7.0 mm printed spacer + M2 × 20 bolt + nylon-insert nut; insert sizes vs the printed bosses |
 
 
@@ -28,6 +27,13 @@ Parts that still need a Digi-Key number: [../fabrication/BOM_to_source.md](../fa
 - [x] **P1/P2:** TMM-110-04 not available; TMM-110-01-T-S-SM-P-TR, posts trimmed to ~1.9 mm.
 
 ## Received and checked
+
+3 Dec (user upload): **TI TLV702** (SLVSAG6D, `TLV702_TI_datasheet_SLVSAG6D.pdf`): Flow deck VCOM LDO (TLV70218, 1.8 V),
+VIN 2-5.5 V recommended, abs max 6.0 V: VCOM = VSYS (1S cell / USB through the Pico's diode, < 5.5 V) is inside.
+**Maxim DS28E05** (19-6568 rev 3, `DS28E05_Maxim_datasheet_rev3.pdf`): Flow deck 1-Wire ID EEPROM on P2-8 OW,
+IO max 3.63 V, pull-up 1.71-3.63 V with 300-1500 Ohm (at >= 2.75 V), **overdrive speed only**. OW is left open on the FC
+and the test board; reading the deck ID would need a <= 1.5 k pull-up to 3V3 and an overdrive-speed 1-Wire driver
+(PIO). Also received: Bitcraze Breakout deck datasheet (all 20 expansion pin names).
 
 1 Dec (user upload; results in ../../DESIGN_REVIEW_2026-11-30.md section 11): GCT USB4105 drawing rev B4 (J10 = GCT
 layout), Molicel INR18650-P28A (2.8 A standard / 6.0 A max charge), RP2350 and RP2040 datasheet excerpts
