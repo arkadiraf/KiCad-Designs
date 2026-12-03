@@ -13,6 +13,7 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 | Flow deck headers P1 / P2 | **Removed**: the on-board sensors replace the deck |
 | Barometer | **BMP581** (Digi-Key `828-BMP581CT-ND`) instead of v01's BMP390, as on `Pico2W_TestBoard` (decision 32): same LGA-10 pinout, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, I2C **0x47** (SDO high), chip ID 0x50, INT unused (firmware: INT_CONFIG push-pull) |
 | Sensor power | From the **Pico 2 W 3V3(OUT)** + one **1.8 V LDO** (TMF8829 VDDD and PMW3901 VDD) |
+| Stack-up | **4 layers: F / In2 / B = 3 routing layers, In1 = the one solid GND plane** (GND pour round the tracks on the routing layers); 3V3 is a routed net (0.3 mm), no 3V3 plane |
 | Project | New folder `FC_v02/`, SparkFun-style schematic generator (as `Pico2W_TestBoard`) |
 | Everything else | As v01: Pico 2 W castellated on top, BMI088 on SPI0, BMP581 on I2C0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
 

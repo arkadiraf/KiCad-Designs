@@ -170,14 +170,14 @@ def build():
     return G.finish(board, PCB, D.PROJECT)
 
 
-PLANES = ("GND", "3V3")          # In1 GND plane; In2 = 3V3 fill + a third routing layer (as Pico2W_TestBoard); fanned out
+PLANES = ("GND",)               # stack-up (user 3 Dec): F / In2 / B = 3 routing layers, In1 = the one GND plane; 3V3 routed
 G.GEOM_IN2 = True                # router.py (from Pico2W_TestBoard) routes F / In2 / B
 
 
 def zones(board):
-    """GND pour on F / B, solid GND plane on In1, 3V3 fill on In2 (round the In2 signal tracks)."""
+    """Solid GND plane on In1 (the only plane); GND pour round the tracks on the three routing layers F / In2 / B."""
     full = [VS(x, y) for x, y in G.fc_outline_pts()]
-    for net, layer, clr in (("GND", pcbnew.F_Cu, 0.25), ("GND", pcbnew.In1_Cu, 0.3), ("3V3", pcbnew.In2_Cu, 0.3),
+    for net, layer, clr in (("GND", pcbnew.F_Cu, 0.25), ("GND", pcbnew.In1_Cu, 0.3), ("GND", pcbnew.In2_Cu, 0.25),
                             ("GND", pcbnew.B_Cu, 0.25)):
         z = pcbnew.ZONE(board)
         z.SetLayer(layer)
@@ -230,13 +230,14 @@ def electrical(board):
         G.import_routes(board, ROUTES)
         G.BUILD = BUILD
         G.export_geom(board, nets, GEOM.replace("fc2_", "fc2inc_"), power=D.POWER_NETS, planes=PLANES, grid=0.1,
-                      diag=0.0, widths={"signal": 0.2}, extra={"1V8": {"width": 0.25}})
+                      diag=0.0, widths={"signal": 0.2}, extra={"1V8": {"width": 0.25}, "3V3": {"width": 0.3}})
         return
     if "geom" in sys.argv:
         G.BUILD = BUILD
         G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0,
                       widths={"signal": 0.2},        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
-                      extra={"1V8": {"width": 0.25}})   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
+                      extra={"1V8": {"width": 0.25},   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
+                             "3V3": {"width": 0.3}})   # routed now (no 3V3 plane): ToF ~117 mA peaks; 0.35 mm pads
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
         if os.path.exists(ROUTES.replace("fc2_", "fc2inc_")):

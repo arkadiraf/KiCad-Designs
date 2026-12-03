@@ -2,7 +2,7 @@
 """FC v02 placement check (AGENTS.md 5b, PLACEMENT_GUIDELINES 2-4), port of Pico2W_TestBoard/tools/layout_check.py.
 KiCad 10 python, on the board written by `gen_fc2.py geom` (air wires ignore every track / via / zone).
 
-1. Air wires: minimum spanning tree per signal net, pad to pad (GND / 3V3 go to the planes); total per net; 180-degree
+1. Air wires: minimum spanning tree per signal net, pad to pad (GND goes to the In1 plane; 3V3 is routed); total per net; 180-degree
    flip of every free 2-pad part kept when the board total drops > 0.5 mm (--opt prints the flips).
 2. Spacing between the KiCad library courtyards, per side: 1.0 mm preferred, 0.5 mm minimum (SPACING_OK: agreed
    exceptions), 2.0 mm round special ICs (pin pitch <= 0.65 mm) for parts outside the IC's circuit (no shared non-GND net).
@@ -20,7 +20,7 @@ PRJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 b = pcbnew.LoadBoard(os.path.join(PRJ, "Drone_1S_FC_v02.kicad_pcb"))
 mm = pcbnew.ToMM
 FIXED = {"U1", "J1", "J2", "SW1", "H1", "H2", "H3", "H4"}
-PLANE = {"GND", "3V3", ""}
+PLANE = {"GND", ""}                      # In1 GND is the only plane; 3V3 is routed (user 3 Dec)
 EXEMPT = {("U4", "GND"),     # TMF8829: GND vias in the centre column under the package (DS001140 Fig. 25)
           ("U2", "GND"),     # BMI088: v01 hand escape, GND bar + tented via under the body (routes_fc.py)
           ("U3", "GND")}     # BMP581: v01 hand escape GND vias beside the 2 x 2 mm package
