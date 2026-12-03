@@ -13,10 +13,13 @@ as the main controller of the **Arduino Alvik** robot (AKX00066).
 * The micro-USB connector of the Pico sits at the same end as the Nano's USB-C,
   so it stays reachable through the Alvik's rear opening.
 
-Designed in KiCad: the `.kicad_pcb` is KiCad 10 format (v1.7), the schematic KiCad 7 format.
+Designed in KiCad 10 (v1.8, 2 Dec 2026). The schematic is drawn SparkFun style (one dashed block per function,
+rails as power symbols; `docs/schematic_style/SCHEMATIC_STYLE.md`).
 
-**Review (30 Nov 2026):** pin map, footprints and fab outputs verified; open points are a series resistor on TX
-(the Nano has 499 Ω) and the hand-assembly silkscreen. Details: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md), section 4.
+**Review (30 Nov 2026):** pin map, footprints and fab outputs verified. v1.8 adds the review's to-dos: **R1 470 Ω in
+D1/TX** (the Nano ESP32 has 499 Ω), the hand-assembly silkscreen (header pin names, pin-1 dots, values), a second via
+on each power net, courtyard gaps ≥ 1.9 mm and the redrawn schematic. Details:
+[../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md), sections 4 and 5.
 
 ![Board render](fabrication/docs/Pico_Alvik_Adapter_render.png)
 
@@ -52,7 +55,7 @@ Alvik datasheet block diagram; copies in `Materials/extracted/`):
 
 | Nano pin | J1 | Pico GPIO | U1 pin | Alvik function | Pico peripheral |
 |---|---|---|---|---|---|
-| D1/TX1 | 1 | GP20 | 26 | UART TX -> STM32 RX (460800 baud) | UART1 TX |
+| D1/TX1 | 1 | GP20 | 26 | UART TX -> STM32 RX (460800 baud), through R1 470 Ω | UART1 TX |
 | D0/RX0 | 2 | GP21 | 27 | UART RX <- STM32 TX | UART1 RX |
 | D2 | 5 | GP22 | 29 | STM32 BOOT0 | |
 | D3 | 6 | GP26 | 31 | STM32 NRST | |
@@ -117,6 +120,9 @@ The adapter:
   ever measure about 3.3 V on the Alvik's 3V3 socket pin with no controller fitted, cut JP2.
 * **JP3 (open):** optional, Nano RST -> Pico RUN.
 * C1: 10 µF on VSYS.
+* **R1 470 Ω (0603) in D1/TX** (GP20 -> R1 -> Nano pin 1), like the Nano ESP32's 499 Ω: with the Pico on USB and the
+  Alvik switched off, TX idles high into an unpowered STM32; R1 limits that current to < 7 mA. 460800 baud is
+  unaffected (470 Ω with ~20 pF is a ~10 ns edge). A 0 Ω in the same pads restores the direct link.
 
 **Bring-up check:** with the adapter removed and the Alvik switched on, measure the Alvik's Nano socket.
 VIN (pin 30) should be ≤ 5.5 V. VUSB (pin 27) and 3V3 (pin 17) should be about 0 V.
@@ -129,7 +135,7 @@ VIN (pin 30) should be ≤ 5.5 V. VUSB (pin 27) and 3V3 (pin 17) should be about
   (`.GTL/.GBL/.GTS/.GBS/.GTO/.GBO/.GKO`) plus Excellon `.XLN`. Designed to OSH Park's rules: copper
   ≥ 0.4 mm from the board edge, drills ≥ 0.3 mm, silkscreen strokes ≥ 0.15 mm.
 * **Stencils:** `fabrication/Pico_Alvik_Adapter_stencil_top.zip` (Pico W pads, over-pasted to
-  3.8 × 2.2 mm per the Pico W datasheet) and `..._stencil_bottom.zip` (headers, C1, D1). Each comes
+  3.8 × 2.2 mm per the Pico W datasheet) and `..._stencil_bottom.zip` (headers, C1, D1, R1). Each comes
   with the board outline for alignment.
 
 ## Mechanical notes
@@ -176,17 +182,23 @@ bash export_fab.sh                  # gerbers, drill, BOM, PDFs
 python3 render_board.py             # renders in fabrication/docs/ (flat + angled)
 ```
 
-Status of the checked-in board (v1.7): all nets routed, **KiCad DRC: 0 violations, 0 unconnected
-pads, 0 footprint errors** (`build/` is regenerated and not committed).
+Status of the checked-in board (v1.8): all nets routed, **KiCad DRC: 0 violations, 0 unconnected pads**;
+`layout_check.py`: courtyard gaps ≥ 1.96 mm, 0 vias under parts, no 180° flips; schematic **NETLIST OK**, **ERC 0**.
+`--schematic-parity` lists 32 cosmetic items (the generator names nets without the `/` prefix and writes short
+values; the pads' nets are the schematic's, checked by `check_netlist.py`). `build/` is regenerated and not committed.
 
-The v1.7 files were generated with **KiCad 10** on Windows (the `.kicad_pcb` is now KiCad 10 format; the
-schematic keeps the KiCad 7 format). With KiCad 9+ run the PCB scripts with KiCad's own python
-(`"C:\Program Files\KiCad\10.0\bin\python.exe" gen_pcb.py ...`). `gen_pcb.py finish` skips
-`WriteDRCReport` (it needs the GUI) — run `kicad-cli pcb drc --severity-all -o build/drc_report.txt
-Pico_Alvik_Adapter.kicad_pcb` instead. KiCad 9+ `kicad-cli sch erc` reports two `lib_symbol_mismatch`
-warnings for the solder jumpers (embedded KiCad 7 symbol copies); they are cosmetic. KiCad 7's command line has no ERC, so the
-schematic is verified with `check_netlist.py`, which compares KiCad's exported netlist to `design.py`.
-Running ERC once in the KiCad GUI is still worthwhile.
+v1.8 was generated with **KiCad 10** (10.0.8): run the PCB scripts with KiCad 10's python
+(`kicad10 python3 gen_pcb.py ...` here, `"C:\Program Files\KiCad\10.0\bin\python.exe" gen_pcb.py ...` on Windows);
+`router.py` and `render_board.py` need numpy / scipy, any python 3. `gen_pcb.py finish` skips `WriteDRCReport`
+(it needs the GUI) — run `kicad-cli pcb drc --severity-all -o build/drc_report.txt Pico_Alvik_Adapter.kicad_pcb`.
+The schematic generator (`gen_schematic.py` + `sch_layout.py`, from `Pico2W_TestBoard`) reads `design.py`
+through `sch_design.py`; `kicad-cli sch erc` checks it.
+
+* **Power vias:** `router.py` adds a second via 1.2 mm from each power-net via (VBUS, VSYS, +3V3), joined on both
+  layers (review finding 4: charge current > 1.5 A).
+* **AGND (U1 pin 33)** has a fixed fan-out via (`FIXED_VIAS` in `gen_pcb.py`); `finish` also stitches any GND pour
+  island it finds.
+* **Placement check:** `kicad10 python3 tools/layout_check.py` (courtyard gaps, vias under parts, 180° flips).
 
 `gen_pcb.py place` also writes `build/Pico_Alvik_Adapter.dsn`. If you prefer Freerouting,
 route that file, save the `.ses` as `build/Pico_Alvik_Adapter.ses`, delete

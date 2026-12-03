@@ -1,7 +1,8 @@
 References,Qty,Value,Footprint,Populate,Notes
-C1,1,10uF 10V,Capacitor_SMD:C_0805_2012Metric,yes,MLCC 10uF 10V X5R 0805
-D1,1,PMEG6020ER (opt. 1206 0R),Diode_SMD:Nexperia_CFP3_SOD-123W,yes,"Nexperia PMEG6020ER Schottky 2A/60V SOD-123W, Digi-Key 1727-5217-1-ND. Anode = Nano VIN (Alvik output), cathode = Pico VSYS. Optional: 1206 0R if the Alvik VIN output tolerates back-feed"
-J1,1,2x TE 6-146132-3 (1x15 SMD male),PicoAlvik:Arduino_Nano_SMD_Headers_Bottom,yes,"2x TE Connectivity 6-146132-3 (1x15 2.54mm SMD male, matte tin; Digi-Key A124546-ND)"
+C1,1,10uF,Capacitor_SMD:C_0805_2012Metric,yes,MLCC 10uF 10V X5R 0805
+D1,1,PMEG6020ER,Diode_SMD:Nexperia_CFP3_SOD-123W,yes,"Nexperia PMEG6020ER Schottky 2A/60V SOD-123W, Digi-Key 1727-5217-1-ND. Anode = Nano VIN (Alvik output), cathode = Pico VSYS. Optional: 1206 0R if the Alvik VIN output tolerates back-feed"
+J1,1,Nano header,PicoAlvik:Arduino_Nano_SMD_Headers_Bottom,yes,"2x TE Connectivity 6-146132-3 (1x15 2.54mm SMD male, matte tin; Digi-Key A124546-ND)"
 JP2,1,3V3,Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm,yes,"solder jumper, bridged by default (cut to isolate)"
 JP3,1,RST-RUN,Jumper:SolderJumper-2_P1.3mm_Open_RoundedPad1.0x1.5mm,yes,"solder jumper, open by default"
+R1,1,470,Resistor_SMD:R_0603_1608Metric,yes,"Yageo RC0603FR-07470RL 470R 1% 0603 (Digi-Key 311-470HRCT-ND), series R on D1_TX (Nano ESP32: 499R); 0R also fits"
 U1,1,Raspberry Pi Pico W,PicoAlvik:RPi_Pico_W_SMD_Castellated,yes,"Raspberry Pi Pico W (SC0918), solder by castellated pads, no headers"
