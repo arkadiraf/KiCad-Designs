@@ -207,7 +207,8 @@ def electrical(board):
     if "geom" in sys.argv:
         G.BUILD = BUILD
         G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0,
-                      widths={"signal": 0.2})        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
+                      widths={"signal": 0.2},        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
+                      extra={"1V8": {"width": 0.25}})   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
         print(f"  GND stitching vias: {G.stitch_vias(board)}")
