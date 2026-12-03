@@ -88,7 +88,7 @@ BOM = [
      "barometer on I2C0, 0x47 (SDO high), CSB high"),
     ("C3", "100nF 16V", "Device:C", _C, "BMP581 decoupling"),
     ("L1", "1uH", "Device:L", "Inductor_SMD:L_0603_1608Metric", "sensor filter 3V3 -> 3V3_SENS (TDK MLZ1608, Bolt)"),
-    ("C4", "4.7uF 10V", "Device:C", _C, "3V3_SENS bulk"),
+    ("C4", "4.7uF 10V", "Device:C", _C, "3V3_SENS bulk; Murata GRM188R61A475KAAJD 0603 X5R (stock, as FC v01 / test board)"),
     ("R1 R2", "4.7k", "Device:R", _R, "I2C0 SDA / SCL pull-ups"),
     # --- DShot + board-to-board (v01) ---
     ("R3 R4 R5 R6", "100", "Device:R", _R, "DShot series resistors at the Pico (Bolt)"),
@@ -110,7 +110,7 @@ BOM = [
     ("C11", "100nF 16V", "Device:C", _C, "PMW3901 VDD (1.8 V)"),
     ("C12", "10uF 10V", "Device:C", _C8, "PMW3901 VDDIO bulk"),
     ("C13", "100nF 16V", "Device:C", _C, "PMW3901 VDDIO"),
-    ("C14", "4.7uF 10V", "Device:C", _C, "PMW3901 VREG"),
+    ("C14", "4.7uF 10V", "Device:C", _C, "PMW3901 VREG; Murata GRM188R61A475KAAJD 0603 X5R (stock)"),
     ("C15", "100nF 16V", "Device:C", _C, "PMW3901 VREG"),
     ("R10", "10k", "Device:R", _R, "PMW3901 NRESET pull-up"),
     ("R11", "10k", "Device:R", _R, "FLOW_CS pull-up"),
