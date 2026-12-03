@@ -56,8 +56,8 @@ BOTTOM = [
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", IMU_C, IMU_ROT),
     ("C1", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 1.1, _iy - _s * 6.25), 270 if _s > 0 else 90),  # VDD (pin 3)
     ("C2", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 6.25), 90 if _s > 0 else 270),  # VDDIO (pin 11)
-    ("L1", "Inductor_SMD", "L_0603_1608Metric", (_ix + _s * 1.1, _iy + _s * 6.25), 90 if _s > 0 else 270),   # 3V3 -> 3V3_SENS
-    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 9.85), 90 if _s > 0 else 270),   # 3V3_SENS bulk
+    ("L1", "Inductor_SMD", "L_0603_1608Metric", (_ix + _s * 1.1, _iy + _s * 6.25), 270 if _s > 0 else 90),   # 3V3 -> 3V3_SENS (turned 180, user 3 Dec)
+    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 3.3, _iy + _s * 6.25), 90 if _s > 0 else 270),   # 3V3_SENS bulk, in the C2 / L1 row past L1 (user 3 Dec)
     # --- ToF in front, turned 180 (EN / INT / MOSI / CS column -> front); rows from its pin columns forward ---
     ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, 180),
     # rows in pin order (user 3 Dec): C8 (pin 14) outside C6 (pin 16, same column, nearer the end), C5 over pin 1
@@ -88,7 +88,7 @@ BOTTOM = [
     # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); I2C pull-ups at the Pico pins ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 4.1), 180),          # VDD (pin 10), +y side
-    ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 4.1), 0),   # VDDIO (pin 1), -y side
+    ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 4.1), 180), # VDDIO (pin 1), -y side; turned by the air-wire check (C4 moved)
     ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.6), 0),                    # (parked)
     ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.6), 180),                  # (parked)
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
