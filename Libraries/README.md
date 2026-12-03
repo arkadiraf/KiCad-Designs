@@ -24,7 +24,7 @@ the symbol points at it instead of duplicating it.
 | `KD_Sensors` | **BMP390** barometer (and the obsolete BMP388, same pins) | 10 | `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm` | Drone_1S FC |
 | `KD_Sensors` | **BMP581** barometer (BMP390 pinout and package, < 0.1 Pa RMS) | 10 | `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581` (datasheet land pattern: pads 0.30 x 0.325 mm, +25 um per side) | Pico2W_TestBoard; Drone_1S FC next revision (review item 32) |
 | `KD_Sensors` | **TMF8829** multi-zone dToF (ams OSRAM) | 18 | `KD_Sensors:ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829` (package pads: 0.53 x 0.35 mm at 0.7 mm, columns 2.08 mm apart, centre GND 0.70 mm) | Drone_1S FC v02 |
-| `KD_Sensors` | **PMW3901MB-TXQT** optical flow (PixArt, Crazyflie Flow deck v2) | 29 | `KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB` (PixArt layout: 0.35 x 0.70 mm NSMD pads, centre GND 2.40 x 1.90 mm) | Drone_1S FC v02 |
+| `KD_Sensors` | **PMW3901MB-TXQT** optical flow (PixArt, Crazyflie Flow deck v2) | 29 | `KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB` (PixArt layout, pads 0.35 x 0.60 mm NSMD (inner end trimmed for 0.32 mm corner gaps), centre GND 2.40 x 1.90 mm) | Drone_1S FC v02 |
 | `KD_Modules` | **Raspberry Pi Pico 2 W**, castellated SMD (plus the underside TP1–3 USB, TP6 BOOTSEL and SWD pads) | 47 | `KD_Modules:RPi_Pico_2_W_SMD_Castellated` | Drone_1S FC |
 | `KD_Connectors` | **Bitcraze female deck connector** 1×10 2.00 mm SMD (Crazyflie decks) | stock `Connector_Generic:Conn_01x10` | `KD_Connectors:Bitcraze_FemaleDeck_1x10_P2.00mm_SMD` | Drone_1S frame (first layout) |
 | `KD_Connectors` | **Sullins NPPN101BFLD-RC** 1×10 2.00 mm SMD socket, layout D (drawing 10489: 0.90 × 2.0 mm pads, ±1.6 mm stagger, 4.6 mm high) | stock `Connector_Generic:Conn_01x10` | `KD_Connectors:Sullins_NPPN101BFLD_1x10_P2.00mm_SMD` | Drone_1S frame J5/J6 |
@@ -62,7 +62,7 @@ are listed in [sources/SOURCES.md](sources/SOURCES.md).
 | BMP388 / **BMP390** | **Bosch BST-BMP390-DS002** (same pinout as BMP388), Crazyflie Bolt 1.1, leelili444, VENDETTAFC, tvc-drone, NxtPX4v2 | Bosch BMP390 bottom-view pads = OpenAXES = KiCad generator | **confirmed**; BMP388 obsolete, BMP390 symbol added |
 | **BMP581** | **Bosch BST-BMP581-DS004** (table 28 pinout, section 8.2 land pattern; user upload 2 Dec 2026) | same pins and pad positions as the BMP390; pads from Fig. 32 | **confirmed** (2 Dec 2026) |
 | **TMF8829** | **ams OSRAM DS001140 v2-00** (table 2 pins, Fig. 26 package, Fig. 25 layout; user upload 3 Dec 2026) | package pads as PCB pads (section 9.3); pin 1 at the VCSEL end, top view = Fig. 25 | **from the datasheet** (3 Dec 2026) |
-| **PMW3901MB** | **PixArt PMW3901MB-TXQT datasheet v1.00** (table 1 pins, Fig. 3 package, Fig. 6 PCB layout, Fig. 7 LN03-ZSZ lens) | Fig. 6 recommended layout; corner pads 1 / 28 are 0.18 mm apart diagonally (pin 28 NC) | **from the datasheet** (3 Dec 2026) |
+| **PMW3901MB** | **PixArt PMW3901MB-TXQT datasheet v1.00** (table 1 pins, Fig. 3 package, Fig. 6 PCB layout, Fig. 7 LN03-ZSZ lens) | Fig. 6 recommended layout, pads trimmed to 0.60 mm at the inner end (corner pads 0.32 mm apart, 0.2 mm board rule) | **from the datasheet** (3 Dec 2026) |
 | Pico 2 W | Pico 2 W datasheet §2.1 (same pinout as Pico / Pico W) | datasheet Fig. 5; TP1–3 / TP6 and SWD names from the module's bottom silkscreen (photo); TP1–3 also = Pico 2 datasheet Fig. 5 | good (TP positions corrected after the photo) |
 | Bitcraze female deck | — | Bitcraze female deck connector drawing (bitcraze/hardware) | good |
 

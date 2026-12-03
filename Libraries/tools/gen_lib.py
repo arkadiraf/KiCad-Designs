@@ -563,12 +563,14 @@ def fp_tmf8829():
 def fp_pmw3901():
     """PixArt PMW3901MB-TXQT 28-pin COB, 6.00 x 6.00 mm, 2.28 mm high with the LN03-ZSZ lens (datasheet v1.00 Fig. 3,
     Fig. 6 recommended PCB layout). Top view, pad 1 top-left: 1-7 down the -x side, 8-14 along +y, 15-21 up the +x
-    side, 22-28 along -y, 0.65 mm pitch. Package pads 0.35 x 0.45 mm, 0.20 mm in from the edge; PCB pads 0.35 x 0.70
-    copper, non-solder-mask-defined (mask 0.45 x 0.75, Fig. 6 detail A), centred 2.60 mm from the middle. Centre
+    side, 22-28 along -y, 0.65 mm pitch. Package pads 0.35 x 0.45 mm, 0.20 mm in from the edge (2.35-2.80 from the
+    middle); PCB pads 0.35 x 0.60 copper (2.35-2.95: the package pad + a 0.15 mm toe; Fig. 6 draws 0.70, trimmed at the
+    inner end so the corner pads of adjacent sides keep 0.32 mm, > the 0.2 mm board clearance), non-solder-mask-defined
+    (0.05 mm mask margin, Fig. 6 detail A). Centre
     GND pad 29: 2.40 x 1.90 mm (Fig. 6). Optical centre 0.245 / 0.382 mm off the package centre (Fig. 4)."""
     pads = []
     nsmd = " (solder_mask_margin 0.05)"
-    c, L, W = 2.60, 0.70, 0.35
+    c, L, W = 2.65, 0.60, 0.35
     for k in range(7):
         t = -1.95 + 0.65 * k
         pads.append(smd(1 + k, "rect", -c, t, L, W, f"pmw{1 + k}", nsmd))
