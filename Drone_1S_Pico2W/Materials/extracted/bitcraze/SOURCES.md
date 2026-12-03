@@ -12,6 +12,9 @@ per their title blocks); the files here are reference excerpts, not part of this
 | flow-breakout-mechanics.png | bitcraze/hardware, flow-breakout | PMW3901 (U4) as a 28-pad 6 x 6 mm COB with exposed pad |
 | (link) crazyflie_bolt_1_1_revh.pdf | bitcraze/hardware, crazyflie-bolt-1_1/electronics | IMU sheet: BMI088 on SPI (PS=GND), INT1->INT_ACC, INT2+INT3->INT_GYR, 100n; BMP388 on I2C (CSB, SDO to VDD), 100n; IMU supply VCCA = LP2985-30 + 1 uH + 4.7 uF |
 | (link) template.kicad_pcb | bitcraze/crazyflie2-exp-template-electronics @ c8f9a2e | Deck rows 22.0 mm apart, 1x10 2.00 mm |
+| long-pins-15-4-6-mechanics.png, long-pins-19-2-4-mechanics.png | bitcraze/hardware, long-pins_15-4-6mm / long-pins_19-2-4mm (3 Dec) | Long pins 0.5 mm sq, 2.00 mm: 15-4-6 mm (SKU 114992164), 19-2-4 mm (SKU 100061450), 2 A |
+| expansion_port_pinout_bitcraze_io.png | bitcraze.io "Expansion decks" page, screenshot by the user (3 Dec) | Pinout plus limits: Crazyflie 2.x is a **3.0 V system** (3.3 V compatible), **VCC max 100 mA**, **VCOM max 1.0 A**, IO pins 5 V tolerant except PA5 and the NRF51 pins |
+| datasheets/*.md | bitcraze/hardware `src/products/*/datasheet/index.md` (3 Dec) | Bitcraze sells the deck connectors only under its own SKUs, no manufacturer part number: female deck connector SKU 110990442 (10 pos, 1.5 A, 20 x 2 x 3 mm), short / medium pins SKU 110991926 (9-2-2 / 15-2-2 mm, 0.5 mm, 2 A), long pins (above); Bolt 1.1 datasheet (kit ships 2 short + 2 long male deck connectors loose) |
 
 Sensor packages (Bosch site blocked from the build container; cross-checked):
 

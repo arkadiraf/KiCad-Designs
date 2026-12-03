@@ -11,6 +11,7 @@ Parts that still need a Digi-Key number: [../fabrication/BOM_to_source.md](../fa
 |---|---|---|---|
 | 3 | JST **SHR-04V-S-B / SHR-03V-S-B, SSH-003T-P0.2-H** | SH housing and contact pages (the SH catalog received covers the headers) | wire gauge, crimp tool |
 | 4 | JST **PHR-2, SPH-002T-P0.5S** | PH housing and contact pages | wire gauge (24–26 AWG for 2.5 A), crimp tool |
+| 7 | Flow deck v2 **TI TLV70218** (VCOM LDO) and **Maxim DS28E05** (deck ID) | TI / Analog Devices datasheets (blocked from the build container, 3 Dec) | TLV70218 input limit (5.5 V recommended) vs VSYS on VCOM; DS28E05 is optional |
 | 6 | Hardware (spacers, screws, nuts, inserts) | the chosen parts' drawings | FC stack is now a 7.0 mm printed spacer + M2 × 20 bolt + nylon-insert nut; insert sizes vs the printed bosses |
 
 
