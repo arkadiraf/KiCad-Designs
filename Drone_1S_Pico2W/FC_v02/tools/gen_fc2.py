@@ -149,11 +149,12 @@ def build():
     return G.finish(board, PCB, D.PROJECT)
 
 
-PLANES = ("GND", "3V3")          # In1 GND, In2 3V3 (user 3 Dec: v02 may be 4 layers); fanned out, not routed
+PLANES = ("GND", "3V3")          # In1 GND plane; In2 = 3V3 fill + a third routing layer (as Pico2W_TestBoard); fanned out
+G.GEOM_IN2 = True                # router.py (from Pico2W_TestBoard) routes F / In2 / B
 
 
 def zones(board):
-    """GND pour on F / B, solid GND plane on In1, 3V3 plane on In2."""
+    """GND pour on F / B, solid GND plane on In1, 3V3 fill on In2 (round the In2 signal tracks)."""
     full = [VS(x, y) for x, y in G.fc_outline_pts()]
     for net, layer, clr in (("GND", pcbnew.F_Cu, 0.25), ("GND", pcbnew.In1_Cu, 0.3), ("3V3", pcbnew.In2_Cu, 0.3),
                             ("GND", pcbnew.B_Cu, 0.25)):
@@ -185,7 +186,7 @@ def courtyards(board):
 
 
 def electrical(board):
-    if not ({"geom", "finish"} & set(sys.argv)):
+    if not ({"geom", "finish", "inc"} & set(sys.argv)):
         return
     nets = D.build_nets()
     G.assign_nets(board, nets)
@@ -204,6 +205,12 @@ def electrical(board):
     skip = {(r, p) for r in ("U2", "U3") for n_, conns in nets.items() for (rr, p) in conns if rr == r}
     nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board))
     print(f"  plane fan-out: {nv} vias, failed {failed}")
+    if "inc" in sys.argv:                     # incremental: the stored routes become fixed copper, route the misses
+        G.import_routes(board, ROUTES)
+        G.BUILD = BUILD
+        G.export_geom(board, nets, GEOM.replace("fc2_", "fc2inc_"), power=D.POWER_NETS, planes=PLANES, grid=0.1,
+                      diag=0.0, widths={"signal": 0.2}, extra={"1V8": {"width": 0.25}})
+        return
     if "geom" in sys.argv:
         G.BUILD = BUILD
         G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0,
@@ -211,6 +218,8 @@ def electrical(board):
                       extra={"1V8": {"width": 0.25}})   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
+        if os.path.exists(ROUTES.replace("fc2_", "fc2inc_")):
+            G.import_routes(board, ROUTES.replace("fc2_", "fc2inc_"))
         print(f"  GND stitching vias: {G.stitch_vias(board)}")
         zones(board)
 

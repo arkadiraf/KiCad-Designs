@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """2-layer grid router (A*, 45-degree moves, vias) - copied from PicoBalancer/tools/router.py for the FC.
 
-usage: router.py [fc|frame]   (default fc)
+usage: router.py tb   (Pico2W_TestBoard; copied from Drone_1S_Pico2W/tools/router.py)
 Reads  build/<board>_geometry.json  (gen_pcb.py <board> geom: pads, keep-outs AND the hand-routed tracks / vias)
 Writes build/<board>_routes.json    (consumed by gen_pcb.py <board> finish)
 Per net (geometry "nets"): "width" and "via_cost" override the class defaults; "plane": true = left to the planes
@@ -33,9 +33,12 @@ TURN_COST = 0.2
 DIAG = 0.05
 WIDTH = {"signal": 0.25, "power": 0.4, "GND": 0.4}
 VIA = {"signal": (0.6, 0.3), "power": (0.6, 0.3), "GND": (0.6, 0.3)}
-LAYERS = ("F", "B")
+LAYERS = ("F", "I", "B")        # top, In2, bottom (In2 a routing layer since 2 Dec); vias go through all three
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
-POWER_KIND = set()         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
+POWER_KIND = set()
+# Pico2W_TestBoard additions: a cap on A* expansions per connection attempt (an unreachable target in the 90 mm window
+# otherwise searches millions of 0.05 mm cells in Python for half an hour), and a checkpoint after every net
+MAX_EXP = int(os.environ.get("ROUTER_MAX_EXP", "12000000"))   # 1.5e6 failed long cross-board nets         # power nets come from the geometry (fc_design.POWER_NETS: VSYS, 3V3)
 
 
 def point_in_poly(X, Y, poly):
@@ -74,6 +77,7 @@ class Board:
                 (self.Y >= y0 - e) & (self.Y <= y1 + e))
 
     def reset(self):
+        self.pre = {}                            # copper of the decoupling pairs routed first: net -> {layer: mask}
         self.own = {l: np.zeros((self.ny, self.nx), np.int32) for l in LAYERS}
         self.failed_pins = []
         self.groups = {}
@@ -83,7 +87,7 @@ class Board:
             self.own[l][~self.inside] = -1
         for k in self.geom["keepouts"]:
             m = point_in_poly(self.X, self.Y, k["pts"])
-            for l in k["layers"]:
+            for l in (LAYERS if set(k["layers"]) >= {"F", "B"} else k["layers"]):
                 self.own[l][m] = -1
         gid = -2
         for s in self.geom["shapes"]:           # net-tie bridges of solder jumpers
@@ -130,6 +134,12 @@ class Board:
             self.exist_via[vv["net"]] = self.exist_via.get(vv["net"], np.zeros((self.ny, self.nx), bool)) | core
             self.padmask_all |= m
         self.dist_pad = ndimage.distance_transform_edt(~self.padmask_all) * G
+        # no vias under parts (placement rule 22): the parts' pad / body envelopes from gen_pcb.py ("via_keepouts",
+        # [x0, y0, x1, y1] in KiCad mm), grown by the via radius
+        self.via_block = np.zeros((self.ny, self.nx), bool)
+        rv = VIA["signal"][0] / 2
+        for x0, y0, x1, y1 in self.geom.get("via_keepouts", []):
+            self.via_block |= self.rect_mask((x0, y0, x1, y1), rv)
 
     # -- per-net clearance maps --------------------------------------------
     def width(self, net, kind):
@@ -149,9 +159,9 @@ class Board:
             dist[l] = ndimage.distance_transform_edt(~foreign) * G
         free = {l: (dist[l] >= w / 2 + CLR + G / 2 + DIAG) & (self.dist_edge >= w / 2 + EDGE + G)
                 for l in LAYERS}
-        via_ok = ((dist["F"] >= d / 2 + CLR + G / 2) & (dist["B"] >= d / 2 + CLR + G / 2) &
+        via_ok = (np.logical_and.reduce([dist[l] >= d / 2 + CLR + G / 2 for l in LAYERS]) &
                   (self.dist_edge >= d / 2 + EDGE + G) &
-                  (self.dist_pad >= d / 2 + 0.15))
+                  (self.dist_pad >= d / 2 + 0.15) & ~self.via_block)
         return free, via_ok
 
     # -- A* -------------------------------------------------------------------
@@ -170,15 +180,15 @@ class Board:
             if not any(m.any() for m in starts.values()):
                 return None
             free = {l: m & win for l, m in free.items()}
-        li = {"F": 0, "B": 1}
-        tmask = np.zeros((2, ny, nx), bool)
+        li = {l: k for k, l in enumerate(LAYERS)}
+        tmask = np.zeros((len(LAYERS), ny, nx), bool)
         for l, m in target.items():
             tmask[li[l]] |= m & free[l]
         if not tmask.any():
             return None
         tj, ti = np.nonzero(tmask.any(axis=0))
         ti0, ti1, tj0, tj1 = ti.min(), ti.max(), tj.min(), tj.max()
-        fr = np.stack([free["F"], free["B"]])
+        fr = np.stack([free[l] for l in LAYERS])
         vo = via_ok
 
         def h(i, j):
@@ -196,7 +206,11 @@ class Board:
                 s = (li[l], j, i, 8)
                 gs[s] = 0.0
                 heapq.heappush(heap, (h(i, j), 0.0, s))
+        n_exp = 0
         while heap:
+            n_exp += 1
+            if n_exp > MAX_EXP:
+                return None
             f, g, s = heapq.heappop(heap)
             if g > gs.get(s, INF):
                 continue
@@ -225,13 +239,16 @@ class Board:
                     gs[s2] = ng
                     prev[s2] = s
                     heapq.heappush(heap, (ng + h(i2, j2), ng, s2))
-            if vo[j, i] and fr[1 - L, j, i]:
-                s2 = (1 - L, j, i, 8)
-                ng = g + via_cost
-                if ng < gs.get(s2, INF):
-                    gs[s2] = ng
-                    prev[s2] = s
-                    heapq.heappush(heap, (ng + h(i, j), ng, s2))
+            if vo[j, i]:                                   # a via: to any other layer (through hole)
+                for L2 in range(len(LAYERS)):
+                    if L2 == L or not fr[L2, j, i]:
+                        continue
+                    s2 = (L2, j, i, 8)
+                    ng = g + via_cost
+                    if ng < gs.get(s2, INF):
+                        gs[s2] = ng
+                        prev[s2] = s
+                        heapq.heappush(heap, (ng + h(i, j), ng, s2))
         return None
 
     # -- commit a path ----------------------------------------------------------
@@ -248,14 +265,15 @@ class Board:
         n = self.nid[net]
         w = self.width(net, kind)
         d, drill = VIA[kind]
-        names = ("F", "B")
+        names = LAYERS
         xy = lambda s: (round(self.x0 + s[2] * G, 4), round(self.y0 + s[1] * G, 4))
         # split by layer, keep only corner points
         runs, cur = [], [path[0]]
         for s in path[1:]:
             if s[0] != cur[-1][0]:
                 runs.append(cur)
-                self.vias.append({"net": net, "x": xy(s)[0], "y": xy(s)[1], "d": d, "drill": drill})
+                if not (self.vias and self.vias[-1]["net"] == net and (self.vias[-1]["x"], self.vias[-1]["y"]) == xy(s)):
+                    self.vias.append({"net": net, "x": xy(s)[0], "y": xy(s)[1], "d": d, "drill": drill})
                 m = self.seg_mask(*xy(s), *xy(s), d / 2 + G / 2)
                 for l in LAYERS:
                     self.own[l][m & (self.own[l] == 0)] = n
@@ -288,9 +306,11 @@ class Board:
             for layers, m in self.pad_cells.get(tuple(pin), []):
                 for l in layers:
                     lay[l] |= m
-                if len(layers) == 2:
+                if len(layers) >= 2:
                     joint |= m
         for l, m in self.exist.get(net, {}).items():
+            lay[l] |= m
+        for l, m in self.pre.get(net, {}).items():
             lay[l] |= m
         for l, m in self.area_mask.get(net, {}).items():
             lay[l] |= m
@@ -309,11 +329,13 @@ class Board:
                 parent[x] = parent[parent[x]]
                 x = parent[x]
             return x
-        jj, ii = np.nonzero(joint & (lab["F"] > 0) & (lab["B"] > 0))
+        jj, ii = np.nonzero(joint)                      # vias / through-hole pads join every layer they touch
         for j, i in zip(jj, ii):
-            a, b = find(lab["F"][j, i]), find(lab["B"][j, i])
-            if a != b:
-                parent[a] = b
+            ks = [lab[l][j, i] for l in LAYERS if lab[l][j, i] > 0]
+            for a in ks[1:]:
+                ra, rb = find(a), find(ks[0])
+                if ra != rb:
+                    parent[ra] = rb
         comps = {}
         for l in LAYERS:
             for k in np.unique(lab[l]):
@@ -365,7 +387,7 @@ class Board:
                 if path is not None:
                     break
             if path is None:
-                jj, ii = np.nonzero(c["F"] | c["B"])
+                jj, ii = np.nonzero(np.logical_or.reduce([c[l] for l in LAYERS]))
                 print(f"   FAILED {net} near ({self.x0 + ii.mean() * G:.1f}, {self.y0 + jj.mean() * G:.1f})")
                 self.failed_pins.append((net, (round(self.x0 + ii.mean() * G, 1), round(self.y0 + jj.mean() * G, 1))))
                 ok = False
@@ -374,6 +396,37 @@ class Board:
             for l in LAYERS:
                 tree[l] |= c[l]
         return ok
+
+
+    def route_pair(self, net, a, b):
+        """Decoupling first (ROUTING_GUIDELINES 1.4): the cap pad b to its IC pin a, as a two-pin route, before the
+        rest of the rail. Skipped when both are already in one group (a shared zone)."""
+        kind = "GND" if net == "GND" else ("power" if (net in POWER_KIND or self.geom["nets"][net]["power"]) else "signal")
+
+        def mask(pin):
+            c = {l: np.zeros((self.ny, self.nx), bool) for l in LAYERS}
+            for layers, m in self.pad_cells.get(tuple(pin), []):
+                for l in layers:
+                    c[l] |= m
+            return c
+        for grp in self.groups_of(net):
+            if all(any((grp[l] & m).any() for l in LAYERS for m in [mask(p)[l]]) for p in (a, b)):
+                return True
+        tree, c = mask(a), mask(b)
+        if not any(tree[l].any() for l in LAYERS) or not any(c[l].any() for l in LAYERS):
+            return False
+        free, via_ok = self.free_maps(net, kind)
+        for margin in self.geom.get("margins", (6.0, 15.0, 40.0, None))[:2]:
+            path = self.astar(free, via_ok, tree, c, margin, self.geom["nets"][net].get("via_cost", VIA_COST))
+            if path is not None:
+                self.commit(net, kind, path, tree)
+                for l in LAYERS:
+                    tree[l] |= c[l]
+                    p = self.pre.setdefault(net, {ll: np.zeros((self.ny, self.nx), bool) for ll in LAYERS})
+                    p[l] |= tree[l]
+                return True
+        print(f"   decoupling pair {net} {a} - {b}: not routed (left to the net)")
+        return False
 
 
 def net_order(geom, board):
@@ -404,10 +457,24 @@ def main():
         board.reset()
         failed = []
         print(f"pass {it + 1}: {len(order)} nets")
+        done = []
+        pairs = [d for d in geom.get("decouple", []) if d[0] in order]
+        if os.environ.get("ROUTER_PAIRS", "1") == "0":   # a routing step without the decoupling pairs (step 1: power)
+            pairs = []
+        if os.environ.get("ROUTER_PAIRS_ONLY") == "1":   # step 2a: every decoupling pair, none of the full nets
+            pairs = [d for d in geom.get("decouple", []) if d[0] in geom["nets"]]
+            order = []
+        if pairs:                                # decoupling caps first, after the power copper (zones / stubs)
+            ok = sum(board.route_pair(n, a, b) for n, a, b in pairs)
+            print(f"  decoupling pairs: {ok}/{len(pairs)} routed first")
         for k, net in enumerate(order):
             print(f"  [{k + 1}/{len(order)}] {net}", flush=True)
             if not board.route_net(net):
                 failed.append(net)
+            done.append(net)
+            with open(os.path.join(BUILD, f"{name}_routes_partial.json"), "w") as f:     # checkpoint
+                json.dump({"tracks": board.tracks, "vias": board.vias, "failed": failed, "done": done,
+                           "failed_pins": board.failed_pins, "pass": it + 1}, f)
         real = [n for n in failed if n != "GND"]
         gnd_fail = [p for n, p in board.failed_pins if n == "GND"]
         print(f"pass {it + 1}: failed {failed}, GND groups left to the pours: {len(gnd_fail)}")
