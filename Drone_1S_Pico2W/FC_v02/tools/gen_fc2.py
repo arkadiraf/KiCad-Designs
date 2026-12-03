@@ -206,7 +206,8 @@ def electrical(board):
     print(f"  plane fan-out: {nv} vias, failed {failed}")
     if "geom" in sys.argv:
         G.BUILD = BUILD
-        G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES)
+        G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0,
+                      widths={"signal": 0.2})        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
         print(f"  GND stitching vias: {G.stitch_vias(board)}")
