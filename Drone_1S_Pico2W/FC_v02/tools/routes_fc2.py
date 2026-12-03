@@ -29,25 +29,47 @@ def V(net, x, y, d=0.6, drill=0.3):
     VIAS.append((net, x, y, d, drill))
 
 
+# BMI088 turned 90 deg (user 3 Dec: row ToF - IMU - flow camera, long axes across the row; footprint rot 90): the v01
+# escapes below, drawn for rot 180, are turned with it, (x, y) -> (y, -x): signal row toward the flow camera (whose
+# facing side has only NC pins), supply row toward the ToF, SCK at the top end, INT1 at the bottom end.
+
+
+def Ti(net, w, *pts, layer="B"):
+    T(net, w, *[(y, -x) for x, y in pts], layer=layer)
+
+
+def Vi(net, x, y, d=0.6, drill=0.3):
+    V(net, y, -x, d, drill)
+
+
 # ------------------------------------------------------------------ U2 BMI088 --------------------------------------
 # signal row (y -1.263) -> staggered vias: row A y -2.6 (x -2.3, -0.5, 1.3), row B y -3.7 (x -1.4, 0.4)
-T("SPI0_MOSI", W, (-1.5, -1.263), (-1.5, -1.8), (-2.3, -2.6));              V("SPI0_MOSI", -2.3, -2.6)
-T("SPI0_MISO", W, (-1.0, -1.263), (-1.0, -2.0), (-1.4, -2.4), (-1.4, -3.7)); V("SPI0_MISO", -1.4, -3.7)
-T("SPI0_MISO", W, (1.5, -1.263), (1.5, -0.55), (-1.0, -0.55), (-1.0, -1.263))   # SDO1 (15) + SDO2 (10), under the body
-T("3V3_SENS", W, (-0.5, -1.263), (-0.5, -2.6));                              V("3V3_SENS", -0.5, -2.6)
-T("IMU_INT_GYR", W, (0.0, -1.263), (0.0, -2.0), (0.4, -2.4), (0.4, -3.7));    V("IMU_INT_GYR", 0.4, -3.7)
-T("IMU_CS_ACC", W, (1.0, -1.263), (1.0, -1.8), (1.3, -2.1), (1.3, -2.6));     V("IMU_CS_ACC", 1.3, -2.6)
+Ti("SPI0_MOSI", W, (-1.5, -1.263), (-1.5, -1.8), (-2.3, -2.6));              Vi("SPI0_MOSI", -2.3, -2.6)
+Ti("SPI0_MISO", W, (-1.0, -1.263), (-1.0, -2.0), (-1.4, -2.4), (-1.4, -3.7)); Vi("SPI0_MISO", -1.4, -3.7)
+Ti("SPI0_MISO", W, (1.5, -1.263), (1.5, -0.55), (-1.0, -0.55), (-1.0, -1.263))   # SDO1 (15) + SDO2 (10), under the body
+Ti("3V3_SENS", W, (-0.5, -1.263), (-0.5, -2.6));                              Vi("3V3_SENS", -0.5, -2.6)
+Ti("IMU_INT_GYR", W, (0.0, -1.263), (0.0, -2.0), (0.4, -2.4), (0.4, -3.7));    Vi("IMU_INT_GYR", 0.4, -3.7)
+Ti("IMU_CS_ACC", W, (1.0, -1.263), (1.0, -1.8), (1.3, -2.1), (1.3, -2.6));     Vi("IMU_CS_ACC", 1.3, -2.6)
 # end pins
-T("SPI0_SCK", W, (-2.012, 0.0), (-3.0, 0.0));                                 V("SPI0_SCK", -3.0, 0.0)
-T("IMU_INT_ACC", W, (2.012, 0.0), (2.5, 0.0), (2.9, -0.4), (2.9, -0.95));     V("IMU_INT_ACC", 2.9, -0.95)
+Ti("SPI0_SCK", W, (-2.012, 0.0), (-3.0, 0.0));                                 Vi("SPI0_SCK", -3.0, 0.0)
+Ti("IMU_INT_ACC", W, (2.012, 0.0), (2.5, 0.0), (2.9, -0.4), (2.9, -0.95));     Vi("IMU_INT_ACC", 2.9, -0.95)
 # supply / GND row (y +1.263): GND pins 2, 4, 6, 7 -> bar under the body -> tented via
 for x in (1.0, 0.0, -1.0, -1.5):
-    T("GND", W, (x, 1.263), (x, 0.55))
-T("GND", W, (-1.5, 0.55), (1.0, 0.55))
-V("GND", -0.25, 0.25)
-T("3V3_SENS", W, (0.5, 1.263), (0.5, 3.225))                                  # VDD -> C1 pad 1 (C1 at y 4.0)
-T("GND", W, (0.5, 4.775), (0.5, 5.65));                                       V("GND", 0.5, 5.65)  # C1 pad 2
-T("IMU_CS_GYR", W, (-0.5, 1.263), (-0.5, 2.0), (-0.8, 2.3), (-0.8, 2.7));     V("IMU_CS_GYR", -0.8, 2.7)
+    Ti("GND", W, (x, 1.263), (x, 0.55))
+Ti("GND", W, (-1.5, 0.55), (1.0, 0.55))
+Vi("GND", -0.25, 0.25)
+
+
+
+
+# BMI088 VDD (pin 3, at (1.263, -0.5) after the turn) -> C1 at the bottom end of the IMU (caps top / bottom, user 3 Dec):
+# out past the supply-row pad ends, down beside the row, into C1 pad 1; C1 pad 2 -> GND via below it.
+T("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -3.7), (1.1, -3.975))
+T("GND", W, (1.1, -5.525), (1.1, -6.4));                                      V("GND", 1.1, -6.4)
+# IMU_CS_GYR (pin 5, at (1.263, 0.5) after the turn): the turned v01 via would land on the Pico's underside SWCLK pad
+# (3.2, 0.58) on the top: out past the pad ends and up to a via clear of it, below the L1 / C2 row.
+T("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       V("IMU_CS_GYR", 2.0, 2.4)
+
 
 # BMP581 at the rear next to SW1 (user 3 Dec), the v01 escapes,
 # drawn round (-6, 0) with C3 at (-6, 2.6), shifted by BMP_OFF.
