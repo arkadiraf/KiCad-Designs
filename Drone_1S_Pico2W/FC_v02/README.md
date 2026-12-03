@@ -8,12 +8,13 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 
 | Topic | Decision |
 |---|---|
-| Flow sensor | **PixArt PAA3905E1-Q** on the FC bottom (datasheet still needed, see open items) |
+| Flow sensor | **PixArt PMW3901MB-TXQT + LN03-ZSZ lens assembly**, the Crazyflie Flow deck v2 sensor, on the FC bottom (datasheet in `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf`). **PAA3905E1-Q: future upgrade** (unavailable, user 3 Dec) |
 | ToF sensor | **ams OSRAM TMF8829-1A** (OLGA-18, 5.7 x 2.9 x 1.5 mm), Digi-Key `4991-TMF8829-1AOLGA18LFT&RDPCT-ND` (cut tape) |
 | Flow deck headers P1 / P2 | **Removed**: the on-board sensors replace the deck |
-| Sensor power | From the **Pico 2 W 3V3(OUT)** + one **1.8 V LDO** (TMF8829 VDDD, PAA3905 core if it needs 1.8 V) |
+| Barometer | **BMP581** (Digi-Key `828-BMP581CT-ND`) instead of v01's BMP390, as on `Pico2W_TestBoard` (decision 32): same LGA-10 pinout, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, I2C **0x47** (SDO high), chip ID 0x50, INT unused (firmware: INT_CONFIG push-pull) |
+| Sensor power | From the **Pico 2 W 3V3(OUT)** + one **1.8 V LDO** (TMF8829 VDDD and PMW3901 VDD) |
 | Project | New folder `FC_v02/`, SparkFun-style schematic generator (as `Pico2W_TestBoard`) |
-| Everything else | As v01: Pico 2 W castellated on top, BMI088 on SPI0, BMP390 on I2C0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
+| Everything else | As v01: Pico 2 W castellated on top, BMI088 on SPI0, BMP581 on I2C0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
 
 ## TMF8829 facts used (DS001140 v2-00, `../Materials/TMF8829_amsOSRAM_datasheet_DS001140_v2-00.pdf`)
 
@@ -35,8 +36,8 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 |---|---|
 | TMF8829 3.3 V rails, ranging | ~117 peak (pulsed; average lower at lower rate) |
 | TMF8829 VDDD via the 1.8 V LDO | < 100 max (datasheet limit), typically far less |
-| PAA3905 | TBD from its datasheet (PMW3901: 9 mA) |
-| BMI088 + BMP390 + pull-ups | ~6 |
+| PMW3901 (run mode) | 9 |
+| BMI088 + BMP581 + pull-ups | ~6 |
 | **Total** | **~150-230 peak**, inside 300 mA; a bulk capacitor at the TMF8829 covers the ranging pulses |
 
 The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better than an LDO from VSYS.
@@ -45,21 +46,22 @@ The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better 
 
 | GPIO | v01 | v02 |
 |---|---|---|
-| GP10 / 11 / 12 | SPI1 to the Flow deck | **SPI1 SCK / MOSI / MISO: PAA3905 + TMF8829** (different SPI modes: the driver sets the mode per chip-select) |
-| GP26 | FLOW_CS (deck IO_3) | **FLOW_CS** (PAA3905 NCS) |
+| GP10 / 11 / 12 | SPI1 to the Flow deck | **SPI1 SCK / MOSI / MISO: PMW3901 (mode 3, <= 2 MHz) + TMF8829 (mode 0, <= 20 MHz)**: the driver sets mode and speed per chip-select |
+| GP26 | FLOW_CS (deck IO_3) | **FLOW_CS** (PMW3901 NCS) |
 | GP9 | spare | **TOF_CS** (TMF8829 CSN) |
 | GP0 | spare | **TOF_EN** (shutdown / hard reset; pull-down keeps it off until firmware starts it) |
 | GP1 | MOTOR_PG (spare input, frame has no PG) | **TOF_INT** (open drain, 10 k pull-up; J2.7 no longer wired to the Pico) |
-| GP20 / 21 | I2C0: BMP390 + deck VL53L1X | I2C0: BMP390 only |
+| GP20 / 21 | I2C0: BMP390 + deck VL53L1X | I2C0: BMP581 only (0x47) |
 | others | unchanged | unchanged (SPI0 BMI088, DShot, ON1-4, BOOST_EN, CHG_PG) |
 
-No GPIO is left for PAA3905 MOTION / NRESET: NRESET gets a pull-up, MOTION is polled over SPI (to be confirmed
-against the PAA3905 datasheet).
+No GPIO is left for the PMW3901 MOTION / NRESET: NRESET gets a pull-up (as on the Flow deck, where RESET and MOTION
+are not fitted), MOTION stays open and the firmware polls the motion burst over SPI.
 
 ## Open items
 
-- [ ] **PAA3905E1-Q datasheet** (pinout, supplies, SPI mode / speed, LED drive, land pattern, lens / aperture) and a
-      **source** (PixArt parts are not stocked at Digi-Key).
+- [ ] **PMW3901MB-TXQT + LN03-ZSZ source** (PixArt parts are not normally stocked at Digi-Key; the Flow deck v2 is
+      the proven Bitcraze use). Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
+- [ ] Future upgrade: PAA3905E1-Q (unavailable on 3 Dec 2026); keep the flow-sensor area and SPI1 / FLOW_CS ready.
 - [ ] Bottom-side layout: both optical parts need a clear view of the ground, away from the frame's motors and the
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
