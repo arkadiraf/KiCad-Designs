@@ -83,10 +83,10 @@ Vi("GND", -0.25, 0.25)
 
 
 
-# BMI088 VDD (pin 3, at (1.263, -0.5) after the turn) -> C1 at the bottom end of the IMU (caps top / bottom, user 3 Dec):
-# out past the supply-row pad ends, down beside the row, into C1 pad 1; C1 pad 2 -> GND via below it.
-Tc("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -5.2), (1.1, -5.475))
-Tc("GND", W, (1.1, -7.025), (2.05, -7.4));                                     Vc("GND", 2.05, -7.4)   # beside C1, clear of the Pico pads
+# BMI088 VDD (pin 3, at (1.263, -0.5) after the turn) -> C1 beside the supply column, horizontal, in line with pin 3,
+# courtyard 2 mm from the IMU (user 3 Dec): straight out of the pad end into C1 pad 1; C1 pad 2 -> GND via past it.
+Tc("3V3_SENS", W, (1.263, -0.5), (4.64, -0.5))
+Tc("GND", W, (6.19, -0.5), (7.3, -0.5));                                      Vc("GND", 7.3, -0.5)
 # IMU_CS_GYR (pin 5, at (1.263, 0.5) after the turn): the turned v01 via would land on the Pico's underside SWCLK pad
 # (3.2, 0.58) on the top: out past the pad ends and up to a via clear of it, below the L1 / C2 row.
 Tc("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       Vc("IMU_CS_GYR", 2.0, 2.4)

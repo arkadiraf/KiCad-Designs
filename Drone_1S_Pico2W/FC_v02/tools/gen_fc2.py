@@ -56,7 +56,7 @@ _RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm to
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", IMU_C, IMU_ROT),
-    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 1.1, _iy - _s * 6.25), 270 if _s > 0 else 90),  # VDD (pin 3)
+    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 5.415, _iy - _s * 0.5), 180),   # VDD (pin 3): horizontal, in line with pin 3 on the supply side, 2 mm from the IMU (user 3 Dec)
     ("C2", "Capacitor_SMD", "C_0603_1608Metric", (_ix - _s * 1.1, _iy + _s * 6.25), 90 if _s > 0 else 270),  # VDDIO (pin 11)
     ("L1", "Inductor_SMD", "L_0603_1608Metric", (_ix + _s * 1.1, _iy + _s * 6.25), 270 if _s > 0 else 90),   # 3V3 -> 3V3_SENS (turned 180, user 3 Dec)
     ("C4", "Capacitor_SMD", "C_0603_1608Metric", (_ix + _s * 3.3, _iy + _s * 6.25), 90 if _s > 0 else 270),   # 3V3_SENS bulk, in the C2 / L1 row past L1 (user 3 Dec)
