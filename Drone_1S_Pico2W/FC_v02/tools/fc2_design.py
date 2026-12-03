@@ -13,7 +13,7 @@ Sources (Drone_1S_Pico2W/Materials): TMF8829 DS001140 v2-00 (table 2, Fig. 23 ap
 VDDV / VDD / VDDD, 2.2 uF on VIO; SPI mode: SCL to VIO, SDA to GND); PMW3901MB datasheet v1.00 Fig. 8 and the Flow
 deck v2 rev A schematic (VDD 1.8 V + 100 nF, VDDIO 10 uF + 100 nF, VREG 4.7 uF + 100 nF, NRESET pull-up); TLV702
 SLVSAG6D (1 uF in / out); BMP581 BST-BMP581-DS004 (0x47 with SDO high); BMI088 / Pico 2 W as v01.
-Passives are all 0603 (user, 3 Dec 2026). Pin numbers = symbol pin numbers = footprint pad names.
+Passives: 0603 minimum, 10 uF bulk caps 0805 (user, 3 Dec 2026). Pin numbers = symbol pin numbers = footprint pad names.
 """
 import uuid
 
@@ -70,6 +70,7 @@ PICO_GND = (3, 8, 13, 18, 23, 28, 33, 38)          # 33 = AGND
 
 _R = "Resistor_SMD:R_0603_1608Metric"
 _C = "Capacitor_SMD:C_0603_1608Metric"
+_C8 = "Capacitor_SMD:C_0805_2012Metric"     # 10 uF bulk caps (user: 0603 is the smallest size, large caps 0805)
 
 # (refs, value, symbol, footprint, role)
 BOM = [
@@ -99,7 +100,7 @@ BOM = [
     ("C5 C6 C7", "1uF 10V X7R", "Device:C", _C, "TMF8829 VDDC / VDDV / VDD (datasheet: 0402 GRM155R70J105KA12; 0603 here, user)"),
     ("C8", "1uF 10V X7R", "Device:C", _C, "TMF8829 VDDD (0603, user)"),
     ("C9", "2.2uF 10V X7R", "Device:C", _C, "TMF8829 VIO (datasheet: 0201 GRM033R60J225ME47; 0603 here, user)"),
-    ("C10", "10uF 10V", "Device:C", _C, "3V3 bulk at the TMF8829 (~117 mA ranging pulses)"),
+    ("C10", "10uF 10V", "Device:C", _C8, "3V3 bulk at the TMF8829 (~117 mA ranging pulses)"),
     ("R7", "100k", "Device:R", _R, "TOF_EN pull-down: ToF off until the firmware enables it"),
     ("R8", "10k", "Device:R", _R, "TOF_INT pull-up (open drain)"),
     ("R9", "10k", "Device:R", _R, "TOF_CS pull-up (deselected while the Pico boots)"),
@@ -107,7 +108,7 @@ BOM = [
     ("U5", "PMW3901MB-TXQT", "KD_Sensors:PMW3901MB", "KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB",
      "optical flow + LN03-ZSZ lens, bottom side, SPI1 mode 3 (LCSC C43496881)"),
     ("C11", "100nF 16V", "Device:C", _C, "PMW3901 VDD (1.8 V)"),
-    ("C12", "10uF 10V", "Device:C", _C, "PMW3901 VDDIO bulk"),
+    ("C12", "10uF 10V", "Device:C", _C8, "PMW3901 VDDIO bulk"),
     ("C13", "100nF 16V", "Device:C", _C, "PMW3901 VDDIO"),
     ("C14", "4.7uF 10V", "Device:C", _C, "PMW3901 VREG"),
     ("C15", "100nF 16V", "Device:C", _C, "PMW3901 VREG"),
