@@ -34,12 +34,33 @@ def V(net, x, y, d=0.6, drill=0.3):
 # facing side has only NC pins), supply row toward the ToF, SCK at the top end, INT1 at the bottom end.
 
 
+IMU_C, IMU_ROT = (-9.3, 0.0), 270      # (user 3 Dec: flow camera in the middle, IMU behind it, then the barometer)
+_S = 1 if IMU_ROT == 90 else -1       # rot 270 = the rot-90 layout turned 180 deg
+
+
+def _turn(x, y):                       # v01 escape coordinates (rot 180) -> board
+    u, v = (y, -x) if IMU_ROT == 90 else (-y, x)
+    return u + IMU_C[0], v + IMU_C[1]
+
+
+def _r90(x, y):                        # coordinates drawn for the rot-90 IMU at the origin -> board
+    return _S * x + IMU_C[0], _S * y + IMU_C[1]
+
+
 def Ti(net, w, *pts, layer="B"):
-    T(net, w, *[(y, -x) for x, y in pts], layer=layer)
+    T(net, w, *[_turn(x, y) for x, y in pts], layer=layer)
 
 
 def Vi(net, x, y, d=0.6, drill=0.3):
-    V(net, y, -x, d, drill)
+    V(net, *_turn(x, y), d, drill)
+
+
+def Tc(net, w, *pts, layer="B"):
+    T(net, w, *[_r90(x, y) for x, y in pts], layer=layer)
+
+
+def Vc(net, x, y, d=0.6, drill=0.3):
+    V(net, *_r90(x, y), d, drill)
 
 
 # ------------------------------------------------------------------ U2 BMI088 --------------------------------------
@@ -64,16 +85,16 @@ Vi("GND", -0.25, 0.25)
 
 # BMI088 VDD (pin 3, at (1.263, -0.5) after the turn) -> C1 at the bottom end of the IMU (caps top / bottom, user 3 Dec):
 # out past the supply-row pad ends, down beside the row, into C1 pad 1; C1 pad 2 -> GND via below it.
-T("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -3.7), (1.1, -3.975))
-T("GND", W, (1.1, -5.525), (1.1, -6.4));                                      V("GND", 1.1, -6.4)
+Tc("3V3_SENS", W, (1.263, -0.5), (1.95, -0.5), (1.95, -3.7), (1.1, -3.975))
+Tc("GND", W, (1.1, -5.525), (1.1, -6.4));                                      Vc("GND", 1.1, -6.4)
 # IMU_CS_GYR (pin 5, at (1.263, 0.5) after the turn): the turned v01 via would land on the Pico's underside SWCLK pad
 # (3.2, 0.58) on the top: out past the pad ends and up to a via clear of it, below the L1 / C2 row.
-T("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       V("IMU_CS_GYR", 2.0, 2.4)
+Tc("IMU_CS_GYR", W, (1.263, 0.5), (1.7, 0.5), (2.0, 0.8), (2.0, 2.4));       Vc("IMU_CS_GYR", 2.0, 2.4)
 
 
 # BMP581 at the rear next to SW1 (user 3 Dec), the v01 escapes,
 # drawn round (-6, 0) with C3 at (-6, 2.6), shifted by BMP_OFF.
-BMP_OFF = (-17.5, 1.0)
+BMP_OFF = (-8.5, 0.0)
 
 
 def Tb(net, w, *pts, layer="B"):
