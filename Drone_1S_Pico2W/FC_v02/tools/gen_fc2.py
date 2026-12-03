@@ -42,14 +42,14 @@ VS, mm = G.VS, G.mm
 #        them; caps in one column per end, the EN / INT / CS resistors in a row below.
 #   [18] 2.0 mm courtyard gap round the special ICs (BMI088, BMP581, PMW3901) for parts outside their circuit.
 #   [19] BMI088 escapes keep 2-3 mm free on its signal side (C2 moved off it).
-TMF_C, PMW_C, BMP_C = (5.7, 0.0), (-8.0, 0.0), (-23.5, 1.0)
+TMF_C, PMW_C, BMP_C = (7.0, 0.0), (-9.5, 0.0), (-23.5, 1.0)
 _tx, _ty = TMF_C
 _px, _py = PMW_C
 # Row ToF - IMU - flow camera along x at y 0 (user 3 Dec): IMU at the CG; ToF and IMU turned so their long axes run
 # across the row; 2 mm courtyard gaps (special-IC rule 18; the IMU's escape vias reach 4.0 mm toward the flow camera).
 # Caps and resistors in a row above (+y) and below (-y) each part, at y +-5.15 (0.5 mm from the ToF courtyard); the
 # ToF rows start at the ToF's pin columns (x 4.56) and keep 2 mm from the IMU (rule 18), pitch 2.08 (0.5 mm gaps).
-_RT, _RB = 5.25, -5.25
+_RT, _RB = 5.75, -5.75      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU
 BOTTOM = [
     # --- IMU at the CG ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", (0.0, 0.0), 90),           # BMI088, turned 90
@@ -59,15 +59,15 @@ BOTTOM = [
     ("C4", "Capacitor_SMD", "C_0603_1608Metric", (-1.1, 8.4), 90),                 # 3V3_SENS bulk, above C2
     # --- ToF in front, turned 180 (EN / INT / MOSI / CS column -> front, SCK / MISO column -> IMU) ---
     ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, 180),
+    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 3.12, _RT), 90),           # VDDD 1V8 (pin 14)
     ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.04, _RT), 90),           # VDDV (pin 16)
     ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.04, _RT), 90),           # VDDC (pin 1)
-    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 3.12, _RT), 90),           # VDDD 1V8 (pin 14)
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.2, _RT), 90),             # TOF_EN pull-down (pin 3)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 7.28, _RT), 270),           # TOF_INT pull-up (pin 4)
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx + 3.12, _RT), 90),            # TOF_EN pull-down (pin 3)
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.2, _RT), 270),            # TOF_INT pull-up (pin 4)
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx - 3.12, _RB), 90),            # TOF_CS pull-up (pin 6)
     ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.04, _RB), 270),          # VIO (pin 9)
     ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.04, _RB), 270),          # VDD (pin 8)
     ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 3.4, _RB), 270),          # 3V3 bulk
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.75, _RB), 90),            # TOF_CS pull-up (pin 6)
     # --- flow camera behind the IMU: supply pins +y (caps in the top row), SPI pins -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
     ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.6), 90),           # VREG 100n (pin 4), on its line
@@ -75,7 +75,7 @@ BOTTOM = [
     ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.6), 90),     # VDDIO (pin 3)
     ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.6), 90),     # VREG 4.7u
     ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 7.95, _py + 5.6), 90),    # VDDIO bulk
-    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px - 10.6, _py + 5.6), 270),    # NRESET pull-up (pin 7)
+    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (pin 7), IMU end of the row
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up, under the CS pin
     # 1.8 V LDO behind the flow camera, caps in its row
     ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-17.0, -6.5), 0),
@@ -84,8 +84,8 @@ BOTTOM = [
     # --- BMP581 at the rear next to SW1 (user 3 Dec); I2C pull-ups at the Pico's I2C pins, above the ToF row ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.4), 0),
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.4), 180),
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.6), 0),
+    ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.6), 180),
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
     ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.01, 10.4), 90),
