@@ -50,7 +50,7 @@ _ix, _iy = IMU_C
 _s = 1 if IMU_ROT == 90 else -1                      # IMU cluster drawn for rot 90, turned 180 for rot 270
 # Row along x at y 0 (user 3 Dec): ToF (front) - flow camera (board middle) - IMU - barometer (rear); 2 mm courtyard
 # gaps round the special ICs (rule 18). Caps in rows above (+y) and below (-y) each part; resistors parked.
-_RT, _RB = 6.75, -6.9        # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU
+_RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU      # top row on y 7.3 with the flow camera row (user 3 Dec)
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", IMU_C, IMU_ROT),
