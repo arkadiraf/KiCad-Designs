@@ -195,6 +195,29 @@ def zones(board):
         board.Add(z)
 
 
+# 3V3 trunk on In2 (user 3 Dec): one strip polygon over the In2 GND pour (priority 1): main run along +y (y 5.2-7.6)
+# from the LDO past the Pico 3V3 pad to the ToF, branch down to the L1 via, branch down the notch side to the ToF's
+# bottom row. Fill keeps the edge clearance itself; foreign vias get their own clearance holes.
+V3_STRIP = [(-24.5, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (11.6, -3.8), (11.6, 5.2),
+            (-13.8, 5.2), (-13.8, -7.6), (-15.8, -7.6), (-15.8, 5.2), (-24.5, 5.2)]
+
+
+def v3_strip(board):
+    z = pcbnew.ZONE(board)
+    z.SetLayer(pcbnew.In2_Cu)
+    z.SetNet(board.FindNet("3V3"))
+    z.SetAssignedPriority(1)
+    z.SetLocalClearance(mm(0.25))
+    z.SetMinThickness(mm(0.25))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    ol = z.Outline()
+    ol.NewOutline()
+    for p in V3_STRIP:
+        ol.Append(VS(*p))
+    board.Add(z)
+
+
 def courtyards(board):
     out = []
     for fp in board.GetFootprints():
@@ -222,6 +245,7 @@ def electrical(board):
     for net, x, y, d, drill in R.VIAS:
         G._add_via(board, net, *G.to_kicad(x, y), d, drill)
     print(f"  hand escapes: {len(R.TRACKS)} tracks, {len(R.VIAS)} vias")
+    v3_strip(board)                           # 3V3 trunk on In2 (drawn with the hand copper)
     # plane nets: a via beside every SMD pad (Bosch pads already escaped by hand are skipped)
     skip = {(r, p) for r in ("U2", "U3") for n_, conns in nets.items() for (rr, p) in conns if rr == r}
     nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board))

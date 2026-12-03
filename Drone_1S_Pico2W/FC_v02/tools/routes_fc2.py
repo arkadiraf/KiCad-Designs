@@ -125,3 +125,30 @@ Tb("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
 for _sx in (1, -1):
     for _sy in (1, -1):
         V("GND", _sx * 22.35, _sy * 14.41)
+
+
+# ------------------------------------------------------------------ 3V3 feed (user 3 Dec) ---------------------------
+# 3V3 trunk = a 3V3 copper strip on In2 (gen_fc2.V3_STRIP, 2.0-2.4 mm, over the In2 GND pour): a via of another net
+# only cuts a ~1.1 mm hole and >= 0.9 mm stays (0.3 A needs ~0.3 mm on 0.5 oz inner copper). Each load: one via into
+# the strip, short 0.3 mm drops on B to its pins and caps.
+W3 = 0.3
+# Pico 2 W 3V3(OUT) pad 36 (top) -> via just inside the castellated pad row
+T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                       V("3V3", -16.47, 7.3)
+# 1.8 V LDO U6: VIN pin 1 + EN pin 3 (round the GND pin 2) + C16
+T("3V3", W3, (-22.14, 10.45), (-23.45, 10.45), (-23.45, 7.2))
+T("3V3", W3, (-22.14, 8.55), (-23.45, 8.55))
+T("3V3", W3, (-24.6, 8.72), (-24.6, 7.2), (-23.45, 7.2));                     V("3V3", -23.45, 7.2)
+# flow camera VDDIO pin 3 + C13 + C12 (pin 2 1V8 leaves below this bar, to C11)
+T("3V3", W3, (-0.65, 2.65), (-0.65, 5.4), (-3.78, 5.4), (-3.78, 6.35))
+T("3V3", W3, (-1.28, 5.4), (-1.28, 6.53));                                    V("3V3", -2.5, 5.4)
+# ToF top: VDDV pin 16 + VDDC pin 1 + C6 + C5
+T("3V3", W3, (7.81, 2.45), (7.81, 5.4))
+T("3V3", W3, (9.89, 2.45), (9.89, 5.4))
+T("3V3", W3, (7.72, 6.53), (7.72, 5.4), (9.97, 5.4), (9.97, 6.53));           V("3V3", 8.85, 5.4)
+# ToF bottom: VIO pin 9 (+ pin 10) + VDD pin 8 + C9 + C7 + C10
+T("3V3", W3, (7.81, -1.75), (7.81, -4.8))
+T("3V3", W3, (9.89, -2.45), (9.89, -4.8))
+T("3V3", W3, (6.72, -6.12), (6.72, -4.8), (11.45, -4.8), (11.45, -5.95))
+T("3V3", W3, (8.97, -6.12), (8.97, -4.8));                                    V("3V3", 10.6, -4.8)
+# L1 (3V3 pad on its outer end): under C4 on B to a via clear of the Pico pad row
+T("3V3", W3, (-10.4, -7.04), (-10.4, -8.5), (-14.8, -8.5), (-14.8, -6.6));    V("3V3", -14.8, -6.6)
