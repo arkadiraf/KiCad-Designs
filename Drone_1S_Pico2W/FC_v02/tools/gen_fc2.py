@@ -51,7 +51,7 @@ _s = 1 if IMU_ROT == 90 else -1                      # IMU cluster drawn for rot
 # Row along x at y 0 (user 3 Dec): ToF (front) - flow camera (board middle) - IMU - barometer (rear); 2 mm courtyard
 # gaps round the special ICs (rule 18). Caps in rows above (+y) and below (-y) each part; resistors parked.
 # Rows (user 3 Dec): 0.7 mm courtyard gaps in every row; ToF at x 8.85 so the 0805 C10 keeps 0.5 mm from the
-# board notch at x 14; the y 7.3 line C11 C12 C13 C15 C14 | C8 C6 C5 spread from the right.
+# board notch at x 14; bottom row C9 C7 C10 1 mm toward the camera (user 3 Dec, 'right' in the bottom view); the y 7.3 line C11 C12 C13 C15 C14 | C8 C6 C5 spread from the right.
 _RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU      # top row on y 7.3 with the flow camera row (user 3 Dec)
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
@@ -68,9 +68,9 @@ BOTTOM = [
     ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.125, _RT), 90),           # VDDC (pin 1)
     ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.2, _RT), 90),             # TOF_EN pull-down (parked)
     ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 7.28, _RT), 270),           # TOF_INT pull-up (parked)
-    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.125, _RB), 270),          # VIO (pin 9)
-    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.125, _RB), 270),          # VDD (pin 8)
-    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 3.6, _RB), 270),          # 3V3 bulk
+    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 2.125, _RB), 270),          # VIO (pin 9)
+    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 0.125, _RB), 270),          # VDD (pin 8)
+    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 2.6, _RB), 270),          # 3V3 bulk
     ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.75, _RB), 90),            # TOF_CS pull-up (parked)
     # --- flow camera in the middle: supply pins +y (caps in the top row), SPI pins -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
