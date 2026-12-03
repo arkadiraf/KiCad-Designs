@@ -94,7 +94,18 @@ BOTTOM = [
 ]
 
 
+# Resistors parked outside the outline (user 3 Dec): sensors and capacitors are placed first, the resistors (less
+# critical) come back afterwards. A row 4 mm below the board's -y edge, 3.6 mm pitch; empty PARKED = all placed.
+PARKED = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11"]
+
+
+def park_xy(ref):
+    return (-18.0 + 3.6 * PARKED.index(ref), -25.0)
+
+
 def place_bottom(board, ref, lib, fpn, xy, rot):
+    if ref in PARKED:
+        xy, rot = park_xy(ref), 0
     fp = G.load_fp(lib, fpn)
     fp.SetReference(ref)
     fp.SetValue(D.parts()[ref][1])

@@ -32,7 +32,9 @@ def P(v):
     return mm(v.x), mm(v.y)
 
 
-fps = {f.GetReference(): f for f in b.GetFootprints()}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gen_fc2 import PARKED                                                      # noqa: E402  (off-board for now)
+fps = {f.GetReference(): f for f in b.GetFootprints() if f.GetReference() not in PARKED}
 pads = [(f.GetReference(), p) for f in fps.values() for p in f.Pads()]
 
 
