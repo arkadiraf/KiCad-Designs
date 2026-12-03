@@ -132,7 +132,8 @@ diode-OR'ed between 4.73 V − D1 and 5 V − the Pico's own diode, both ≈ 4.4
 option): without it the Pico's USB-derived VSYS would back-feed the Alvik's VIN output while the robot is off.
 VUSB measured 5 V with the Nano ESP32 powered from its own USB port: the controller's USB feeds VUSB, the same
 direction as the adapter (Pico VBUS -> VUSB). With the Nano out, VUSB = 0 V: the Alvik never drives it, so it cannot back-feed
-the Pico or the USB host. Still to confirm: 3V3 (pin 17) ≈ 0 V with no controller fitted (else cut JP2).
+the Pico or the USB host. 3V3 (pin 17) = 0 V with the Nano out: the Alvik doesn't drive it, so JP2 stays
+bridged (Pico 3V3(OUT) -> Alvik +3V3_EXT). All three bring-up readings match the design.
 
 ## Manufacturing
 
