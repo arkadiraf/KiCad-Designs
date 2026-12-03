@@ -13,7 +13,7 @@ Sources (Drone_1S_Pico2W/Materials): TMF8829 DS001140 v2-00 (table 2, Fig. 23 ap
 VDDV / VDD / VDDD, 2.2 uF on VIO; SPI mode: SCL to VIO, SDA to GND); PMW3901MB datasheet v1.00 Fig. 8 and the Flow
 deck v2 rev A schematic (VDD 1.8 V + 100 nF, VDDIO 10 uF + 100 nF, VREG 4.7 uF + 100 nF, NRESET pull-up); TLV702
 SLVSAG6D (1 uF in / out); BMP581 BST-BMP581-DS004 (0x47 with SDO high); BMI088 / Pico 2 W as v01.
-Pin numbers = symbol pin numbers = footprint pad names.
+Passives are all 0603 (user, 3 Dec 2026). Pin numbers = symbol pin numbers = footprint pad names.
 """
 import uuid
 
@@ -70,8 +70,6 @@ PICO_GND = (3, 8, 13, 18, 23, 28, 33, 38)          # 33 = AGND
 
 _R = "Resistor_SMD:R_0603_1608Metric"
 _C = "Capacitor_SMD:C_0603_1608Metric"
-_C4 = "Capacitor_SMD:C_0402_1005Metric"
-_C8 = "Capacitor_SMD:C_0805_2012Metric"
 
 # (refs, value, symbol, footprint, role)
 BOM = [
@@ -98,10 +96,10 @@ BOM = [
     # --- NEW: TMF8829 ToF (SPI1) ---
     ("U4", "TMF8829-1A", "KD_Sensors:TMF8829", "KD_Sensors:ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829",
      "multi-zone dToF, bottom side, SPI1 mode 0"),
-    ("C5 C6 C7", "1uF 6.3V", "Device:C", _C4, "TMF8829 VDDC / VDDV / VDD (GRM155R70J105KA12)"),
-    ("C8", "1uF 6.3V", "Device:C", _C4, "TMF8829 VDDD (GRM155R70J105KA12)"),
-    ("C9", "2.2uF 6.3V", "Device:C", _C4, "TMF8829 VIO (datasheet: GRM033R60J225ME47 0201; 0402 here)"),
-    ("C10", "10uF 10V", "Device:C", _C8, "3V3 bulk at the TMF8829 (~117 mA ranging pulses)"),
+    ("C5 C6 C7", "1uF 10V X7R", "Device:C", _C, "TMF8829 VDDC / VDDV / VDD (datasheet: 0402 GRM155R70J105KA12; 0603 here, user)"),
+    ("C8", "1uF 10V X7R", "Device:C", _C, "TMF8829 VDDD (0603, user)"),
+    ("C9", "2.2uF 10V X7R", "Device:C", _C, "TMF8829 VIO (datasheet: 0201 GRM033R60J225ME47; 0603 here, user)"),
+    ("C10", "10uF 10V", "Device:C", _C, "3V3 bulk at the TMF8829 (~117 mA ranging pulses)"),
     ("R7", "100k", "Device:R", _R, "TOF_EN pull-down: ToF off until the firmware enables it"),
     ("R8", "10k", "Device:R", _R, "TOF_INT pull-up (open drain)"),
     ("R9", "10k", "Device:R", _R, "TOF_CS pull-up (deselected while the Pico boots)"),
