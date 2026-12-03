@@ -169,8 +169,24 @@ def build():
                                                   # locating-boss NPTH goes through the board (user 3 Dec)
     place_bottom(board, ref, lib, fpn, xy, rot)
     G.text(board, "BOOT", VS(xy[0], xy[1] + 2.5), pcbnew.B_SilkS, 0.8, 0.15)
+    add_models(board)
     electrical(board)
     return G.finish(board, PCB, D.PROJECT)
+
+
+# 3D models for the parts without a stock KiCad model (Libraries/tools/gen_3d.py, render only); the stock ones
+# (passives, SOT-23-5, B3U, 2.00 mm headers) come from the footprints (tools/fetch_kicad_3dmodels.sh installs them).
+MODELS = {"U1": "RPi_Pico_2_W", "U2": "BMI088_LGA-16", "U3": "BMP581_LGA-10", "U4": "TMF8829_OLGA-18",
+          "U5": "PMW3901MB_COB-28_LN03"}
+
+
+def add_models(board):
+    for fp in board.GetFootprints():
+        if fp.GetReference() in MODELS:
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = "${KIPRJMOD}/../../Libraries/3dmodels/KD_3D.3dshapes/" + MODELS[fp.GetReference()] + ".wrl"
+            fp.Models().clear()
+            fp.Models().push_back(m)
 
 
 PLANES = ("GND",)               # stack-up (user 3 Dec): F / In2 / B = 3 routing layers, In1 = the one GND plane; 3V3 routed
