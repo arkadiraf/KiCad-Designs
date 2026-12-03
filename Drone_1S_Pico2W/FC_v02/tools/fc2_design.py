@@ -78,8 +78,6 @@ BOM = [
     ("U1", "Raspberry Pi Pico 2 W", "KD_Modules:RPi_Pico_2_W", "KD_Modules:RPi_Pico_2_W_SMD_Castellated",
      "MCU, castellated SMD on the FC top; underside TP2/TP3 (USB), TP6 (BOOTSEL), SWD pads"),
     ("SW1", "B3U-1000PM-B", "Switch:SW_Push", "Button_Switch_SMD:SW_SPST_B3U-1000P-B", "BOOTSEL (Pico TP6 to GND)"),
-    ("J9", "SM03B-SRSS-TB (DNP)", "Connector_Generic_MountingPin:Conn_01x03_MountingPin",
-     "Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal", "SWD: SWCLK, GND, SWDIO (not fitted)"),
     # --- IMU + barometer on 3V3_SENS (v01; BMP581 per decision 32, second 100 nF per decision 16) ---
     ("U2", "BMI088", "KD_Sensors:BMI088", "KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm", "IMU on SPI0"),
     ("C1", "100nF 16V", "Device:C", _C, "BMI088 VDD decoupling"),
@@ -119,17 +117,17 @@ BOM = [
      "1.8 V 300 mA LDO from 3V3 (TMF8829 VDDD + PMW3901 VDD)"),
     ("C16 C17", "1uF 10V", "Device:C", _C, "TLV70218 input / output"),
 ]
-DNP = {"J9"}
-VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "J9": "SM03B-SRSS-TB", "SW1": "B3U-1000PM-B",
+DNP = set()          # v01 J9 (SWD, DNP) removed: the Pico 2 W has its own SWD pads (user 3 Dec)
+VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "SW1": "B3U-1000PM-B",
           "U4": "TMF8829", "U5": "PMW3901MB", "U6": "TLV70218"}
 NO_CONNECT = {
-    "U1": [30, 35, 37, 40],                 # RUN, ADC_VREF, 3V3_EN open; VBUS unused (USB to the frame / Pi)
+    "U1": [30, 35, 37, 40, "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
+                                            # module's own SWCLK / GND / SWDIO debug pads serve SWD; J9 removed)
     "U2": [1, 13],                          # BMI088 INT2 / INT4 (DNC)
     "U3": [7],                              # BMP581 INT (firmware: INT_CONFIG push-pull)
     "U5": [15],                             # PMW3901 MOTION: polled over SPI (no GPIO left)
     "U6": [4],                              # TLV70218 NC
     "J2": [7],                              # MOTOR_PG: open on the frame (TPS22998 has no PG); no longer at the Pico
-    "J9": ["MP"],
 }
 
 RAILS = ["GND", "VSYS", "3V3", "3V3_SENS", "1V8"]
@@ -152,9 +150,7 @@ def build_nets():
     add("VSYS", "U1", 39)
     add("USB_DM", "U1", "TP2"), add("USB_DP", "U1", "TP3")
     add("BOOTSEL", "U1", "TP6")
-    add("SWCLK", "U1", "SWCLK"), add("SWDIO", "U1", "SWDIO")
     add("BOOTSEL", "SW1", 1), add("GND", "SW1", 2)
-    add("SWCLK", "J9", 1), add("GND", "J9", 2), add("SWDIO", "J9", 3)
     # --- BMI088 (SPI0) ---
     add("3V3_SENS", "U2", 3, 11)
     add("GND", "U2", 2, 4, 6, 7)                 # pin 2 NC -> GND (Bosch), PS = GND selects SPI

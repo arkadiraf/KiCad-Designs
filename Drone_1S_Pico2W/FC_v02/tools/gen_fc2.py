@@ -42,7 +42,7 @@ VS, mm = G.VS, G.mm
 #        them; caps in one column per end, the EN / INT / CS resistors in a row below.
 #   [18] 2.0 mm courtyard gap round the special ICs (BMI088, BMP581, PMW3901) for parts outside their circuit.
 #   [19] BMI088 escapes keep 2-3 mm free on its signal side (C2 moved off it).
-TMF_C, PMW_C, BMP_C = (6.85, -5.8), (-9.0, 0.0), (8.0, 4.0)
+TMF_C, PMW_C, BMP_C = (8.1, -5.8), (-9.0, 0.0), (-23.5, 1.0)
 _tx, _ty = TMF_C
 _px, _py = PMW_C
 _ROW_M, _ROW_P = _ty - 1.04, _ty + 1.04          # TMF8829 pad rows (rot 90): -y row pins 1-8, +y row pins 9-16
@@ -52,42 +52,46 @@ BOTTOM = [
     ("C1", "Capacitor_SMD", "C_0603_1608Metric", (0.5, 4.0), 90),                  # VDD, on the VDD pin's line (rule 15:
     # vertical against side T's L1 / C4: the v01 hand escape runs straight from the VDD pin into its pad)
     ("C2", "Capacitor_SMD", "C_0603_1608Metric", (-1.5, -5.9), 270),               # VDDIO (decision 16), on the pin-9 column, below the escape vias (rule 19)
-    ("L1", "Inductor_SMD", "L_0603_1608Metric", (4.3, 4.0), 0),                    # 3V3 -> 3V3_SENS (IMU + baro)
+    ("L1", "Inductor_SMD", "L_0603_1608Metric", (4.3, 4.0), 180),                    # 3V3 -> 3V3_SENS (IMU + baro)
     ("C4", "Capacitor_SMD", "C_0603_1608Metric", (4.3, 6.1), 0),
     # --- TMF8829 ToF at the SPI1 pins ---
-    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, 90),
-    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 5.35, _ROW_M), 0),         # VDDC (pin 1)
-    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 5.35, _ROW_P), 0),         # VDDV (pin 16)
-    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 5.35, _ROW_M), 0),         # VDD (pin 8)
-    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 5.35, _ROW_P), 0),         # VIO (pin 9)
-    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.05, _ty + 3.8), 90),     # VDDD 1V8 (pin 14)
-    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 4.6, _ty + 3.8), 0),      # 3V3 bulk, beside C8
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx, _ty - 4.0), 270),             # TOF_EN pull-down (pin 3)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 2.3, _ty - 4.0), 90),      # TOF_INT pull-up (pin 4)
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx - 2.3, _ty - 4.0), 90),      # TOF_CS pull-up (pin 6)
+    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", TMF_C, int(os.environ.get("TMF_ROT", "90"))),
+    # Fig. 25 mapped onto the board (rows along x, pins pointing -y / +y), 0603 instead of the figure's 0402 (user),
+    # spread slightly: each cap beside its pin pair, pointing the way the pins exit, its supply pad toward the IC.
+    #   -y row (pins 1-8): C5 at VDDC / GNDC (pins 1-2), C7 at VDD / GND (pins 7-8); EN, INT, MOSI, CS exit between.
+    #   +y row (9-16): C9 at VIO / SCL(=VIO) (9-10), C8 at VDDD (14), C6 at VDDV / GNDV (15-16); SCK, MISO between.
+    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 2.6, _ty - 3.85), 270),    # VDDC (pin 1)
+    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 2.6, _ty - 3.85), 270),    # VDD (pin 8)
+    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 2.6, _ty + 3.85), 90),     # VIO (pin 9)
+    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.15, _ty + 3.85), 90),    # VDDD 1V8 (pin 14)
+    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 3.25, _ty + 3.85), 90),    # VDDV (pin 16)
+    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 3.25, _ty + 7.7), 90),   # 3V3 bulk, beyond C6
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (1.31, -6.8), 270),                 # TOF_CS pull-up, on GP9's line
     # --- PMW3901 flow behind the BMI088: supply pins +y (caps in a row above, each on its pin's line), SPI -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
-    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.6), 90),           # VREG 100n (pin 4)
-    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.6, _py + 5.6), 90),    # VDDIO (pin 3)
-    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.6), 90),     # VDD 1V8 (pin 2)
-    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 7.95, _py + 5.6), 90),     # VDDIO bulk
-    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.6), 90),    # VREG 4.7u
+    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px, _py + 5.6), 90),           # VREG 100n (pin 4), on its line
+    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.6, _py + 5.6), 90),     # VDD 1V8 (pin 2), nearest
+    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.6, _py + 5.6), 90),     # VDDIO (pin 3)
+    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.2, _py + 5.6), 90),     # VREG 4.7u
+    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 7.95, _py + 5.6), 90),    # VDDIO bulk
     ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),      # NRESET pull-up (pin 7)
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.77, 8.9), 180),              # FLOW_CS pull-up on GP26's line
     # 1.8 V LDO behind the PMW3901 (out of its SPI path), caps in its row
     ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-17.0, -6.5), 0),
     ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-20.6, -6.5), 90),
     ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-13.4, -6.5), 270),
-    # --- BMP581 at the I2C pins (front +y), pull-ups beside it at the master side ---
+    # --- BMP581 at the rear next to SW1 (user 3 Dec: far side, where J9 was); I2C pull-ups stay at the Pico pins ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (11.0, 5.0), 90),
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (13.05, 5.0), 270),
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (11.0, 6.2), 90),
+    ("R2", "Resistor_SMD", "R_0603_1608Metric", (13.05, 6.2), 90),
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
     ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.01, 10.4), 90),
     ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.09, 10.4), 90),
     ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.63, 10.4), 90),
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (-23.2, -10.3), 90),              # TOF_EN pull-down (GP0, rear, under the LDO)
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-20.6, -10.3), 90),              # TOF_INT pull-up (GP1, rear), on C16's column
 ]
 
 
@@ -139,23 +143,7 @@ def build():
         fp.Reference().SetLayer(pcbnew.F_Fab)
     for ref, lib, fpn, xy, rot in BOTTOM:
         place_bottom(board, ref, lib, fpn, xy, rot)
-    # J9 SWD (DNP) and SW1 BOOTSEL at the rear edge, bottom (v01 positions; J9 opening to the rear edge)
-    ref, fpn, _val, (x, y) = FC["swd"]
-    fp = G.load_fp("Connector_JST", fpn)
-    fp.SetReference(ref)
-    fp.SetValue("SM03B-SRSS-TB")
-    fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM)
-    board.Add(fp)
-    fp.Flip(fp.GetPosition(), True)
-    for rot in (0, 90, 180, 270):
-        fp.SetOrientationDegrees(rot)
-        fp.SetPosition(VS(x, y))
-        sig = [p.GetPosition() for p in fp.Pads() if p.GetNumber() != "MP"]
-        mp = [p.GetPosition() for p in fp.Pads() if p.GetNumber() == "MP"]
-        if sum(v.x for v in mp) / len(mp) < sum(v.x for v in sig) / len(sig) and abs(mp[0].x - mp[1].x) < mm(0.01):
-            break
-    fp.Reference().SetLayer(pcbnew.B_Fab)
-    fp.Value().SetVisible(False)
+    # SW1 BOOTSEL at the rear edge, bottom (v01); J9 SWD removed (the Pico 2 W's own SWD pads, user 3 Dec)
     ref, lib, fpn, _val, xy, rot = FC["bootsel"]
     place_bottom(board, ref, lib, fpn, xy, rot)
     G.text(board, "BOOT", VS(xy[0], xy[1] - 2.5), pcbnew.B_SilkS, 0.8, 0.15)

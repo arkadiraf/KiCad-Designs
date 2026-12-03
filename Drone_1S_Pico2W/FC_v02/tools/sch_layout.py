@@ -13,9 +13,9 @@ SHEETS = [dict(
     comment="Pico 2 W, BMI088, BMP581, TMF8829 ToF + PMW3901 flow (SPI1), board-to-board to the frame",
     blocks=[
         dict(title="Raspberry Pi Pico 2 W", cell=(12.7, 12.7, 152.4, 160.02),
-             parts={"U1": (63.5, 66.04, 0), "SW1": (20.32, 116.84, 0, "below"), "J9": (114.3, 116.84, 0)},
+             parts={"U1": (63.5, 66.04, 0), "SW1": (20.32, 116.84, 0, "below")},
              notes=[("Castellated on the FC top. Underside pads: TP2 / TP3 USB D- / D+ (to the frame / Pi),\n"
-                     "TP6 BOOTSEL (SW1), SWCLK / SWDIO (J9, DNP). All 26 GPIOs used.\n"
+                     "TP6 BOOTSEL (SW1). SWD: the module's own SWCLK / GND / SWDIO pads. All 26 GPIOs used.\n"
                      "SPI0: BMI088. SPI1: TMF8829 (mode 0, <= 20 MHz) + PMW3901 (mode 3, <= 2 MHz).", 5.08, 132.0)],
              flags=[("VSYS", 101.6, 20.32)]),
         dict(title="BMI088 IMU + BMP581 Barometer", cell=(152.4, 12.7, 279.4, 160.02),
