@@ -59,8 +59,10 @@ are not fitted), MOTION stays open and the firmware polls the motion burst over 
 
 ## Open items
 
-- [ ] **PMW3901MB-TXQT + LN03-ZSZ source** (PixArt parts are not normally stocked at Digi-Key; the Flow deck v2 is
-      the proven Bitcraze use). Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
+- [x] **PMW3901MB-TXQT source** (user, 3 Dec): **LCSC C43496881** (PixArt, COB-28). The uploaded datasheet is
+      identical to `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf` (v1.00, 20 Mar 2017).
+- [ ] **LN03-ZSZ lens assembly source**: the datasheet orders it separately from the COB; confirm whether the LCSC
+      part includes it. Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
 - [ ] Future upgrade: PAA3905E1-Q (unavailable on 3 Dec 2026); keep the flow-sensor area and SPI1 / FLOW_CS ready.
 - [ ] Bottom-side layout: both optical parts need a clear view of the ground, away from the frame's motors and the
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
