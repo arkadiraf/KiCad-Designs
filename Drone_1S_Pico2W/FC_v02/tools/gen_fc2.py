@@ -78,10 +78,10 @@ BOTTOM = [
     ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 1.95, _py - 6.25), 270),   # VDDIO bulk, bottom row, on a pin column
     ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (parked)
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up (parked)
-    # 1.8 V LDO at the bottom (-y) edge (user 3 Dec), caps in its row
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-16.0, -11.3), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-19.6, -11.3), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-12.4, -11.3), 270),
+    # 1.8 V LDO at the rear under the barometer (user 3 Dec), caps in its row
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], -6.6), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, -6.6), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] + 3.6, -6.6), 270),
     # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); I2C pull-ups at the Pico pins ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.85), 180),          # VDD (pin 10), +y side
