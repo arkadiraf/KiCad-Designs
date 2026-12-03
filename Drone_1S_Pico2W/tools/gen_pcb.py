@@ -1351,7 +1351,9 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
         return True
 
     def seg_box_d(x0, y0, x1, y1, bb):                    # exact distance segment <-> rectangle
-        if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ((x0, y0), (x1, y1))):
+        n_ = max(2, int(math.hypot(x1 - x0, y1 - y0) / 0.05))   # FC v02, 3 Dec: a stub crossing a pad's middle
+        if any(bb[0] <= x0 + (x1 - x0) * k / n_ <= bb[2] and bb[1] <= y0 + (y1 - y0) * k / n_ <= bb[3]
+               for k in range(n_ + 1)):
             return 0.0
         d = min(box_d(x0, y0, bb), box_d(x1, y1, bb))
         for cx_, cy_ in ((bb[0], bb[1]), (bb[2], bb[1]), (bb[0], bb[3]), (bb[2], bb[3])):
@@ -1363,6 +1365,9 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
             if n == net or not l[side]:
                 continue
             if seg_box_d(x0, y0, x1, y1, bb) < w / 2 + CL + 0.02:
+                return False
+        for n, px, py, pr in pts:                          # other nets' vias (FC v02, 3 Dec: a GND stub crossed a 3V3 via)
+            if n != net and _segd(px, py, x0, y0, x1, y1) < w / 2 + pr + CL:
                 return False
         for n, l, s, sw in segs:
             if n != net and l == side:

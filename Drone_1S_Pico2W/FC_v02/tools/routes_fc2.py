@@ -49,26 +49,36 @@ T("3V3_SENS", W, (0.5, 1.263), (0.5, 3.225))                                  # 
 T("GND", W, (0.5, 4.775), (0.5, 5.65));                                       V("GND", 0.5, 5.65)  # C1 pad 2
 T("IMU_CS_GYR", W, (-0.5, 1.263), (-0.5, 2.0), (-0.8, 2.3), (-0.8, 2.7));     V("IMU_CS_GYR", -0.8, 2.7)
 
+# BMP581 moved to the rear +y side (user 3 Dec: barometer to one side, the rest in the centre): the v01 escapes,
+# drawn round (-6, 0) with C3 at (-6, 2.6), shifted by BMP_OFF.
+BMP_OFF = (-8.0, 4.0)
+
+
+def Tb(net, w, *pts, layer="B"):
+    T(net, w, *[(x + BMP_OFF[0], y + BMP_OFF[1]) for x, y in pts], layer=layer)
+
+
+def Vb(net, x, y, d=0.6, drill=0.3):
+    V(net, x + BMP_OFF[0], y + BMP_OFF[1], d, drill)
+
+
 # ------------------------------------------------------------------ U3 BMP581 --------------------------------------
 # 3V3_SENS: VDD (10) + VDDIO (1) at the -y / +x corner, SDO (5) + CSB (6) at the +y / -x corner, both to C3 pad 1
-T("3V3_SENS", W, (-5.238, -0.5), (-5.238, -1.0), (-5.75, -1.0), (-5.75, -0.763))
-T("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 2.6), (-5.225, 2.6))   # C3 at y 2.6
-T("3V3_SENS", W, (-6.762, 0.5), (-7.2, 0.5), (-7.2, 1.0), (-6.25, 1.0), (-6.25, 0.763))
-T("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-5.6, 1.3), (-5.6, 2.2))
+Tb("3V3_SENS", W, (-5.238, -0.5), (-5.238, -1.0), (-5.75, -1.0), (-5.75, -0.763))
+Tb("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 2.6), (-5.225, 2.6))   # C3 at y 2.6
+Tb("3V3_SENS", W, (-6.762, 0.5), (-7.2, 0.5), (-7.2, 1.0), (-6.25, 1.0), (-6.25, 0.763))
+Tb("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-5.6, 1.3), (-5.6, 2.2))
 # GND: VSS 8 + 9 (+x side) and VSS 3 (-x side), each to a via
-T("GND", W, (-5.238, 0.5), (-5.238, 0.0))
-T("GND", W, (-5.238, 0.25), (-4.75, 0.25));                                   V("GND", -4.75, 0.25)
-T("GND", W, (-6.762, -0.5), (-7.05, -0.8), (-7.05, -1.2));                    V("GND", -7.05, -1.2)
-T("GND", W, (-6.775, 2.6), (-7.6, 2.6), (-7.6, 3.4));                         V("GND", -7.6, 3.4)   # C3 pad 2
+Tb("GND", W, (-5.238, 0.5), (-5.238, 0.0))
+Tb("GND", W, (-5.238, 0.25), (-4.75, 0.25));                                   Vb("GND", -4.75, 0.25)
+Tb("GND", W, (-6.762, -0.5), (-7.05, -0.8), (-7.05, -1.2));                    Vb("GND", -7.05, -1.2)
+Tb("GND", W, (-6.775, 2.6), (-7.6, 2.6), (-7.6, 3.4));                         Vb("GND", -7.6, 3.4)   # C3 pad 2
 # I2C out to free stub ends (the router continues from there)
-T("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
-T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
+Tb("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
+Tb("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
 
 
-# GND vias in the four standoff arms (v01): top and bottom pours tied in each arm
+# GND vias in the four standoff arms (v01): every layer's GND tied in each arm
 for _sx in (1, -1):
     for _sy in (1, -1):
         V("GND", _sx * 22.35, _sy * 14.41)
-# GND links on top between the BMP581's GND vias and the BMI088's GND via (v01)
-T("GND", 0.3, (-7.05, -1.2), (-4.75, 0.25), layer="F")
-T("GND", 0.3, (-4.75, 0.25), (-4.0, 1.4), (-1.0, 1.4), (-0.25, 0.25), layer="F")

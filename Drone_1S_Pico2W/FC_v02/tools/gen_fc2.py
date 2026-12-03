@@ -34,44 +34,46 @@ VS, mm = G.VS, G.mm
 
 # Bottom-side parts, scad (x, y) of the footprint origin, rotation (deg). v01 positions kept for its parts.
 BOTTOM = [
-    # --- v01 sensors (spread to >= 0.5 mm courtyard gaps, review item 31) ---
+    # --- centre cluster round the BMI088 (user 3 Dec: barometer to one side, the rest as central as possible) ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", (0.0, 0.0), 180),          # BMI088 at the CG (v01)
-    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (0.5, 4.0), 90),                  # BMI088 VDD (v01 3.45)
+    ("C1", "Capacitor_SMD", "C_0603_1608Metric", (0.5, 4.0), 90),                  # BMI088 VDD
     ("C2", "Capacitor_SMD", "C_0603_1608Metric", (-0.5, -5.0), 0),                 # BMI088 VDDIO (decision 16)
-    ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", (-6.0, 0.0), 0),      # BMP581 (v01 BMP390 spot)
-    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (-6.0, 2.6), 180),                # (v01 2.1)
-    ("L1", "Inductor_SMD", "L_0603_1608Metric", (-12.5, 4.7), 0),
-    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (-8.9, 4.7), 0),
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (-2.6, 5.8), 0),
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (-2.6, 7.9), 0),
-    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),               # DShot, under GP19..GP16 (v01)
+    # PMW3901 in front of the BMI088: supply pins +y (caps above), SPI pins -y (toward the TMF8829)
+    ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", (6.8, 0.0), ROT_PMW),
+    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (3.95, 5.6), 90),                 # VDD 1V8 (pin 2)
+    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (6.0, 5.6), 90),                 # VDDIO (pin 3)
+    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (8.05, 5.6), 90),                 # VREG 100n (pin 4)
+    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (10.1, 5.6), 90),                # VREG 4.7u
+    ("R10", "Resistor_SMD", "R_0603_1608Metric", (12.15, 5.6), 270),                 # NRESET pull-up (pin 7)
+    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (3.95, 9.45), 90),                 # VDDIO bulk
+    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.8, 9.9), 180),                  # FLOW_CS pull-up (GP26 path)
+    # TMF8829 under the PMW3901 (-y), pad rows along x; its caps in a row below it
+    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", (6.4, -5.9), 90),
+    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (2.3, -9.7), 90),                 # VIO (pin 9)
+    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (4.35, -9.7), 90),                # VDD (pin 8)
+    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (6.4, -9.7), 270),                # VDDD 1V8 (pin 14)
+    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (8.45, -9.7), 90),                # VDDC (pin 1)
+    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (10.5, -9.7), 90),               # VDDV (pin 16)
+    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (12.5, -5.9), 90),               # 3V3 bulk
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (-4.5, -5.0), 0),                  # TOF_CS pull-up
+    # 1.8 V LDO behind the TMF8829
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-1.5, -8.6), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-4.9, -8.6), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-6.95, -8.6), 90),
+    # --- barometer pushed to the rear +y side, with the 3V3_SENS filter and the I2C pull-ups ---
+    ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", (-14.0, 4.0), 0),
+    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (-14.0, 6.6), 180),
+    ("L1", "Inductor_SMD", "L_0603_1608Metric", (-9.5, 2.9), 180),
+    ("C4", "Capacitor_SMD", "C_0603_1608Metric", (-9.5, 5.0), 0),
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (-18.2, 2.4), 0),
+    ("R2", "Resistor_SMD", "R_0603_1608Metric", (-18.2, 4.5), 0),
+    # --- v01 positions ---
+    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),                # DShot, under GP19..GP16
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.01, 10.4), 90),
     ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.09, 10.4), 90),
     ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.63, 10.4), 90),
-    # --- NEW: PMW3901 optical flow, front +y; supply pins up (+y), SPI down toward the TMF8829 / Pico SPI1 ---
-    ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", (9.4, 3.4), ROT_PMW),
-    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (6.9, 9.0), 90),               # VREG 4.7u
-    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (9.1, 9.0), 90),                # VREG 100n
-    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (4.25, 5.45), 90),                # VDD 1V8
-    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (4.25, 1.7), 90),                # VDDIO
-    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (4.25, 9.3), 90),                # VDDIO bulk
-    ("R10", "Resistor_SMD", "R_0603_1608Metric", (1.2, 8.6), 90),                  # NRESET pull-up
-    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.8, 10.05), 0),                  # FLOW_CS pull-up (on the GP26 path)
-    # --- NEW: TMF8829 ToF, front -y; pad rows along x ---
-    ("U4", "KD_Sensors", "ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", (9.4, -5.2), 90),
-    ("C9", "Capacitor_SMD", "C_0603_1608Metric", (6.2, -1.8), 0),                  # VIO (pin 9, +y row)
-    ("C8", "Capacitor_SMD", "C_0603_1608Metric", (10.2, -1.8), 0),                 # VDDD 1V8 (pin 14)
-    ("C7", "Capacitor_SMD", "C_0603_1608Metric", (5.2, -8.25), 0),                 # VDD (pin 8, -y row)
-    ("C6", "Capacitor_SMD", "C_0603_1608Metric", (8.75, -8.25), 0),                # VDDV
-    ("C5", "Capacitor_SMD", "C_0603_1608Metric", (12.3, -8.25), 0),               # VDDC (pin 1)
-    ("C10", "Capacitor_SMD", "C_0805_2012Metric", (4.0, -5.0), 90),                # 3V3 bulk
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (5.6, -10.6), 180),                  # TOF_CS pull-up
     ("R7", "Resistor_SMD", "R_0603_1608Metric", (-19.5, -8.2), 0),                 # TOF_EN pull-down (GP0, rear)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-19.5, -10.3), 180),                # TOF_INT pull-up (GP1, rear)
-    # --- NEW: 1.8 V LDO ---
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (-1.0, -8.6), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (-4.4, -8.6), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (2.4, -8.9), 90),
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-19.5, -10.3), 180),              # TOF_INT pull-up (GP1, rear)
 ]
 
 
@@ -93,7 +95,7 @@ def build():
     os.makedirs(BUILD, exist_ok=True)
     G.write_project(os.path.join(PRJ, f"{D.PROJECT}.kicad_pro"), tuple(sorted(D.POWER_NETS - {"GND"})))
     board = G.new_board(PCB, "1S Pico 2 W drone - flight controller v02", FC["thickness"],
-                        "Pico 2 W + BMI088 + BMP581 + TMF8829 ToF + PMW3901 flow; v01 outline and J1 / J2")
+                        "Pico 2 W + BMI088 + BMP581 + TMF8829 ToF + PMW3901 flow; v01 outline and J1 / J2", layers=4)
     tb = board.GetTitleBlock()
     tb.SetRevision(D.REVISION)
     tb.SetDate(D.DATE)
@@ -147,6 +149,41 @@ def build():
     return G.finish(board, PCB, D.PROJECT)
 
 
+PLANES = ("GND", "3V3")          # In1 GND, In2 3V3 (user 3 Dec: v02 may be 4 layers); fanned out, not routed
+
+
+def zones(board):
+    """GND pour on F / B, solid GND plane on In1, 3V3 plane on In2."""
+    full = [VS(x, y) for x, y in G.fc_outline_pts()]
+    for net, layer, clr in (("GND", pcbnew.F_Cu, 0.25), ("GND", pcbnew.In1_Cu, 0.3), ("3V3", pcbnew.In2_Cu, 0.3),
+                            ("GND", pcbnew.B_Cu, 0.25)):
+        z = pcbnew.ZONE(board)
+        z.SetLayer(layer)
+        z.SetNet(board.FindNet(net))
+        z.SetLocalClearance(mm(clr))
+        z.SetMinThickness(mm(0.25))
+        z.SetThermalReliefGap(mm(0.3))
+        z.SetThermalReliefSpokeWidth(mm(0.4))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for p in full:
+            ol.Append(p)
+        board.Add(z)
+
+
+def courtyards(board):
+    out = []
+    for fp in board.GetFootprints():
+        if fp.GetReference() in ("U1", "J1", "J2") or fp.GetReference().startswith("H"):
+            continue
+        fp.BuildCourtyardCaches()
+        r = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd).BBox()
+        out.append((pcbnew.ToMM(r.GetLeft()), pcbnew.ToMM(r.GetTop()), pcbnew.ToMM(r.GetRight()), pcbnew.ToMM(r.GetBottom())))
+    return out
+
+
 def electrical(board):
     if not ({"geom", "finish"} & set(sys.argv)):
         return
@@ -161,18 +198,19 @@ def electrical(board):
             t.SetNet(board.FindNet(net))
             board.Add(t)
     for net, x, y, d, drill in R.VIAS:
-        v = pcbnew.PCB_VIA(board)
-        v.SetPosition(VS(x, y)); v.SetWidth(mm(d)); v.SetDrill(mm(drill))
-        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(board.FindNet(net))
-        board.Add(v)
+        G._add_via(board, net, *G.to_kicad(x, y), d, drill)
     print(f"  hand escapes: {len(R.TRACKS)} tracks, {len(R.VIAS)} vias")
+    # plane nets: a via beside every SMD pad (Bosch pads already escaped by hand are skipped)
+    skip = {(r, p) for r in ("U2", "U3") for n_, conns in nets.items() for (rr, p) in conns if rr == r}
+    nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board))
+    print(f"  plane fan-out: {nv} vias, failed {failed}")
     if "geom" in sys.argv:
         G.BUILD = BUILD
-        G.export_geom(board, nets, GEOM, power=D.POWER_NETS)
+        G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES)
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
         print(f"  GND stitching vias: {G.stitch_vias(board)}")
-        G.gnd_pours(board)
+        zones(board)
 
 
 if __name__ == "__main__":
