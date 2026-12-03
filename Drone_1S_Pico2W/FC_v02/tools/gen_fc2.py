@@ -72,13 +72,13 @@ BOTTOM = [
     ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.75, _RB), 90),            # TOF_CS pull-up (parked)
     # --- flow camera in the middle: supply pins +y (caps in the top row), SPI pins -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
-    # top row in pin order (VDD x -1.3, VDDIO -0.65, VREG 0): C11, C13, C12, C15, C14; 2 mm from the camera
-    # (user 3 Dec: C12 up beside C13 on VDDIO; row grows left, the IMU's +y side holds only C1 at x -10.4)
-    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.0, _py + 7.15), 90),    # VDD 1V8 (pin 2)
-    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 2.95, _py + 7.15), 90),   # VDDIO (pin 3)
-    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 0.65, _py + 7.3), 90),    # VDDIO bulk 10u, in line with VDDIO pin 3 (0805, 2 mm too)
-    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.05, _py + 7.15), 90),   # VREG 100n (pin 4)
-    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 4.1, _py + 7.15), 90),    # VREG 4.7u
+    # top row in pin order (VDD x -1.3, VDDIO -0.65, VREG 0): C11, C12, C13, C15, C14, all on y 7.3 (the 0805 C12 sets
+    # the row: 2 mm from the camera); user 3 Dec: C12 / C13 swapped, the 100 nF C13 in line with VDDIO pin 3
+    ("C11", "Capacitor_SMD", "C_0603_1608Metric", (_px - 5.25, _py + 7.3), 90),    # VDD 1V8 (pin 2)
+    ("C12", "Capacitor_SMD", "C_0805_2012Metric", (_px - 2.95, _py + 7.3), 90),    # VDDIO bulk 10u
+    ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 0.65, _py + 7.3), 90),    # VDDIO 100n (pin 3)
+    ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px + 2.05, _py + 7.3), 90),    # VREG 100n (pin 4)
+    ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 4.1, _py + 7.3), 90),     # VREG 4.7u
     ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (parked)
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up (parked)
     # 1.8 V LDO at the rear under the barometer (user 3 Dec), caps in its row
