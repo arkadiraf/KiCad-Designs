@@ -239,6 +239,32 @@ def sym_bmp581():
         bottom=[("VSS", 3, PI), ("VSS", 8, PI), ("VSS", 9, PI)])
 
 
+
+def sym_tmf8829():
+    # ams OSRAM TMF8829 DS001140 v2-00 table 2 (pin description); 17 / 18 = centre GND pads
+    return symbol(
+        "TMF8829", "U", "KD_Sensors:ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829",
+        "https://ams-osram.com/tmf8829",
+        "Multi-zone dToF sensor, 8x8 to 48x32 zones, 80 deg FOV, up to 11 m, SPI (mode 0, 20 MHz) / I3C / I2C, OLGA-18 5.7x2.9x1.5 mm",
+        "time-of-flight tof distance lidar ams osram",
+        left=[("VDD", 8, PI), ("VDDC", 1, PI), ("VDDV", 16, PI), ("VDDD", 14, PI), ("VIO", 9, PI), None,
+              ("EN", 3, IN), ("INT/GPIO6", 4, OC)],
+        right=[("CSN/GPIO1", 6, BI), ("SCLK/GPIO2", 12, BI), ("MOSI/GPIO0", 5, BI), ("MISO/GPIO3", 13, BI), None,
+               ("SCL/GPIO4", 10, IN), ("SDA/GPIO5", 11, BI)],
+        bottom=[("GND", 7, PI), ("GNDC", 2, PI), ("GNDV", 15, PI), ("GND", 17, PI), ("GND", 18, PI)])
+
+
+def sym_pmw3901():
+    # PixArt PMW3901MB-TXQT datasheet v1.00 (20 Mar 2017) table 1; 29 = bottom centre GND pad; NC pins left out
+    return symbol(
+        "PMW3901MB", "U", "KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB",
+        "https://www.pixart.com/",
+        "Optical flow (motion tracking) sensor, 80 mm to infinity, SPI 2 MHz, 28-pin COB 6x6 mm + LN03-ZSZ lens (Crazyflie Flow deck v2)",
+        "optical flow motion sensor pixart",
+        left=[("VDD", 2, PI), ("VDDIO", 3, PI), ("VREG", 4, PO), None, ("NRESET", 7, IN), ("MOTION", 15, OU)],
+        right=[("NCS", 19, IN), ("SCLK", 17, IN), ("MOSI", 16, IN), ("MISO", 18, OU)],
+        bottom=[("GND", 1, PI), ("GND", 21, PI), ("EP", 29, PI)])
+
 def sym_bmp388():
     # leelili444, Caped-Crussader VENDETTAFC, fdiwth tvc-drone, ArduPilot NxtPX4v2 and the Bitcraze
     # Crazyflie Bolt 1.1 schematic (rev H) agree.
@@ -507,6 +533,62 @@ def fp_bmp581():
                      "datasheet land pattern (BST-BMP581-DS004 8.2: pads +25 um per side)",
                      "Bosch BMP581 barometer LGA", "smd", g, pads)
 
+
+
+def fp_tmf8829():
+    """ams OSRAM TMF8829 OLGA-18, 5.7 x 2.9 x 1.5 mm (DS001140 v2-00 Fig. 26 package, Fig. 25 layout = package pads,
+    section 9.3). Top view, pin-1 corner top-left (VCSEL end): pads 1-8 down the -x column, 9-16 up the +x column,
+    0.53 x 0.35 mm at 0.7 mm pitch (D1 4.90), columns 2.08 mm apart (E1); centre GND pads 17 (pin-1 end) / 18,
+    0.70 x 0.70 mm, 3.20 mm apart (F1). Optics face away from the board."""
+    pads = []
+    for k in range(8):
+        y = -2.45 + 0.7 * k
+        pads.append(smd(k + 1, "rect", -1.04, y, 0.53, 0.35, f"tmf{k + 1}"))
+        pads.append(smd(16 - k, "rect", 1.04, y, 0.53, 0.35, f"tmf{16 - k}"))
+    pads.append(smd(17, "rect", 0, -1.6, 0.70, 0.70, "tmf17"))
+    pads.append(smd(18, "rect", 0, 1.6, 0.70, 0.70, "tmf18"))
+    g = [text("reference", "REF**", 0, -3.6, "F.SilkS", size=0.8, thick=0.15),
+         text("value", "TMF8829", 0, 3.6, "F.Fab", size=0.5, thick=0.08),
+         rect(-1.45, -2.85, 1.45, 2.85, "F.Fab", 0.1),
+         line(-1.45, -2.35, -0.95, -2.85, "F.Fab", 0.1),
+         circle(-0.1, -2.0, 0.2, "F.Fab", 0.05), circle(0.1, -0.2, 0.32, "F.Fab", 0.05),   # VCSEL / receiver lens
+         line(-1.6, -3.0, -0.6, -3.0, "F.SilkS", 0.15), line(-1.6, -3.0, -1.6, -2.6, "F.SilkS", 0.15),
+         line(1.6, 3.0, 0.6, 3.0, "F.SilkS", 0.15), line(1.6, 3.0, 1.6, 2.6, "F.SilkS", 0.15),
+         rect(-1.7, -3.1, 1.7, 3.1, "F.CrtYd", 0.05)]
+    return footprint("ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", "ams OSRAM TMF8829 dToF OLGA-18, 5.7 x 2.9 x 1.5 mm, "
+                     "0.7 mm pitch, package pads as PCB pads (DS001140 v2-00 Fig. 25 / 26)",
+                     "ams OSRAM TMF8829 time-of-flight OLGA", "smd", g, pads)
+
+
+def fp_pmw3901():
+    """PixArt PMW3901MB-TXQT 28-pin COB, 6.00 x 6.00 mm, 2.28 mm high with the LN03-ZSZ lens (datasheet v1.00 Fig. 3,
+    Fig. 6 recommended PCB layout). Top view, pad 1 top-left: 1-7 down the -x side, 8-14 along +y, 15-21 up the +x
+    side, 22-28 along -y, 0.65 mm pitch. Package pads 0.35 x 0.45 mm, 0.20 mm in from the edge; PCB pads 0.35 x 0.70
+    copper, non-solder-mask-defined (mask 0.45 x 0.75, Fig. 6 detail A), centred 2.60 mm from the middle. Centre
+    GND pad 29: 2.40 x 1.90 mm (Fig. 6). Optical centre 0.245 / 0.382 mm off the package centre (Fig. 4)."""
+    pads = []
+    nsmd = " (solder_mask_margin 0.05)"
+    c, L, W = 2.60, 0.70, 0.35
+    for k in range(7):
+        t = -1.95 + 0.65 * k
+        pads.append(smd(1 + k, "rect", -c, t, L, W, f"pmw{1 + k}", nsmd))
+        pads.append(smd(8 + k, "rect", t, c, W, L, f"pmw{8 + k}", nsmd))
+        pads.append(smd(15 + k, "rect", c, -t, L, W, f"pmw{15 + k}", nsmd))
+        pads.append(smd(22 + k, "rect", -t, -c, W, L, f"pmw{22 + k}", nsmd))
+    pads.append(smd(29, "rect", 0, 0, 2.40, 1.90, "pmw29"))
+    g = [text("reference", "REF**", 0, -4.0, "F.SilkS", size=0.8, thick=0.15),
+         text("value", "PMW3901MB", 0, 4.0, "F.Fab", size=0.5, thick=0.08),
+         rect(-3.0, -3.0, 3.0, 3.0, "F.Fab", 0.1),
+         line(-3.0, -2.4, -2.4, -3.0, "F.Fab", 0.1),
+         circle(0.245, 0.382, 1.85, "F.Fab", 0.05),            # LN03-ZSZ lens, 3.70 mm
+         line(-3.25, -3.25, -2.3, -3.25, "F.SilkS", 0.15), line(-3.25, -3.25, -3.25, -2.3, "F.SilkS", 0.15),
+         line(3.25, -3.25, 2.3, -3.25, "F.SilkS", 0.15), line(3.25, -3.25, 3.25, -2.3, "F.SilkS", 0.15),
+         line(-3.25, 3.25, -2.3, 3.25, "F.SilkS", 0.15), line(-3.25, 3.25, -3.25, 2.3, "F.SilkS", 0.15),
+         line(3.25, 3.25, 2.3, 3.25, "F.SilkS", 0.15), line(3.25, 3.25, 3.25, 2.3, "F.SilkS", 0.15),
+         rect(-3.5, -3.5, 3.5, 3.5, "F.CrtYd", 0.05)]
+    return footprint("PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", "PixArt PMW3901MB-TXQT optical flow sensor, 28-pin COB "
+                     "6 x 6 mm, 0.65 mm pitch, 2.28 mm with lens; PixArt recommended PCB layout (datasheet v1.00 Fig. 6)",
+                     "PixArt PMW3901 optical flow COB", "smd", g, pads)
 
 def fp_bitcraze_female():
     """Bitcraze female deck connector (bitcraze/hardware female-deck-connector drawing): pads 0.89 x 2.0 mm,
@@ -808,7 +890,9 @@ FOOTPRINTS = {
                  ("R_Shunt_Vishay_WSL2512_6332Metric_T1.19mm_Kelvin", fp_wsl2512_kelvin)],
     "KD_Sensors": [("Bosch_LGA-16_3x4.5mm_P0.5mm", fp_bmi088), ("Bosch_LGA-10_2x2mm_P0.5mm", fp_bmp388),
                    ("Bosch_LGA-10_2x2mm_P0.5mm_BMP581", fp_bmp581),
-                   ("CEVA_LGA-28_3.8x5.2mm_P0.5mm", fp_bno086)],
+                   ("CEVA_LGA-28_3.8x5.2mm_P0.5mm", fp_bno086),
+                   ("ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", fp_tmf8829),
+                   ("PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", fp_pmw3901)],
     "KD_Modules": [("RPi_Pico_2_W_SMD_Castellated", fp_pico), ("RPi_Pico_Socket_2x20_P2.54mm_Vertical", fp_pico_socket)],
     "KD_Connectors": [("Bitcraze_FemaleDeck_1x10_P2.00mm_SMD", fp_bitcraze_female),
                       ("Sullins_NPPN101BFLD_1x10_P2.00mm_SMD", fp_sullins_nppn),
@@ -818,7 +902,7 @@ FOOTPRINTS = {
 }
 SYMBOLS = {
     "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550, sym_mcp6c04],
-    "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp581, sym_bmp388, sym_bno086],
+    "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp581, sym_bmp388, sym_bno086, sym_tmf8829, sym_pmw3901],
     "KD_Modules": [sym_pico2w, sym_pico_w_socket],
 }
 
