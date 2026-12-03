@@ -19,10 +19,10 @@ T = lambda x, y: ((x1 - x) * sc, (y - y0) * sc + 100)          # bottom view (mi
 g.polygon([T(*p) for p in edge], fill=(242, 247, 242), outline=(90, 90, 90))
 g.polygon([T(150 + x, 100 - y) for x, y in STRIP], fill=(255, 205, 160), outline=(220, 110, 40))
 for r, (a0, b0, a1, b1, fl) in d["crt"].items():
-    if fl and r[0] in "UCL" and r != "U1" or r == "SW1":
+    if fl and r[0] in "UCLR" and r != "U1" or r == "SW1":
         (u0, v0), (u1, v1) = T(a0, b0), T(a1, b1)
         g.rectangle([min(u0, u1), min(v0, v1), max(u0, u1), max(v0, v1)], outline=(150, 170, 200))
-        if r in NAMES or r[0] in "CL":
+        if r in NAMES or r[0] in "CLR":
             t = NAMES.get(r, r); f = FB(22) if r in NAMES and r[0] == "U" else F(15)
             cx, cy = (u0 + u1) / 2, (v0 + v1) / 2
             g.text((cx, cy), t, fill=(40, 40, 120), font=f, anchor="mm")

@@ -52,6 +52,9 @@ _s = 1 if IMU_ROT == 90 else -1                      # IMU cluster drawn for rot
 # gaps round the special ICs (rule 18). Caps in rows above (+y) and below (-y) each part; resistors parked.
 # Rows (user 3 Dec): 0.7 mm courtyard gaps in every row; ToF at x 8.85 so the 0805 C10 keeps 0.5 mm from the
 # board notch at x 14; bottom row C9 C7 C10 1 mm toward the camera (user 3 Dec, 'right' in the bottom view); the y 7.3 line C11 C12 C13 C15 C14 | C8 C6 C5 spread from the right.
+# Resistors (user 3 Dec): each on its net at the Pico pin it serves, 1 mm from the caps, 2 mm from the sensors:
+# a row on y 11.6 under the Pico's +y pads past the top cap row, the ToF ones under the -y pads (y -11.6).
+_RY, _RY2 = 11.6, -11.6
 _RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU      # top row on y 7.3 with the flow camera row (user 3 Dec)
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
@@ -66,12 +69,12 @@ BOTTOM = [
     ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 3.375, _RT), 90),           # VDDD 1V8 (pin 14)
     ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.125, _RT), 90),           # VDDV (pin 16)
     ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.125, _RT), 90),           # VDDC (pin 1)
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.2, _RT), 90),             # TOF_EN pull-down (parked)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx + 7.28, _RT), 270),           # TOF_INT pull-up (parked)
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (-26.2, _RY2), 270),             # TOF_EN pull-down at Pico GP0 (pad 1)
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-23.6, _RY2), 90),             # TOF_INT pull-up at Pico GP1 (pad 2)
     ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 2.125, _RB), 270),          # VIO (pin 9)
     ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 0.125, _RB), 270),          # VDD (pin 8)
     ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 2.6, _RB), 270),          # 3V3 bulk
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (_tx + 5.75, _RB), 90),            # TOF_CS pull-up (parked)
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (1.31, _RY2), 90),               # TOF_CS pull-up at Pico GP9 (pad 12)
     # --- flow camera in the middle: supply pins +y (caps in the top row), SPI pins -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
     # top row in pin order (VDD x -1.3, VDDIO -0.65, VREG 0): C11, C12, C13, C15, C14, all on y 7.3 (the 0805 C12 sets
@@ -81,8 +84,8 @@ BOTTOM = [
     ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 1.275, _py + 7.3), 90),    # VDDIO 100n (pin 3)
     ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px + 0.975, _py + 7.3), 90),    # VREG 100n (pin 4)
     ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 3.225, _py + 7.3), 90),     # VREG 4.7u
-    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (parked)
-    ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up (parked)
+    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 1.95, _RY), 270),          # NRESET pull-up: straight up from pin 7 (C15 | C14)
+    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.77, _RY), 270),              # FLOW_CS pull-up at Pico GP26 (pad 31)
     # 1.8 V LDO at the rear above the barometer (user 3 Dec: swapped with SW1), caps in its row
     ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], 9.5), 0),
     ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, 9.5), 90),
@@ -91,19 +94,19 @@ BOTTOM = [
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 4.1), 180),          # VDD (pin 10), +y side
     ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 4.1), 180), # VDDIO (pin 1), -y side; turned by the air-wire check (C4 moved)
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.6), 0),                    # (parked)
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.6), 180),                  # (parked)
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (8.9, _RY), 270),                # I2C SDA pull-up at Pico GP20 (pad 26)
+    ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.35, _RY), 270),                # I2C SCL pull-up at Pico GP21 (pad 27)
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
-    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, 10.4), 90),
-    ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.01, 10.4), 90),
-    ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.09, 10.4), 90),
-    ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.63, 10.4), 90),
+    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, _RY), 90),
+    ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.05, _RY), 90),
+    ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.07, _RY), 90),
+    ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.65, _RY), 90),
 ]
 
 
 # Resistors parked outside the outline (user 3 Dec): sensors and capacitors are placed first, the resistors (less
 # critical) come back afterwards. A row 4 mm below the board's -y edge, 3.6 mm pitch; empty PARKED = all placed.
-PARKED = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11"]
+PARKED = []                                         # all resistors placed (user 3 Dec)
 
 
 def park_xy(ref):

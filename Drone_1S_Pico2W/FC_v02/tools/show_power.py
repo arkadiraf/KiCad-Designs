@@ -9,7 +9,7 @@ NETCOL = {"3V3_SENS": (0, 90, 230), "1V8": (150, 0, 200), "FLOW_VREG": (230, 120
 NAMES = {"U2": "IMU BMI088", "U3": "BARO BMP581", "U4": "ToF TMF8829", "U5": "FLOW PMW3901", "U6": "LDO 1V8", "L1": "L1 1uH", "SW1": "BOOT SW1"}
 CAP3V3 = {"C5": ("U4", "1"), "C6": ("U4", "16"), "C7": ("U4", "8"), "C9": ("U4", "9"), "C10": ("U4", "8"),
           "C12": ("U5", "3"), "C13": ("U5", "3"), "C16": ("U6", "1")}
-keep = lambda r: (r[0] in "UCL" and r != "U1") or r in ("SW1",)
+keep = lambda r: (r[0] in "UCLR" and r != "U1") or r in ("SW1",)
 sc = 42
 xs = [p[0] for p in edge]; ys = [p[1] for p in edge]
 x0, x1, y0, y1 = min(xs) - 2, max(xs) + 2, min(ys) - 2, max(ys) + 2
@@ -57,9 +57,9 @@ g.text((12, 8), "FC v02 bottom, seen from below (front = left): supply connectio
        fill=(0, 0, 0), font=FB(20))
 x = 12
 for net, txt in (("3V3_SENS", "3V3_SENS (L1 out: IMU, baro, C1-C4, C18)"), ("1V8", "1V8 (LDO out: ToF VDDD, flow VDD, C8 C11 C17)"),
-                 ("FLOW_VREG", "FLOW_VREG (flow VREG, C14 C15)"), ("3V3", "3V3 cap -> pin (In2 plane; L1 in)")):
+                 ("FLOW_VREG", "FLOW_VREG (flow VREG, C14 C15)"), ("3V3", "3V3 cap -> pin (In2 trunk strip; L1 in; pull-ups)")):
     g.rectangle([x, 44, x + 24, 62], fill=NETCOL[net]); g.text((x + 30, 44), txt, fill=(0, 0, 0), font=F(15)); x += len(txt) * 9 + 60
-g.text((12, 72), "lines = connections to route (air wires, shortest tree per net); dark pads = GND (to the In1 plane); resistors parked off the board",
+g.text((12, 72), "lines = connections to route (air wires, shortest tree per net); dark pads = GND (to the In1 plane); resistors at the Pico pins they serve",
        fill=(70, 70, 70), font=F(14))
 # J1 / J2 board-to-board headers (top side, through-hole: seen here from below) with their pin functions
 for r in ("J1", "J2"):

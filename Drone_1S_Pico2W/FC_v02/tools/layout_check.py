@@ -20,7 +20,7 @@ PRJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 b = pcbnew.LoadBoard(os.path.join(PRJ, "Drone_1S_FC_v02.kicad_pcb"))
 mm = pcbnew.ToMM
 FIXED = {"U1", "J1", "J2", "SW1", "H1", "H2", "H3", "H4"}
-PLANE = {"GND", ""}                      # In1 GND is the only plane; 3V3 is routed (user 3 Dec)
+PLANE = {"GND", "3V3", ""}               # In1 GND plane; 3V3 = the In2 trunk strip + hand drops (user 3 Dec)
 EXEMPT = {("U4", "GND"),     # TMF8829: GND vias in the centre column under the package (DS001140 Fig. 25)
           ("U2", "GND"),     # BMI088: v01 hand escape, GND bar + tented via under the body (routes_fc.py)
           ("U3", "GND")}     # BMP581: v01 hand escape GND vias beside the 2 x 2 mm package
