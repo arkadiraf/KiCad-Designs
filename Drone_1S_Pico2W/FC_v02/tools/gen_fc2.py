@@ -81,10 +81,10 @@ BOTTOM = [
     ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 4.1, _py + 7.3), 90),     # VREG 4.7u
     ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 5.2, _py + 5.6), 270),     # NRESET pull-up (parked)
     ("R11", "Resistor_SMD", "R_0603_1608Metric", (_px - 0.65, _py - 5.6), 90),     # FLOW_CS pull-up (parked)
-    # 1.8 V LDO at the rear under the barometer (user 3 Dec), caps in its row
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], -9.5), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, -9.5), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] + 3.6, -9.5), 270),
+    # 1.8 V LDO at the rear above the barometer (user 3 Dec: swapped with SW1), caps in its row
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], 9.5), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, 9.5), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] + 3.6, 9.5), 90),
     # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); I2C pull-ups at the Pico pins ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 4.1), 180),          # VDD (pin 10), +y side
@@ -160,10 +160,10 @@ def build():
         place_bottom(board, ref, lib, fpn, xy, rot)
     # SW1 BOOTSEL at the rear edge, bottom (v01); J9 SWD removed (the Pico 2 W's own SWD pads, user 3 Dec)
     ref, lib, fpn, _val, xy, rot = FC["bootsel"]
-    xy = (xy[0] - 0.8, 7.0)                           # rear top corner (+y), up to just inside the Pico pad row: its
+    xy = (xy[0] - 0.8, -7.0)                          # rear corner (-y; swapped with the LDO, user 3 Dec), up to the Pico pad row: its
                                                   # locating-boss NPTH goes through the board (user 3 Dec)
     place_bottom(board, ref, lib, fpn, xy, rot)
-    G.text(board, "BOOT", VS(xy[0], xy[1] - 2.5), pcbnew.B_SilkS, 0.8, 0.15)
+    G.text(board, "BOOT", VS(xy[0], xy[1] + 2.5), pcbnew.B_SilkS, 0.8, 0.15)
     electrical(board)
     return G.finish(board, PCB, D.PROJECT)
 
