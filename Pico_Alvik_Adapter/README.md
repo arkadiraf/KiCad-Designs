@@ -126,6 +126,11 @@ The adapter:
 
 **Bring-up check:** with the adapter removed and the Alvik switched on, measure the Alvik's Nano socket.
 VIN (pin 30) should be ≤ 5.5 V. VUSB (pin 27) and 3V3 (pin 17) should be about 0 V.
+Measured 3 Dec 2026 (Nano ESP32 removed, Alvik on): **VIN = 4.73 V**, so VIN is an Alvik output as assumed; after
+D1 (~0.3 V at the Pico's load) VSYS is about 4.4 V, well inside 1.8–5.5 V. With USB on the Pico as well, VSYS is
+diode-OR'ed between 4.73 V − D1 and 5 V − the Pico's own diode, both ≈ 4.4–4.7 V. Keep D1 fitted (not the 0 Ω
+option): without it the Pico's USB-derived VSYS would back-feed the Alvik's VIN output while the robot is off.
+VUSB and 3V3 still to be measured.
 
 ## Manufacturing
 
