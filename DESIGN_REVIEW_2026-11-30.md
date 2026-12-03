@@ -126,7 +126,7 @@ Findings:
 2. **Silkscreen vs AGENTS.md §5a:** the top silkscreen is empty (no Pico W pin-1 dot, board name or `TOP`; the USB relief
    pads do make the orientation unambiguous); the bottom has no header pin-1 mark or pin names (TX, RX, VIN, GND, 3V3,
    VBUS). Only ~0.6 mm separates Pico pad 1 from the board edge, so a pin-1 dot would go inside the pad row.
-3. **Power-pin direction** (VIN = Alvik output, VUSB = Alvik input) is not in the Alvik datasheet (**VIN measured 3 Dec: 4.73 V on socket pin 30 with the Nano ESP32 removed, so VIN is an Alvik output, ≤ 5.5 V; VUSB / 3V3 still to measure**); it rests on the user's
+3. **Power-pin direction** (VIN = Alvik output, VUSB = Alvik input) is not in the Alvik datasheet (**VIN measured 3 Dec: 4.73 V on socket pin 30 with the Nano ESP32 removed, so VIN is an Alvik output, ≤ 5.5 V; VUSB = 5 V when the Nano ESP32 is powered from its USB port, i.e. the controller's USB drives VUSB into the Alvik, the same direction as the adapter's Pico VBUS -> VUSB; 3V3 still to measure**); it rests on the user's
    knowledge and the Nano schematic. The README bring-up measurement (VUSB, 3V3 ≈ 0 V with no controller) is the safeguard;
    if the Alvik ever drove VUSB it would back-feed the Pico's VBUS and the USB host.
 4. Minor: a second via on the power nets if the Alvik's charge current exceeds ~1.5 A (**done in v1.8**: VBUS, VSYS, +3V3 each have two 0.8 mm vias); board width (24 mm) and the extra
@@ -145,7 +145,7 @@ Findings:
 | 7 | Pico_Alvik_Adapter v1.7 ordered? | **Not ordered** | 8 and 9 go into a v1.8 |
 | 8 | Alvik: series resistor on TX (Nano has 499 Ω) | **To do (v1.8)** | [x] **Done 2 Dec (v1.8):** R1 470 Ω 0603 (Yageo RC0603FR-07470RL) GP20 -> R1 -> Nano pin 1, bottom under D1; NETLIST OK, `check_firmware.py` OK; 0 Ω fits the same pads |
 | 9 | Alvik: hand-assembly silkscreen | **To do (v1.8)** | [x] **Done 2 Dec (v1.8):** top: Pico W pin-1 dot inside the pad row, `PICO-ALVIK` (2.5 mm, under the module: no other space) + `V1.8 TOP`; bottom: header pin-1 dot, knocked-out pin tags TX, RX, GND, 3V3, VBUS, VIN (0.7 mm), values `10u` / `470R`, `3V3` / `RST` jumpers, D1 symbol, `PICO-ALVIK V1.8` (1.2 mm). Board title below the 3.0 mm rule (no room), accepted by the user |
-| 10 | Alvik: JP2 (3V3) and power-pin direction | **Keep as designed** | [x] In the README (Bring-up check); [x] VIN measured by the user 3 Dec: **4.73 V** (Nano removed, Alvik on): an output, inside the Pico's VSYS range (≈ 4.4 V after D1); [ ] VUSB (pin 27) and 3V3 (pin 17) ≈ 0 V with no controller |
+| 10 | Alvik: JP2 (3V3) and power-pin direction | **Keep as designed** | [x] In the README (Bring-up check); [x] VIN measured by the user 3 Dec: **4.73 V** (Nano removed, Alvik on): an output, inside the Pico's VSYS range (≈ 4.4 V after D1); [x] VUSB (pin 27): 5 V with the Nano ESP32 on USB (driven by the controller, as designed); [ ] confirm VUSB ≈ 0 V and 3V3 (pin 17) ≈ 0 V with no controller |
 | 11 | Generators under KiCad 10 | **To do** | [ ] Test `gen_pcb.py` / silk steps with KiCad 10's Python before the next board change; [x] Pico_Alvik_Adapter (2 Dec: place / geom / finish + `export_fab.sh` run under KiCad 10.0.8) |
 | 12 | PicoBalancer: stale E24 silkscreen values (R12, R15, R17, R18, R21) | **To do (a): fix the silk, re-export the Gerbers** before ordering; no copper change | [ ] Edit the committed board's silk layer (no re-route), re-export `fabrication/` |
 | 13 | PicoBalancer: R24 (D2 bypass, DNP) printed `0R` | **Fix (a): print `DNP` / `(0R)`**, together with 12 | [ ] with 12 |

@@ -130,7 +130,8 @@ Measured 3 Dec 2026 (Nano ESP32 removed, Alvik on): **VIN = 4.73 V**, so VIN is 
 D1 (~0.3 V at the Pico's load) VSYS is about 4.4 V, well inside 1.8–5.5 V. With USB on the Pico as well, VSYS is
 diode-OR'ed between 4.73 V − D1 and 5 V − the Pico's own diode, both ≈ 4.4–4.7 V. Keep D1 fitted (not the 0 Ω
 option): without it the Pico's USB-derived VSYS would back-feed the Alvik's VIN output while the robot is off.
-VUSB and 3V3 still to be measured.
+VUSB measured 5 V with the Nano ESP32 powered from its own USB port: the controller's USB feeds VUSB, the same
+direction as the adapter (Pico VBUS -> VUSB). Still to confirm: VUSB and 3V3 ≈ 0 V with no controller fitted.
 
 ## Manufacturing
 
