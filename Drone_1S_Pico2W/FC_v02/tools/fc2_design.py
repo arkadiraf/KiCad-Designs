@@ -84,7 +84,8 @@ BOM = [
     ("C2", "100nF 16V", "Device:C", _C, "BMI088 VDDIO decoupling (review decision 16)"),
     ("U3", "BMP581", "KD_Sensors:BMP581", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
      "barometer on I2C0, 0x47 (SDO high), CSB high"),
-    ("C3", "100nF 16V", "Device:C", _C, "BMP581 decoupling"),
+    ("C3", "100nF 16V", "Device:C", _C, "BMP581 VDD decoupling (pin 10)"),
+    ("C18", "100nF 16V", "Device:C", _C, "BMP581 VDDIO decoupling (pin 1; datasheet Fig. 26, user 3 Dec)"),
     ("L1", "1uH", "Device:L", "Inductor_SMD:L_0603_1608Metric", "sensor filter 3V3 -> 3V3_SENS (TDK MLZ1608, Bolt)"),
     ("C4", "4.7uF 10V", "Device:C", _C, "3V3_SENS bulk; Murata GRM188R61A475KAAJD 0603 X5R (stock, as FC v01 / test board)"),
     ("R1 R2", "4.7k", "Device:R", _R, "I2C0 SDA / SCL pull-ups"),
@@ -164,6 +165,7 @@ def build_nets():
     add("GND", "U3", 3, 8, 9)
     add("I2C_SCL", "U3", 2), add("I2C_SDA", "U3", 4)
     add("3V3_SENS", "C3", 1), add("GND", "C3", 2)
+    add("3V3_SENS", "C18", 1), add("GND", "C18", 2)
     add("3V3", "L1", 1), add("3V3_SENS", "L1", 2)
     add("3V3_SENS", "C4", 1), add("GND", "C4", 2)
     add("3V3", "R1", 1), add("I2C_SDA", "R1", 2)

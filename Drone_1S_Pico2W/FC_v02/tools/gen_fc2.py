@@ -83,7 +83,8 @@ BOTTOM = [
     ("C17", "Capacitor_SMD", "C_0603_1608Metric", (-13.4, -6.5), 270),
     # --- BMP581 at the rear next to SW1 (user 3 Dec); I2C pull-ups at the Pico's I2C pins, above the ToF row ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
-    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),
+    ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 2.6), 180),          # VDD (pin 10), +y side
+    ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 2.9), 0),   # VDDIO (pin 1), -y side, clear of the SCL escape
     ("R1", "Resistor_SMD", "R_0603_1608Metric", (3.0, 8.6), 0),
     ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.6, 8.6), 180),
     # --- v01 positions: DShot series resistors under GP19..GP16 ---

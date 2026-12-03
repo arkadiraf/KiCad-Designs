@@ -56,7 +56,7 @@ for r, (a0, b0, a1, b1, fl) in d["crt"].items():
 g.text((12, 8), "FC v02 bottom, seen from below (front = left): supply connections between the sensors, their capacitors, L1 and the LDO",
        fill=(0, 0, 0), font=FB(20))
 x = 12
-for net, txt in (("3V3_SENS", "3V3_SENS (L1 out: IMU, baro, C1-C4)"), ("1V8", "1V8 (LDO out: ToF VDDD, flow VDD, C8 C11 C17)"),
+for net, txt in (("3V3_SENS", "3V3_SENS (L1 out: IMU, baro, C1-C4, C18)"), ("1V8", "1V8 (LDO out: ToF VDDD, flow VDD, C8 C11 C17)"),
                  ("FLOW_VREG", "FLOW_VREG (flow VREG, C14 C15)"), ("3V3", "3V3 cap -> pin (In2 plane; L1 in)")):
     g.rectangle([x, 44, x + 24, 62], fill=NETCOL[net]); g.text((x + 30, 44), txt, fill=(0, 0, 0), font=F(15)); x += len(txt) * 9 + 60
 g.text((12, 72), "lines = connections to route (air wires, shortest tree per net); dark pads = GND (to the In1 plane); resistors parked off the board",
