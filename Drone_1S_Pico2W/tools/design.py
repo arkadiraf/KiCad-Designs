@@ -146,19 +146,19 @@ FC = dict(
         ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", "BMI088", (0.0, 0.0), 180),
         ("C1", "Capacitor_SMD", "C_0603_1608Metric", "100n", (0.5, 4.3), 90),      # VDD pin 3 column, 1 mm off U2 (4 Dec)
         ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", "BMP581", (-6.0, 0.0), 0),   # BMP390 -> BMP581 (review 32, 4 Dec)
-        ("C2", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, 3.1), 0),    # VDD, 1 mm off U3 (4 Dec)
+        ("C2", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, 4.1), 0),    # VDD, 2 mm off U3: escape room (rule 19)
         # 4 Dec (review decision 16 + BMP581 Fig. 26): one 100 nF per supply pin; C4 below the BMI088 signal row, past
         # its escape vias (y -2.6 / -3.7), C5 below the BMP581 at its VDDIO corner (pin 1, -y side), as FC v02
         ("C4", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-0.5, -5.6), 0),
-        ("C5", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, -3.1), 0),
+        ("C5", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, -4.1), 180),   # turned by the air-wire check
     ],
     # Support parts added for routing (user 2026-11-28): [ref, lib, footprint, value, (x, y) scad, rotation, side]
     passives=[
         # 4 Dec (review decisions 29 / 31): spacing for hand assembly; C2 L1 R3-R6 R8 turned by the air-wire check, 2 mm round the BMI088 / BMP581 for other parts
-        ("L1", "Inductor_SMD", "L_0603_1608Metric", "1uH", (-11.5, 5.0), 270, "B"),     # 3V3 -> 3V3_SENS filter (Bolt)
-        ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-8.95, 5.0), 90, "B"),   # 3V3_SENS bulk
-        ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (3.0, 6.0), 90, "B"),      # I2C SDA pull-up (P1 pin 4 column)
-        ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (5.55, 6.0), 90, "B"),     # I2C SCL pull-up
+        ("L1", "Inductor_SMD", "L_0603_1608Metric", "1uH", (-14.1, 4.1), 0, "B"),       # row with C2 / C3 on y 4.1 (rule 11)     # 3V3 -> 3V3_SENS filter (Bolt)
+        ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-10.05, 4.1), 0, "B"),   # 3V3_SENS bulk, 1 mm from C2
+        ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (8.93, 6.0), 90, "B"),     # I2C SDA pull-up under GP20 (master side, rule 2)
+        ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (6.39, 6.0), 90, "B"),     # I2C SCL pull-up under GP21
         # header remap (user 4 Dec): each series / pull resistor on the bottom right under its Pico pin
         ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (14.85, 10.4), 270, "B"),    # PI_INT pull-up (GP19), +y prong
         ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (12.3, 10.4), 90, "B"),      # PI_INT 1k series GP19 -> J1.6

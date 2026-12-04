@@ -2023,10 +2023,13 @@ FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: roo
 # FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
 # 4 Dec (review decisions 18 / 19): power pins named at J1 / J2 (new header) and P1 / P2; FRONT arrow on the top too;
 # TOP / BOTTOM side labels. fixed: (text, side, scad x, y, size, bold, angle), moved to the nearest free spot.
-FC_SILK = dict(labels={"U1": ""}, dnp=fc_design.DNP,   # J9 / SW1 removed; DShot resistors apart, own values (4 Dec)
-               pad_labels=[("J1", 1, "GND", "F", 0.8), ("J1", 2, "GND", "F", 0.8), ("J2", 1, "GND", "F", 0.8),
-                           ("J2", 2, "GND", "F", 0.8), ("J2", 5, "VSYS", "F", 0.8),   # J2.5 + J2.6 = VSYS: one name
-                           ("P1", 1, "3V3", "B", 0.8), ("P1", 10, "GND", "B", 0.8), ("P2", 9, "VSYS", "B", 0.8)],
+FC_SIZES = {"value": 0.7, "pin": 0.7, "ic": 1.0, "connector": 1.0}     # PLACEMENT_GUIDELINES rule 31 (never shrunk)
+FC_SILK = dict(labels={"U1": "", "U2": "U2 BMI088", "U3": "U3 BMP581"}, dnp=fc_design.DNP,   # J9 / SW1 removed (4 Dec)
+               fixed_sizes=FC_SIZES, ink_box=True, horizontal={"U2", "U3"},
+               prefer={"U3": ("left", 0, FC_SIZES["ic"])},    # beside the BMP581 on its free (-x) side, not under U2
+               pad_labels=[("J1", 1, "GND", "F", 0.7), ("J1", 2, "GND", "F", 0.7), ("J2", 1, "GND", "F", 0.7),
+                           ("J2", 2, "GND", "F", 0.7), ("J2", 5, "VSYS", "F", 0.7),   # J2.5 + J2.6 = VSYS: one name
+                           ("P1", 1, "3V3", "B", 0.7), ("P1", 10, "GND", "B", 0.7), ("P2", 9, "VSYS", "B", 0.7)],
                late=[("FRONT >", "F", [18.5, 18.5, 22.0, 22.0], [-12.6, 12.6, -13.5, 13.5], 0.8, True, 0),
                      ("TOP", "F", [-15.0, 15.0, -15.0, 15.0], [12.9, 12.9, -12.9, -12.9], 0.8, True, 0),
                      ((FC["silk_name"], "PICO FC V01"), "F", [0.0, 0.0, -14.0, 14.0], [12.9, -12.9, 12.9, -12.9], 0.8, False, 0),

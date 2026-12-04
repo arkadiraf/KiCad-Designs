@@ -145,7 +145,8 @@ for ic in sorted(special):
     cx, cy = cent(ic)
     refs = [cent(ic)] + [P(p.GetPosition()) for p in fps[ic].Pads()]
     cl = [r for r in cbb if r != ic and r[0] in "CRL" and len(list(fps[r].Pads())) == 2 and side[r] == side[ic]
-          and nets_of[r] & nets_of[ic] and cgap(r, ic) <= 5.0]
+          and nets_of[r] & nets_of[ic] and cgap(r, ic) <= 5.0
+          and all(cgap(r, ic) <= cgap(r, o) for o in special if o != ic)]   # a part counts for its nearest special IC
     sides = {}
     for r in cl:
         x, y = cent(r)
