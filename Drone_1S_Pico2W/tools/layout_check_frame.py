@@ -78,7 +78,7 @@ def board_len(over=None):
 base = board_len()
 print(f"air wires: {base:.1f} mm")
 flips = set()
-NO_FLIP = {"R11"}    # turned, its GND pad has no via spot clear of the parts (gen_pcb FRAME_FLIP note); gain only 0.5 mm
+NO_FLIP = {"R11", "R13"}    # turned, their GND pads have no via spot clear of the parts (gen_pcb FRAME_FLIP note); gain only 0.5 mm
 cands = [r for r, f in fps.items() if r not in FIXED and r not in NO_FLIP and len(list(f.Pads())) == 2]
 while True:
     best = None

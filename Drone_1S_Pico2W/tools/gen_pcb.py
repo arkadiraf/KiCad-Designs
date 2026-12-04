@@ -942,7 +942,7 @@ def place_frame_parts(board):
         for r in refs.split():
             fpn[r] = (fp, val)
     pos = dict(FRAME_PLACE)
-    FRAME_FLIP = set()   # 4 Dec: R11's 180 deg turn (0.5 mm shorter) left its GND pad no clear via spot: kept as R12-R14
+    FRAME_FLIP = set()   # 4 Dec: R13 (pull-downs 2.5 mm further back) and R11's 180 deg turn (0.5 mm shorter) left its GND pad no clear via spot: kept as R12-R14
     for jref, (u, cvin, cct, ron) in FRAME_MOTOR_BLOCKS.items():
         j = board.FindFootprintByReference(jref)
         pins = [p for p in j.Pads() if p.GetNumber() in ("1", "2", "3", "4")]
@@ -956,7 +956,8 @@ def place_frame_parts(board):
         pos[u] = (px, py, ang, "B")
         pos[cvin] = (px + 3.2 * vx, py + 3.2 * vy, ang, "B")               # VIN cap and CT cap across the arm (3.2: >= 0.5 mm
         pos[cct] = (px - 3.2 * vx, py - 3.2 * vy, ang + 180, "B")         # courtyard gap, 4 Dec); pad 1 (CT) by CT pin 9
-        pos[ron] = (px - 4.2 * ux, py - 4.2 * uy, ang + (270 if ron in FRAME_FLIP else 90), "B")   # ON pull-down toward the
+        pos[ron] = (px - 6.7 * ux, py - 6.7 * uy, ang + (270 if ron in FRAME_FLIP else 90), "B")   # ON pull-down toward the
+        #   centre, 2.5 mm further back from the switch (user 4 Dec: was 4.2)
         #   centre (room for BAT vias); FRAME_FLIP: turned 180 deg where it shortens the air wires (layout_check_frame.py)
     missing = sorted(set(fpn) - set(pos))
     if missing:
