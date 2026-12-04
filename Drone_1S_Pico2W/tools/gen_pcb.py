@@ -15,6 +15,7 @@ report in ../build/<board>_drc.txt.
 
 import json
 import math
+import re
 import os
 import subprocess
 import sys
@@ -1677,10 +1678,13 @@ def build_fc():
     seg(board, VS(6, -13), VS(4, -11.5), top, 0.3)
     seg(board, VS(6, -13), VS(4, -14.5), top, 0.3)
     # top board name: placed by silk_pass after the pin names (FC_SILK late), 4 Dec
-    text(board, FC["silk_name"], VS(*FC_NAME_BOTTOM), pcbnew.B_SilkS, 0.8, 0.15, rot=90)
-    text(board, "< FRONT", VS(17.5, -10.0), pcbnew.B_SilkS, 0.8, 0.15)    # reads from below: front is to the left
+    # bottom board title and "< FRONT": placed by silk_pass (FC_SILK late) at the rule-31 sizes (4 Dec)
     fc_electrical(board)
-    silk_pass(board, fc_outline_pts(), **FC_SILK)
+    anchor, prefer = fc_silk_boxes(board)
+    kw = dict(FC_SILK)
+    kw["prefer"] = {**prefer, **FC_SILK.get("prefer", {})}
+    silk_pass(board, fc_outline_pts(), anchor=anchor, **{k: v for k, v in kw.items() if k != "anchor"})
+    fc_title_strokes(board)
     return finish(board, pcb, name)
 
 
@@ -2019,6 +2023,53 @@ def fc_electrical(board):
         gnd_pours(board)
 
 
+
+# ---- FC silkscreen helpers (PLACEMENT_GUIDELINES rules 27 / 31; 4 Dec, as FC v02's gen_fc2.silk_boxes) ----------------
+FC_TITLE_SIZES = {"block": (1.2, 0.2), "board": (3.0, 0.5)}
+
+
+def fc_silk_boxes(board, off=0.05, w=0.1):
+    """Silk box `off` outside the pads of every passive and of the sensor ICs (U2, U3), on the part's own side, replacing
+    the stock body marks (rule 27). Returns (anchor, prefer): each passive's value is placed from its box, 0.1 mm out,
+    along the part: horizontal -> above, vertical -> on its left as read (bottom side, read from below: +x)."""
+    anchor, prefer = {}, {}
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        passive = re.match(r"[RCL]\d+$", ref) is not None
+        if not (passive or ref in ("U2", "U3")):
+            continue
+        lay = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+        for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+                   and it.GetClass() != "PCB_TEXT"]:
+            fp.Remove(it)
+        bs = [p.GetBoundingBox() for p in fp.Pads()]
+        x0 = pcbnew.ToMM(min(b.GetLeft() for b in bs)) - off - w / 2
+        y0 = pcbnew.ToMM(min(b.GetTop() for b in bs)) - off - w / 2
+        x1 = pcbnew.ToMM(max(b.GetRight() for b in bs)) + off + w / 2
+        y1 = pcbnew.ToMM(max(b.GetBottom() for b in bs)) + off + w / 2
+        sh = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+        sh.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
+        sh.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        sh.SetLayer(lay)
+        sh.SetWidth(mm(w))
+        fp.Add(sh)
+        if passive:
+            anchor[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
+            vert = round(fp.GetOrientationDegrees()) % 180 == 90
+            prefer[ref] = ((("right" if fp.IsFlipped() else "left"), 90, FC_SIZES["value"]) if vert
+                           else ("up", 0, FC_SIZES["value"]))
+    return anchor, prefer
+
+
+def fc_title_strokes(board):
+    """Title / note strokes per rule 31 (silk_pass draws 0.15 x height)."""
+    for t in board.Drawings():
+        if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            h = pcbnew.ToMM(t.GetTextSize().y)
+            for k, (size, stroke) in FC_TITLE_SIZES.items():
+                if abs(h - size) < 0.01 and t.IsBold():
+                    t.SetTextThickness(mm(stroke))
+
 FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: room for the J9 SWD pinout, 2026-11-29)
 # FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
 # 4 Dec (review decisions 18 / 19): power pins named at J1 / J2 (new header) and P1 / P2; FRONT arrow on the top too;
@@ -2030,10 +2081,12 @@ FC_SILK = dict(labels={"U1": "", "U2": "U2 BMI088", "U3": "U3 BMP581"}, dnp=fc_d
                pad_labels=[("J1", 1, "GND", "F", 0.7), ("J1", 2, "GND", "F", 0.7), ("J2", 1, "GND", "F", 0.7),
                            ("J2", 2, "GND", "F", 0.7), ("J2", 5, "VSYS", "F", 0.7),   # J2.5 + J2.6 = VSYS: one name
                            ("P1", 1, "3V3", "B", 0.7), ("P1", 10, "GND", "B", 0.7), ("P2", 9, "VSYS", "B", 0.7)],
-               late=[("FRONT >", "F", [18.5, 18.5, 22.0, 22.0], [-12.6, 12.6, -13.5, 13.5], 0.8, True, 0),
-                     ("TOP", "F", [-15.0, 15.0, -15.0, 15.0], [12.9, 12.9, -12.9, -12.9], 0.8, True, 0),
-                     ((FC["silk_name"], "PICO FC V01"), "F", [0.0, 0.0, -14.0, 14.0], [12.9, -12.9, 12.9, -12.9], 0.8, False, 0),
-                     ("BOTTOM", "B", [-17.4, 17.5, -17.4], [-9.0, 6.0, 9.0], 0.8, True, 90)])
+               # board notes / titles: block-title size 1.2 bold, board title 3.0 bold (rule 31); placed after the labels
+               late=[("FRONT >", "F", [18.5, 18.5, 22.0, 22.0], [-12.6, 12.6, -13.5, 13.5], 1.2, True, 0),
+                     ("TOP", "F", [-15.0, 15.0, -15.0, 15.0, -12.0, 12.0, -21.0, 21.0, -24.0], [12.9, 12.9, -12.9, -12.9, 13.6, 13.6, 12.6, 12.6, 0.0], 1.2, True, 0),
+                     ("< FRONT", "B", [17.5, 17.5, 16.0], [-10.0, 10.0, 0.0], 1.2, True, 0),
+                     ("BOTTOM", "B", [17.5, 17.5, -17.0], [5.0, -5.0, 9.5], 1.2, True, 90),
+                     (("PICO 2W FC V01", "FC V01"), "B", [-21.0, -20.0, -22.0], [0.0, 0.0, 0.0], 3.0, True, 90)])   # top board name dropped: no 1.2 mm spot beside the J1 / J2 names (rule 31: not shrunk); the bottom carries it
 
 
 def silk_only(which):

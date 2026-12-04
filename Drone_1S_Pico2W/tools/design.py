@@ -164,7 +164,7 @@ FC = dict(
         ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (12.3, 10.4), 90, "B"),      # PI_INT 1k series GP19 -> J1.6
         ("R3", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, 10.4), 90, "B"),    # DSHOT1 (J1.3) <- GP16
         ("R4", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, -10.4), 270, "B"),    # DSHOT2 (J2.3) <- GP15
-        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (-19.01, -10.4), 270, "B"),   # DSHOT3 (J2.10) <- GP2
+        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (-12.5, -10.4), 270, "B"),   # DSHOT3 (J2.10) <- GP2: beside P2 as R6 at P1 (user 4 Dec: room for the title)
         ("R6", "Resistor_SMD", "R_0603_1608Metric", "100", (-12.5, 10.4), 90, "B"),    # DSHOT4 (J1.10) <- GP27 (P1 under GP27)
     ],
     # J9 SWD, NOT POPULATED: JST-SH 3 (Raspberry Pi 3-pin debug connector style: SWCLK, GND,
