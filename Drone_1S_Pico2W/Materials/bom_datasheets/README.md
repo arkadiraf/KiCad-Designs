@@ -55,3 +55,4 @@ Status: 19 verified, 2 partly verified (OPEN items), 6 without a datasheet, 22 s
 | `4P-7209` | 4project (Pololu 5520) | Cable J7 cable | — | no Digi-Key PN recorded **⚠** | — | no datasheet yet |
 | `POL-5520` | 4project (Pololu 5520) | Cable J7 cable | — | no Digi-Key PN recorded **⚠** | — | no datasheet yet |
 | `4P-682` | 4project | Cable J8 cable | — | no Digi-Key PN recorded **⚠** | — | no datasheet yet |
+| BMP581_Bosch_datasheet_BST-BMP581-DS004.pdf | Bosch BMP581 barometer (FC v02 U3, Pico2W test board), BST-BMP581-DS004-13: I2C <= 1 MHz Fm+, I3C 12.5 MHz, SPI 12 MHz; 0x46 / 0x47 by SDO; CSB to VDDIO for I2C |

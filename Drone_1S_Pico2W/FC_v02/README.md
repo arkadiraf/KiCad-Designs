@@ -68,7 +68,7 @@ clock steps are 75 / n MHz. `spi_set_baudrate()` takes the fastest step at or be
 | BMI088 (U2) | SPI0, alone | **10 MHz** (25 pF on SDO; BST-BMI088-DS001 table 12) | 0 or 3 (auto) | 9.375 MHz (150 / 16) | accel reads need the dummy byte |
 | TMF8829 (U4) | SPI1, shared | **20 MHz** (DS001140 fSPI, tSPI_H / L >= 20 ns) | **0** | 18.75 MHz (150 / 8) | first command selects SPI; MISO Hi-Z when CSN high |
 | PMW3901 (U5) | SPI1, shared | **2 MHz** (fSCLK, 50 % duty) | **3** (data out on SCLK falling, in on rising) | 1.97 MHz (150 / 76) | throughput set by the waits (tSRAD 35 us, tSWW / tSWR 45 us, tSRW / tSRR 20 us), not the clock; MISO Hi-Z 500 ns after NCS high |
-| BMP581 (U3) | I2C0 | 3.4 MHz HS; Fm+ 1 MHz (datasheet not in Materials yet) | - | **400 kHz** | 4.7 k pull-ups (R1 / R2) suit 400 kHz; 1 MHz would want ~2.2 k |
+| BMP581 (U3) | I2C0 | **1 MHz** I2C Fm+ (no HS mode; I3C 12.5 MHz, SPI 12 MHz; BST-BMP581-DS004 table 4 / section 5.6) | - | **400 kHz** | 4.7 k pull-ups (R1 / R2) suit 400 kHz; 1 MHz would want ~2.2 k. I2C wiring per section 5.6: CSB and SDO hard-wired to VDDIO (0x47); pull-ups on 3V3 and VDDIO on 3V3_SENS (L1) power down together (an interface pin held high with VDDIO off can damage it) |
 
 SPI1 is shared: the driver sets format **and** speed before each chip-select (TMF8829 mode 0 @ 18.75 MHz, PMW3901
 mode 3 @ 1.97 MHz), with both CS high while it switches (SCLK idle level changes with CPOL). Traces of a few cm need
