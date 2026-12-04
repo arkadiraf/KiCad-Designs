@@ -11,7 +11,7 @@ PI = {1: "3V3", 2: "5V", 3: "GPIO2 SDA", 4: "5V", 5: "GPIO3 SCL", 6: "GND", 7: "
       33: "GPIO13", 34: "GND", 35: "GPIO19", 36: "GPIO16", 37: "GPIO26", 38: "GPIO20", 39: "GND", 40: "GPIO21"}
 C = {"GND": (40, 40, 40), "RX": (30, 90, 220), "TX": (0, 150, 220), "INT": (150, 40, 190), "PWR": (215, 30, 30),
      "IO": (170, 170, 170)}
-LINK = {6: "GND", 8: "RX", 10: "TX", 7: "INT"}           # Pi pin -> J7 signal (J7.1 GND, .2 RX, .3 TX, .4 INT)
+LINK = {6: "GND", 8: "RX", 10: "TX", 12: "INT"}           # Pi pin -> J7 signal (J7.1 GND, .2 RX, .3 TX, .4 INT)
 W, H = 3000, 1800
 im = Image.new('RGB', (W, H), 'white'); g = ImageDraw.Draw(im)
 g.text((60, 40), "Pi Zero 2 W header  <->  frame J7 (Pi UART)  <->  frame J6 / FC J2", fill=(0, 0, 0), font=FB(44))
@@ -90,10 +90,10 @@ nx, ny = 200, 1000
 notes = [("FC v01 (Pico 2 W)", (0, 0, 0)),
          ("J2.9  UART0_TX  = GP0  ->  J7.3  ->  Pi pin 10 GPIO15 RXD", C["TX"]),
          ("J2.10 UART0_RX  = GP1  <-  J7.2  <-  Pi pin 8  GPIO14 TXD", C["RX"]),
-         ("J2.7  PI_INT    = GP9 (R8 1k, R7 10k pull-up)  <-  J7.4  <-  Pi pin 7 GPIO4", C["INT"]),
+         ("J2.7  PI_INT    = GP9 (R8 1k, R7 10k pull-up)  <-  J7.4  <-  Pi pin 12 GPIO18", C["INT"]),
          ("J7.1  GND  -  Pi pin 6 GND", C["GND"]),
          ("Pi side: enable_uart=1, disable the serial console (raspi-config);", (90, 90, 90)),
-         ("PI_INT: any Pi GPIO works (pin 7 GPIO4 suggested: next to 6 / 8 / 10);", (90, 90, 90)),
+         ("PI_INT on pin 12 GPIO18: pins 6 / 8 / 10 / 12 all on the edge row in J7 order (straight cable);", (90, 90, 90)),
          ("drive it low = 'Pi ready / attention', release (or high) otherwise.", (90, 90, 90)),
          ("FC v02: same header pins; its GPIOs are assigned in the sensor step.", (150, 40, 190))]
 for t, c in notes:
