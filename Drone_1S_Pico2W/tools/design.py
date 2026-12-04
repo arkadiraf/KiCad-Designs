@@ -345,9 +345,10 @@ FRAME_PLACE = {
     "TH1": (-28, 11.4, 90, "F"),
     # logic rail, all BOTTOM: SW1 on the rear tab beside J10 (actuator out of the rear edge), TPS22810 path at the left
     "SW1": (-47.7, 5, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
-    "U2": (-19.5, 13.6, 0, "B"), "D2": (-14.4, 14.4, 180, "B"),
-    "C8": (-20.4, 10.65, 0, "B"), "C9": (-14, 12, 0, "B"),
-    "R8": (-25, 7.8, 90, "B"), "R9": (-23, 7.8, 270, "B"), "R10": (-21, 7.8, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
+    # Pico switch block moved next to J6 (user 4 Dec), just right of its centre: D2's VSYS pad sits over J6.5 (VSYS)
+    "U2": (2.0, -6.8, 0, "B"), "D2": (2.6, -10.3, 0, "B"),
+    "C8": (-2.3, -7.75, 180, "B"), "C9": (6.1, -7.75, 0, "B"),               # C8 at VIN (pin 1), C9 at VOUT (pins 5 / 6)
+    "R8": (-0.4, -3.0, 270, "B"), "R9": (2.0, -3.0, 270, "B"), "R10": (4.4, -3.0, 270, "B"),   # UVLO row above U2   # upright row, values below   # R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM over the FC's front-left (x 11..21, y 8..21: clear of J5 and the standoff)
     "U7": (13, 11, 0, "B"), "L2": (18, 11, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
     # CC network and EN pull-down in a row left of U7, below J5, values under them (silkscreen, 2026-11-29)
