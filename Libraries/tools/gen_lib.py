@@ -255,15 +255,17 @@ def sym_tmf8829():
 
 
 def sym_pmw3901():
-    # PixArt PMW3901MB-TXQT datasheet v1.00 (20 Mar 2017) table 1; 29 = bottom centre GND pad; NC pins left out
+    # PixArt PMW3901MB-TXQT datasheet v1.00 (20 Mar 2017) table 1; 29 = bottom centre GND pad; NC pins left out.
+    # Also fits the PAW3903E1-TXQT (datasheet v1.00, 20 Jul 2018: same package, land pattern, pinout and SPI) except pin
+    # 20: NC here, LED_N (active-low input) there -> pin 20 "NC/LED_N" (passive) so a board can tie it to GND for both.
     return symbol(
         "PMW3901MB", "U", "KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB",
         "https://www.pixart.com/",
-        "Optical flow (motion tracking) sensor, 80 mm to infinity, SPI 2 MHz, 28-pin COB 6x6 mm + LN03-ZSZ lens (Crazyflie Flow deck v2)",
+        "Optical flow (motion tracking) sensor, 80 mm to infinity, SPI 2 MHz, 28-pin COB 6x6 mm + LN03-ZSZ lens (Crazyflie Flow deck v2); also PAW3903E1-TXQT + L214-ZSZ (pin 20 LED_N to GND)",
         "optical flow motion sensor pixart",
         left=[("VDD", 2, PI), ("VDDIO", 3, PI), ("VREG", 4, PO), None, ("NRESET", 7, IN), ("MOTION", 15, OU)],
         right=[("NCS", 19, IN), ("SCLK", 17, IN), ("MOSI", 16, IN), ("MISO", 18, OU)],
-        bottom=[("GND", 1, PI), ("GND", 21, PI), ("EP", 29, PI)])
+        bottom=[("GND", 1, PI), ("GND", 21, PI), ("EP", 29, PI), ("NC/LED_N", 20, PA)])
 
 def sym_bmp388():
     # leelili444, Caped-Crussader VENDETTAFC, fdiwth tvc-drone, ArduPilot NxtPX4v2 and the Bitcraze

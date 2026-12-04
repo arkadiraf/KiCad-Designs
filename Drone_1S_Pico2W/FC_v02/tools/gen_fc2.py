@@ -180,7 +180,7 @@ SILK = {"value": (0.6, 0.12), "pin": (0.6, 0.12), "ic": (0.8, 0.13), "connector"
         "block": (1.0, 0.15), "board": (2.0, 0.3)}
 SILK_BOX = (0.05, 0.1)          # silk box round the pads: offset from the pad edges, line (rule 27)
 BOARD_TITLE = f"DRONE 1S FC V{D.REVISION.replace('.', '') if hasattr(D, 'REVISION') else '02'}"
-IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901", "U6": "U6 TLV70218"}
+IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901/PAW3903", "U6": "U6 TLV70218"}
 
 
 def _boxed(fp):

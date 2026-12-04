@@ -41,12 +41,13 @@ SHEETS = [dict(
              notes=[("ams OSRAM TMF8829-1A (DS001140 v2-00 Fig. 23). SPI mode: SCL to VIO, SDA to GND.\n"
                      "VDDD 1.8 V from U6 (keeps the junction < 100 C). ~117 mA ranging pulses on 3V3: C10.\n"
                      "EN low (R7) until the firmware starts it; INT open drain (R8).", 5.08, 108.0)]),
-        dict(title="PMW3901 Optical Flow (bottom, facing down)", cell=(165.1, 160.02, 292.1, 284.48),
+        dict(title="PMW3901 / PAW3903 Optical Flow (bottom, facing down)", cell=(165.1, 160.02, 292.1, 284.48),
              parts={"U5": (71.12, 55.88, 0), "C11": (17.78, 30.48, 0), "C12": (27.94, 30.48, 0), "C13": (38.1, 30.48, 0),
                     "C14": (22.86, 76.2, 0), "C15": (33.02, 76.2, 0), "R10": (50.8, 33.02, 0), "R11": (106.68, 33.02, 0)},
              decouple={"C11": "U5", "C12": "U5", "C13": "U5", "C14": "U5", "C15": "U5"},
              notes=[("PixArt PMW3901MB-TXQT + LN03-ZSZ lens (Flow deck v2 sensor), LCSC C43496881.\n"
-                     "VDD 1.8 V (U6), VDDIO 3.3 V. MOTION open: polled over SPI.", 5.08, 108.0)]),
+                     "VDD 1.8 V (U6), VDDIO 3.3 V. MOTION open: polled over SPI.\n"
+                     "Also fits PAW3903E1-TXQT + L214-ZSZ lens: pin 20 (LED_N there) to GND.", 5.08, 108.0)]),
         dict(title="1.8 V LDO (TLV70218)", cell=(292.1, 160.02, 406.4, 284.48),
              parts={"U6": (55.88, 30.48, 0), "C16": (33.02, 40.64, 0), "C17": (81.28, 40.64, 0)},
              decouple={"C16": "U6", "C17": "U6"},

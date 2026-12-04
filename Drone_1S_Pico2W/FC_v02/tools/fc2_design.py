@@ -105,7 +105,7 @@ BOM = [
     ("R9", "10k", "Device:R", _R, "TOF_CS pull-up (deselected while the Pico boots)"),
     # --- NEW: PMW3901 optical flow (SPI1) ---
     ("U5", "PMW3901MB-TXQT", "KD_Sensors:PMW3901MB", "KD_Sensors:PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB",
-     "optical flow + LN03-ZSZ lens, bottom side, SPI1 mode 3 (LCSC C43496881)"),
+     "optical flow + LN03-ZSZ lens, bottom side, SPI1 mode 3 (LCSC C43496881); footprint / wiring also fit PAW3903E1-TXQT + L214-ZSZ (pin 20 to GND)"),
     ("C11", "100nF 16V", "Device:C", _C, "PMW3901 VDD (1.8 V)"),
     ("C12", "10uF 10V", "Device:C", _C8, "PMW3901 VDDIO bulk"),
     ("C13", "100nF 16V", "Device:C", _C, "PMW3901 VDDIO"),
@@ -196,7 +196,7 @@ def build_nets():
     add("1V8", "U5", 2)                          # VDD 1.8-2.1 V
     add("3V3", "U5", 3)                          # VDDIO (>= VDD)
     add("FLOW_VREG", "U5", 4)
-    add("GND", "U5", 1, 21, 29)
+    add("GND", "U5", 1, 20, 21, 29)             # 20: NC on the PMW3901, LED_N (active-low input) on the PAW3903 -> GND fits both (user 4 Dec)
     add("FLOW_RST", "U5", 7)
     add("FLOW_CS", "U5", 19), add("SPI1_SCK", "U5", 17), add("SPI1_MOSI", "U5", 16), add("SPI1_MISO", "U5", 18)
     add("1V8", "C11", 1), add("GND", "C11", 2)

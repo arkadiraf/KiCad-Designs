@@ -8,7 +8,7 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 
 | Topic | Decision |
 |---|---|
-| Flow sensor | **PixArt PMW3901MB-TXQT + LN03-ZSZ lens assembly**, the Crazyflie Flow deck v2 sensor, on the FC bottom (datasheet in `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf`). **PAA3905E1-Q: future upgrade** (unavailable, user 3 Dec) |
+| Flow sensor | **PixArt PMW3901MB-TXQT + LN03-ZSZ lens assembly** (board also fits the **PAW3903E1-TXQT + L214-ZSZ**: U5 pad 20 to GND, 4 Dec), the Crazyflie Flow deck v2 sensor, on the FC bottom (datasheet in `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf`). **PAA3905E1-Q: future upgrade** (unavailable, user 3 Dec) |
 | ToF sensor | **ams OSRAM TMF8829-1A** (OLGA-18, 5.7 x 2.9 x 1.5 mm), Digi-Key `4991-TMF8829-1AOLGA18LFT&RDPCT-ND` (cut tape) |
 | Flow deck headers P1 / P2 | **Removed**: the on-board sensors replace the deck |
 | Barometer | **BMP581** (Digi-Key `828-BMP581CT-ND`) instead of v01's BMP390, as on `Pico2W_TestBoard` (decision 32): same LGA-10 pinout, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, **on SPI0 with the BMI088** (user 4 Dec: frees a GPIO; both run mode 0 / 3 at 9.375 MHz, no re-configuration between them), CS = **GP21** with 10 k pull-up R1; chip ID 0x50, INT unused (firmware: INT_CONFIG push-pull) |
@@ -81,7 +81,7 @@ no series termination at these speeds.
       identical to `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf` (v1.00, 20 Mar 2017).
 - [ ] **LN03-ZSZ lens assembly**: the datasheet orders it separately from the COB. **Assumed included** with LCSC
       C43496881 (user, 3 Dec); if not, find a lens source before ordering. Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
-- [ ] **PAW3903E1-TXQT + L214-ZSZ lens** (PixArt, datasheet v1.00 20 Jul 2018 in `../Materials`, checked 4 Dec):
+- [x] **PAW3903E1-TXQT + L214-ZSZ lens** (PixArt, datasheet v1.00 20 Jul 2018 in `../Materials`, checked 4 Dec):
       low-light successor of the PMW3901 in the same 6 x 6 mm 28-pin package. **SPI mode 3, fSCLK <= 2 MHz** (RP2350
       1.97 MHz, SPI1 settings unchanged); waits tSWW 10.5 us, tSWR 6 us, tSRW / tSRR 1.5 us, tSRAD 2 us, tBEXIT 500 ns,
       tNCS-SCLK / tSCLK-NCS 120 ns (PMW3901: 45 / 45 / 20 / 35 us). Product ID 0x49 / inverse 0xB6 = the PMW3901's
@@ -90,7 +90,9 @@ no series termination at these speeds.
       active low; NC on the PMW3901; the reference schematic Fig. 7 draws it to GND, Appendix A is not in this brief).
       Land pattern Fig. 3: 0.65 mm pitch, pads 0.35 x 0.70 (mask 0.45 x 0.75), centre pad 2.40 x 1.90 = our footprint
       (pads 0.35 x 0.60). Lens 3.08 mm total height, 6 mm frame, 80 mm to infinity, 126 fps (modes 0 / 1), 50 fps
-      (mode 2, 9 lux), 6 mA. Open: pad 20 to GND would make the board fit both sensors.
+      (mode 2, 9 lux), 6 mA. **Done 4 Dec: U5 pad 20 tied to GND, the board takes either sensor** (symbol pin
+      20 "NC/LED_N"; schematic block and silkscreen "U5 PMW3901/PAW3903"). Switching needs the L214-ZSZ lens (0.8 mm
+      taller: 3.08 mm) and the PAW3903 start-up register sequence.
 - [ ] Future upgrade: PAA3905E1-Q (unavailable on 3 Dec 2026); keep the flow-sensor area and SPI1 / FLOW_CS ready.
       SPI checked 4 Dec (PX4 driver `src/drivers/optical_flow/paa3905`, PixArt_PAA3905_Registers.hpp / paa3905_main.cpp;
       the datasheet host was not reachable from here): **mode 3, 2 MHz** (RP2350: 1.97 MHz), as the PMW3901, so the
