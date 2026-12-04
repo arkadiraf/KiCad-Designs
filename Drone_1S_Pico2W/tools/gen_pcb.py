@@ -942,6 +942,7 @@ def place_frame_parts(board):
         for r in refs.split():
             fpn[r] = (fp, val)
     pos = dict(FRAME_PLACE)
+    FRAME_FLIP = {"R11"}                                 # 4 Dec, review 29
     for jref, (u, cvin, cct, ron) in FRAME_MOTOR_BLOCKS.items():
         j = board.FindFootprintByReference(jref)
         pins = [p for p in j.Pads() if p.GetNumber() in ("1", "2", "3", "4")]
@@ -953,9 +954,10 @@ def place_frame_parts(board):
         px, py = cx - 5.0 * ux, cy - 5.0 * uy        # block centre, 5 mm inside the inner header row (BOTTOM)
         ang = math.degrees(math.atan2(uy, ux))
         pos[u] = (px, py, ang, "B")
-        pos[cvin] = (px + 2.9 * vx, py + 2.9 * vy, ang, "B")               # VIN cap and CT cap across the arm
-        pos[cct] = (px - 2.9 * vx, py - 2.9 * vy, ang + 180, "B")         # pad 1 (CT) toward the outer row, by CT pin 9
-        pos[ron] = (px - 4.2 * ux, py - 4.2 * uy, ang + 90, "B")           # ON pull-down toward the centre (room for BAT vias)
+        pos[cvin] = (px + 3.2 * vx, py + 3.2 * vy, ang, "B")               # VIN cap and CT cap across the arm (3.2: >= 0.5 mm
+        pos[cct] = (px - 3.2 * vx, py - 3.2 * vy, ang + 180, "B")         # courtyard gap, 4 Dec); pad 1 (CT) by CT pin 9
+        pos[ron] = (px - 4.2 * ux, py - 4.2 * uy, ang + (270 if ron in FRAME_FLIP else 90), "B")   # ON pull-down toward the
+        #   centre (room for BAT vias); FRAME_FLIP: turned 180 deg where it shortens the air wires (layout_check_frame.py)
     missing = sorted(set(fpn) - set(pos))
     if missing:
         raise SystemExit(f"FRAME_PLACE: no position for {missing}")

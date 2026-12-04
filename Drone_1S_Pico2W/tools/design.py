@@ -321,38 +321,40 @@ _C12 = "Capacitor_SMD:C_1206_3216Metric"   # passives rule: see the repository R
 FRAME_USB_TAB = dict(x0=-50.0, x1=-39.0, half_w=11.5, r=2.0, rf=4.0, edge=-40.0)   # rf: concave flares into the rear edge
 
 FRAME_PLACE = {
+    # 4 Dec (review 29 / 31, layout_check_frame.py): charger, logic-rail and boost parts spread to >= 0.5 mm courtyard
+    # gaps (1.0 where it fits), and C24, D1, D2, R1, R2, R7, R9, R19, R20 turned 180 deg to shorten their air wires
     # charger, BOTTOM, rear (re-placed 2026-11-29 around the real BQ25606 pins, IC mirrored on the bottom):
     #   pins 19-24 (SW SW BTST REGN PMID VBUS) face -y, 13-18 (BAT BAT SYS SYS GND GND) face +x,
     #   1-6 (VBUS - D+ D- STAT GND) face -x (USB-C), 7-12 (PG ILIM /CE ICHG TS -) face +y.
     #   Rotation on the bottom: 0 = pad 1 at -x, 180 = +x, 90 = pad 1 at -y, 270 = +y.
-    "J10": (-50.0, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
-    "U1": (-35.0, 0.0, 0, "B"),
-    "L1": (-31.9, -8.3, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
-    "C7": (-34.45, -4.3, 270, "B"),                                        # BTST (pad 1, up) under pin 21, SW (pad 2) below
-    "C6": (-35.3, -7.5, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
-    "C2": (-37.2, -4.8, 270, "B"), "C23": (-39.4, -4.8, 270, "B"),        # PMID (pad 1, up) on the PMID zone
-    "C3": (-30.2, -1.6, 0, "B"), "C4": (-30.2, -3.8, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
-    "C5": (-30.2, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
-    "C1": (-39.6, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
-    "R4": (-36.6, 4.3, 90, "B"), "R3": (-35.0, 4.3, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
-    "R6": (-33.4, 4.3, 90, "B"), "R5": (-31.4, 7.4, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
-    "R1": (-39.6, -9.8, 90, "B"), "R2": (-38.0, -9.8, 90, "B"),            # CC 5.1k, upright pair, values below
-    "D1": (-39.6, 2.6, 0, "B"), "R7": (-39.6, 4.4, 0, "B"),               # STAT LED (K = pad 1 toward pin 5), its resistor
+    "J10": (-50, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
+    "U1": (-35, 0, 0, "B"),
+    "L1": (-30, -8.6, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
+    "C7": (-34.75, -4.8, 270, "B"),                                       # BTST (pad 1, up) right under pin 21, SW (pad 2) below
+    "C6": (-34.7, -8.4, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
+    "C2": (-37, -5, 270, "B"), "C23": (-39.5, -5, 270, "B"),        # PMID (pad 1, up) on the PMID zone
+    "C3": (-30, -1.6, 0, "B"), "C4": (-30, -4.3, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
+    "C5": (-30, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
+    "C1": (-39.5, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
+    "R4": (-37, 4.6, 90, "B"), "R3": (-35, 4.6, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
+    "R6": (-33, 4.6, 90, "B"), "R5": (-30, 7.6, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
+    "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # CC 5.1k, upright pair, values below
+    "D1": (-40.3, 2.3, 180, "B"), "R7": (-40.3, 4.6, 180, "B"),               # STAT LED (K = pad 1 toward pin 5), its resistor
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;
     # the printed battery holder gets a pocket for it there (user)
-    "TH1": (-28.0, 11.4, 90, "F"),
+    "TH1": (-28, 11.4, 90, "F"),
     # logic rail, all BOTTOM: SW1 on the rear tab beside J10 (actuator out of the rear edge), TPS22810 path at the left
-    "SW1": (-47.7, 5.0, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
-    "U2": (-19.5, 13.6, 0, "B"), "D2": (-14.4, 14.4, 0, "B"),
-    "C8": (-18.6, 10.4, 0, "B"), "C9": (-14.0, 12.0, 0, "B"),
-    "R8": (-24.6, 8.0, 90, "B"), "R9": (-23.0, 8.0, 90, "B"), "R10": (-21.4, 8.0, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
+    "SW1": (-47.7, 5, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
+    "U2": (-19.5, 13.6, 0, "B"), "D2": (-14.4, 14.4, 180, "B"),
+    "C8": (-18.2, 10.6, 0, "B"), "C9": (-14, 12, 0, "B"),
+    "R8": (-25, 8, 90, "B"), "R9": (-23, 8, 270, "B"), "R10": (-21, 8, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM over the FC's front-left (x 11..21, y 8..21: clear of J5 and the standoff)
-    "U7": (13.0, 11.0, 0, "B"), "L2": (18.0, 11.0, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
+    "U7": (13, 11, 0, "B"), "L2": (18, 11, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
     # CC network and EN pull-down in a row left of U7, below J5, values under them (silkscreen, 2026-11-29)
-    "C24": (9.6, 9.4, 90, "B"), "R20": (7.6, 9.4, 90, "B"), "R19": (5.6, 9.4, 90, "B"),
-    "C18": (12.6, 15.2, 0, "B"), "C19": (12.6, 17.6, 0, "B"),             # input, on BAT
+    "C24": (9.6, 9.4, 270, "B"), "R20": (7.6, 9.4, 270, "B"), "R19": (5.6, 9.4, 270, "B"),
+    "C18": (13.1, 15.2, 0, "B"), "C19": (13.1, 17.8, 0, "B"),             # input, on BAT
     # output caps under U7's VOUT pin (bottom row), 5V1 (pad 1) up on the 5V1 zone (2026-11-29)
-    "C20": (13.9, 6.3, 270, "B"), "C21": (16.3, 6.3, 270, "B"), "C22": (18.7, 6.3, 270, "B"),
+    "C20": (13.6, 5.9, 270, "B"), "C21": (16.8, 5.9, 270, "B"), "C22": (20, 5.9, 270, "B"),
 }
 # per ESC header Jk: (TPS22998, VIN cap, CT strap 0R, ON pull-down)
 FRAME_MOTOR_BLOCKS = {"J1": ("U3", "C10", "R15", "R11"), "J2": ("U4", "C11", "R16", "R12"),
