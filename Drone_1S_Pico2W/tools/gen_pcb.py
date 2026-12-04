@@ -1604,19 +1604,18 @@ def build_fc():
     pcx, pcy = FC["pico_c"]
 
     # --- U1 Pico 2 W on TOP, micro-USB to the rear (-x), antenna over the notch ---
-    u1 = load_fp("KD_Modules", "RPi_Pico_2_W_SMD_Castellated")
+    u1 = load_fp("KD_Modules", "RPi_Pico_2_W_SMD_Castellated_EdgeOnly")   # hand-soldered: edge pads only (4 Dec)
     u1.SetReference("U1")
     u1.SetValue("RPi_Pico_2_W")
     u1.SetPosition(VS(pcx, pcy))
     u1.SetOrientationDegrees(90)      # footprint USB (-Y) -> board -X (rear)
     board.Add(u1)
-    usb = [p for p in u1.Pads() if p.GetNumber() == ""]
+    usb = [p for p in u1.Pads() if p.GetNumber() in ("1", "40")]      # pins 1 / 40 sit at the USB end
     assert all(p.GetPosition().x < VS(pcx - 20, 0).x for p in usb), "USB must face the rear edge"
     pad = {p.GetNumber(): p for p in u1.Pads()}
     # pin 1 at the USB end; with USB to the rear the pin 1..20 row is on the right (-y)
     assert pad["1"].GetPosition().x < VS(pcx - 20, 0).x and pad["1"].GetPosition().y > VS(0, 0).y
-    # The module's underside TP1-3 (USB) and SWD pads are solder pads in its footprint now:
-    # USB and SWD go up through J1/J2 to the frame (J7 Pi USB, J9 SWD), no keep-outs needed.
+    # Hand-soldered by the castellated edge only (4 Dec): no copper under the module (TP / SWD / USB-shell pads dropped).
 
     # --- P1 / P2 Crazyflie deck rows on the BOTTOM, pin 1 at the front (+x) ---
     # The Flow deck v2 carries the Bitcraze female deck connectors (SMD, 2.1 mm high) on its

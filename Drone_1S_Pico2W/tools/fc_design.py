@@ -68,8 +68,8 @@ DECK_P2 = {3: "SPI1_SCK", 4: "SPI1_MISO", 5: "SPI1_MOSI", 9: "VSYS"}
 _R = "Resistor_SMD:R_0603_1608Metric"
 _C = "Capacitor_SMD:C_0603_1608Metric"
 BOM = [
-    ("U1", "Raspberry Pi Pico 2 W", "KD_Modules:RPi_Pico_2_W", "KD_Modules:RPi_Pico_2_W_SMD_Castellated",
-     "MCU, castellated SMD on the FC top; only the castellated edge is soldered (user 4 Dec: no USB / BOOTSEL / SWD under-module pads)"),
+    ("U1", "Raspberry Pi Pico 2 W", "KD_Modules:RPi_Pico_2_W_EdgeOnly", "KD_Modules:RPi_Pico_2_W_SMD_Castellated_EdgeOnly",
+     "MCU, castellated SMD on the FC top; hand-soldered by the castellated edge only (user 4 Dec): edge-only footprint, no copper under the module so a misaligned Pico cannot short"),
     ("U2", "BMI088", "KD_Sensors:BMI088", "KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm", "IMU on SPI0, bottom centre"),
     ("U3", "BMP581", "KD_Sensors:BMP581", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581", "barometer on I2C0, 0x47 (review 32)"),
     ("C1", "100nF", "Device:C", _C, "BMI088 VDD decoupling (pin 3)"),
@@ -91,7 +91,7 @@ DNP = set()                                   # J9 SWD and SW1 BOOTSEL removed (
 VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "P1": "TMM-110-01-T-S-SM-P",
           "P2": "TMM-110-01-T-S-SM-P"}
 NO_CONNECT = {
-    "U1": [30, 35, 37, 40, "TP2", "TP3", "TP6", "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN open; VBUS unused; under-module pads unused
+    "U1": [30, 35, 37, 40],                    # RUN, ADC_VREF, 3V3_EN open; VBUS unused (edge-only footprint: no under-module pads)
     "U2": [1, 13],                              # INT2, INT4 (DNC)
     "U3": [7],                                  # INT
     "J2": [7],                                  # spare (header remap 4 Dec)
@@ -111,7 +111,7 @@ def build_nets():
     for gp, net in PINMAP.items():
         if net != "SPARE":
             add(net, "U1", PICO_GP_PIN[gp])
-    add("GND", "U1", *PICO_GND, "TP1", "SWD_GND")
+    add("GND", "U1", *PICO_GND)
     add("3V3", "U1", 36)
     add("VSYS", "U1", 39)
     # --- BMI088 (SPI) ---

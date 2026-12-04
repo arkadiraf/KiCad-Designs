@@ -305,6 +305,18 @@ def sym_pico2w():
         "raspberry pi pico rp2350 module wifi", left=left, right=right, bottom=bottom, width=22.86)
 
 
+def sym_pico2w_edge():
+    """Hand-soldered Pico 2 W: the 40 edge pins only (no underside test-point / SWD pins), for
+    RPi_Pico_2_W_SMD_Castellated_EdgeOnly."""
+    left = [(PICO_PINS[p][0], p, PICO_PINS[p][1]) for p in range(1, 21)]
+    right = [(PICO_PINS[p][0], p, PICO_PINS[p][1]) for p in range(40, 20, -1)]
+    return symbol(
+        "RPi_Pico_2_W_EdgeOnly", "U", "KD_Modules:RPi_Pico_2_W_SMD_Castellated_EdgeOnly",
+        "https://datasheets.raspberrypi.com/pico/pico-2-w-datasheet.pdf",
+        "Raspberry Pi Pico 2 W (RP2350, CYW43439 Wi-Fi/BT), castellated, hand-soldered: edge pins only",
+        "raspberry pi pico rp2350 module wifi hand solder", left=left, right=right, width=22.86)
+
+
 # ===================================================================================
 # Footprints
 # ===================================================================================
@@ -421,7 +433,7 @@ PICO_SWD = [(x - 10.5, 25.5 - 19.8) for x in (11.0841, 13.6241, 16.1641)]
 PICO_SWD_NAMES = ["SWCLK", "SWD_GND", "SWDIO"]
 
 
-def fp_pico():
+def fp_pico(edge_only=False):
     """Raspberry Pi Pico 2 W castellated: Pico 2 W datasheet Figure 5 (identical to the Pico W
     figure): pads 3.2 x 1.6 mm, 0.79 mm outside the module edge, rows 17.78 mm, 22.58 mm wide,
     USB shell relief pads A-D, test points TP1-3 (USB) and TP6 (BOOTSEL) and SWD pads E-G as solder
@@ -435,12 +447,12 @@ def fp_pico():
     for p in range(21, 41):
         pads.append(smd(p, "roundrect", px, 24.13 - 2.54 * (p - 21), 3.2, 1.6, f"pico{p}",
                         " (roundrect_rratio 0.125) (solder_paste_margin 0.3)"))
-    for name, (x, y) in zip(PICO_TP_NAMES, PICO_TP):
+    for name, (x, y) in ([] if edge_only else zip(PICO_TP_NAMES, PICO_TP)):
         pads.append(smd(name, "roundrect", x, y, 1.5, 1.5, f"picotp{name}", " (roundrect_rratio 0.2)"))
-    for name, (x, y), shape in zip(PICO_SWD_NAMES, PICO_SWD, ("rect", "circle", "circle")):
+    for name, (x, y), shape in ([] if edge_only else zip(PICO_SWD_NAMES, PICO_SWD, ("rect", "circle", "circle"))):
         pads.append(smd(name, shape, x, y, 1.5748, 1.5748, f"picoswd{name}"))
-    for n, (x, y, w, h) in enumerate([(-2.725, -24.0, 1.1, 1.8), (2.725, -24.0, 1.1, 1.8),
-                                      (-2.425, -20.97, 1.05, 1.45), (2.425, -20.97, 1.05, 1.45)]):
+    for n, (x, y, w, h) in enumerate([] if edge_only else [(-2.725, -24.0, 1.1, 1.8), (2.725, -24.0, 1.1, 1.8),
+                                                         (-2.425, -20.97, 1.05, 1.45), (2.425, -20.97, 1.05, 1.45)]):
         pads.append(smd("", "roundrect", x, y, w, h, f"picousb{n}", " (roundrect_rratio 0.5)", paste=False))
     g = [
         text("reference", "REF**", 0, -28.0, "F.SilkS"),
@@ -465,6 +477,12 @@ def fp_pico():
     for x, y in PICO_SWD:
         g.append(rect(x - 0.79, y - 0.79, x + 0.79, y + 0.79, "F.Fab", 0.05))
     g.append(text("user", "SWD", PICO_SWD[1][0], PICO_SWD[1][1] + 1.6, "F.Fab", size=0.5, thick=0.08))
+    if edge_only:
+        return footprint("RPi_Pico_2_W_SMD_Castellated_EdgeOnly",
+                         "Raspberry Pi Pico 2 W, hand-soldered by its 40 castellated pads only: no copper under the "
+                         "module (TP / SWD / USB-shell pads left off so a misaligned module cannot short to them). "
+                         "Pad geometry per Pico 2 W datasheet Fig. 5; underside points kept on Fab for reference.",
+                         "RPi Pico 2 W RP2350 castellated module hand solder", "smd", g, pads)
     return footprint("RPi_Pico_2_W_SMD_Castellated",
                      "Raspberry Pi Pico 2 W, surface-mounted by its castellated pads. Pad geometry per Pico 2 W "
                      "datasheet Fig. 5; TP1-3, TP6 and SWD as solder pads (names from the module silkscreen). No copper under TP4/TP5 or the antenna.",
@@ -897,7 +915,8 @@ FOOTPRINTS = {
                    ("CEVA_LGA-28_3.8x5.2mm_P0.5mm", fp_bno086),
                    ("ams_OLGA-18_5.7x2.9mm_P0.7mm_TMF8829", fp_tmf8829),
                    ("PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", fp_pmw3901)],
-    "KD_Modules": [("RPi_Pico_2_W_SMD_Castellated", fp_pico), ("RPi_Pico_Socket_2x20_P2.54mm_Vertical", fp_pico_socket)],
+    "KD_Modules": [("RPi_Pico_2_W_SMD_Castellated", fp_pico),
+                   ("RPi_Pico_2_W_SMD_Castellated_EdgeOnly", lambda: fp_pico(edge_only=True)), ("RPi_Pico_Socket_2x20_P2.54mm_Vertical", fp_pico_socket)],
     "KD_Connectors": [("Bitcraze_FemaleDeck_1x10_P2.00mm_SMD", fp_bitcraze_female),
                       ("Sullins_NPPN101BFLD_1x10_P2.00mm_SMD", fp_sullins_nppn),
                       ("USB_C_Receptacle_GCT_USB4235_Vertical", fp_usb4235),
@@ -907,7 +926,7 @@ FOOTPRINTS = {
 SYMBOLS = {
     "KD_Power": [sym_bq25606, sym_tps22997, sym_tps22998, sym_tps22810, sym_tps61235p, sym_mp6550, sym_mcp6c04],
     "KD_Sensors": [sym_bmi088, sym_bmp390, sym_bmp581, sym_bmp388, sym_bno086, sym_tmf8829, sym_pmw3901],
-    "KD_Modules": [sym_pico2w, sym_pico_w_socket],
+    "KD_Modules": [sym_pico2w, sym_pico2w_edge, sym_pico_w_socket],
 }
 
 
