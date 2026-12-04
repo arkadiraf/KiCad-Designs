@@ -6,7 +6,7 @@ hole-clearance question is settled (see the drone README, "Frame routing").
 
 | Board | Folder | Upload to OSH Park | Stencils | State |
 |---|---|---|---|---|
-| Flight controller (FC) | [fc/](fc/) | `Drone_1S_FC_OSHPark.zip` | top + bottom | **ready** (V01) |
+| Flight controller (FC) | [fc/](fc/) | `Drone_1S_FC_OSHPark.zip` (4-layer) | bottom only | **ready** (V01, 4-layer re-route 4 Dec) |
 | Qwiic deck | [qwiic_deck/](qwiic_deck/) | `Drone_1S_QwiicDeck_OSHPark.zip` | top + bottom | **ready** (V01) |
 | Frame | – | – | – | routed (4 layers, 30 Nov); fab outputs next |
 
@@ -16,20 +16,20 @@ Parts: [BOM_FC.xlsx](BOM_FC.xlsx) (FC + Qwiic deck + the frame's J5/J6 sockets),
 ## 1. PCBs
 
 Each zip holds RS-274X Gerbers (no X2 commands, mm) with Protel names and one Excellon drill file (inch, PTH + NPTH
-merged): `.GTL` top copper, `.GBL` bottom copper, `.GTS` / `.GBS` solder mask, `.GTO` / `.GBO` silkscreen, `.GKO`
+merged): `.GTL` top copper, `.G2L` / `.G3L` inner 1 / 2 (FC only), `.GBL` bottom copper, `.GTS` / `.GBS` solder mask, `.GTO` / `.GBO` silkscreen, `.GKO`
 outline, `.XLN` drill. Upload the **zip**, not the `.kicad_pcb` (OSH Park reads KiCad 9; these are KiCad 10 files).
 
 | | FC | Qwiic deck |
 |---|---|---|
 | Size (bounding box) | 55.3 × 41.5 mm (2.18 × 1.63 in, 3.6 in²) | 21.2 × 28.5 mm (0.83 × 1.12 in, 0.9 in²) |
-| Service | OSH Park 2-layer, 1.6 mm, ENIG (0.8 mm "thin" option also fits) | same |
-| Copper | 2 layers, GND pour both sides | same |
-| Track / space | 0.25 / 0.20 mm signals, 0.20 mm LGA escapes, 0.40 mm VSYS / 3V3 | 0.25 / 0.20, 0.40 mm |
-| Vias | 171 × 0.6 / 0.3 mm | 40 × 0.6 / 0.3 mm, 1 × 0.4 mm drill |
-| Other holes | 20 × 0.9 mm PTH (J1 / J2 headers), 4 × 2.2 mm NPTH (M2), 1 × 0.8 mm NPTH (SW1 boss) | – |
-| Drill file check | 196 hits = board | 41 hits = board |
+| Service | OSH Park **4-layer**, 1.6 mm, ENIG | OSH Park 2-layer, 1.6 mm, ENIG (0.8 mm "thin" option also fits) |
+| Copper | 4 layers: In1 solid GND plane; In2 VSYS / 3V3 trunks + signals + GND pour; top / bottom signals + GND pour | 2 layers, GND pour both sides |
+| Track / space | 0.25 / 0.20 mm signals, 0.20 mm LGA escapes / I2C / IMU lanes, 1.0 mm VSYS, 0.5 mm 3V3, 0.3 mm 3V3_SENS | 0.25 / 0.20, 0.40 mm |
+| Vias | 154 × 0.6 / 0.3 mm (48 hand-routed, 106 GND stitching), tented both sides | 40 × 0.6 / 0.3 mm, 1 × 0.4 mm drill |
+| Other holes | 20 × 0.9 mm PTH (J1 / J2 headers), 4 × 2.2 mm NPTH (M2) | – |
+| Drill file check | 178 hits = board | 41 hits = board |
 | Copper to edge | ≥ 0.40 mm | ≥ 0.40 mm |
-| KiCad DRC | 0 errors, 0 unconnected; 6 accepted warnings (4 one-sided escape vias at the BMI088, 1 escape stub, SW1 boss NPTH in the Pico courtyard) | 0 errors, 0 warnings |
+| KiCad DRC | 0 violations, 0 unconnected, 0 footprint errors; no vias under parts (U1 aside, tented) | 0 errors, 0 warnings |
 
 OSH Park bills per square inch for three copies; the quote from the uploaded zip is the reference.
 
@@ -40,25 +40,25 @@ mirrors the bottom one (OSH Stencils takes these files directly). 0.12–0.13 mm
 
 | Board | Top (`.GTP`) | Bottom (`.GBP`) |
 |---|---|---|
-| FC | 47 openings: 40 Pico 2 W castellations with the datasheet over-paste (+0.3 mm per side: 3.8 × 2.2 mm on 3.2 × 1.6 mm pads), underside TP1/TP2/TP3/TP6 and the 3 SWD pads | 75 openings: BMI088 LGA-16, BMP390 LGA-10, 0603 passives, P1 / P2 SMD headers, J9 (DNP), SW1 |
+| FC | none: the Pico 2 W is hand-soldered (edge-only footprint, no pads under the module) and J1 / J2 are THT | BMI088 LGA-16, BMP581 LGA-10, 0603 passives (C1-C5, L1, R1-R8), P1 / P2 SMD headers |
 | Qwiic deck | 20 openings: J1 / J2 Sullins sockets | 8 openings: J3 Qwiic, C1 |
 
 ## 3. Hand assembly: FC
 
-The FC has parts on **both** sides. The silkscreen shows every value, every IC's pin 1 (dot) and the SWD pinout.
+The FC has parts on **both** sides (V01, 4-layer revision of 4 Dec: no BOOT button, no SWD header). The silkscreen
+shows every value and every IC's pin 1 (dot).
 
-1. **Top: Pico 2 W (U1)**, on the bare board. Top stencil (castellations + the underside TP / SWD pads), place the
-   module, reflow on a hot plate. The underside pads carry USB D+ / D− (TP3 / TP2), BOOTSEL (TP6) and SWD: they can only
-   be soldered by reflow, not by iron. Check the castellations for bridges.
-2. **Bottom: sensors and passives.** Bottom stencil, place U2 BMI088 and U3 BMP390 (pin-1 dots), the 0603 parts by
-   their silk values, then reflow with **hot air** from the bottom (a hot plate would remelt the Pico). P1 / P2
-   (Samtec TMM SMD headers) and SW1 can go on with the same reflow or by iron afterwards.
+1. **Bottom first: sensors and passives** on the bare board. Bottom stencil, place U2 BMI088 and U3 BMP581 (pin-1
+   dots), the 0603 parts by their silk values, reflow (hot plate is fine: the top is still empty). P1 / P2 (Samtec TMM
+   SMD headers) with the same reflow or by iron afterwards.
+2. **Top: Pico 2 W (U1) by iron**, castellated edge only. The footprint has no pads under the module (no USB / BOOTSEL
+   / SWD test points), so a slightly misaligned module cannot short underneath; the vias under it are tented. Tack two
+   opposite corners, check the alignment, then solder the 40 castellations. Check for bridges.
 3. **J1 / J2 (Würth 62001011121, THT)** from the top, by iron, last.
 4. **P1 / P2 posts:** trim to about 1.9 mm for the Flow deck v2; leave them full length (3.2 mm) on an FC used with the
    Qwiic deck (its sockets contact 2.5 mm deep).
-5. J9 (SWD) is not fitted by default.
 
-Before power: no short VSYS–GND or 3V3–GND (meter), the BMI088 / BMP390 orientation against the dots, no bridges on
+Before power: no short VSYS–GND or 3V3–GND (meter), the BMI088 / BMP581 orientation against the dots, no bridges on
 the Pico castellations. First power through the frame's J5 / J6 or a bench supply on VSYS (3.0–4.2 V, current limit
 200 mA).
 

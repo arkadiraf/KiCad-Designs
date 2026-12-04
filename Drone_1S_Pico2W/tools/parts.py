@@ -69,20 +69,20 @@ FRAME_PLACED = [
 FC_PARTS = [
     ("U1", 1, "Raspberry Pi Pico 2 W", ("Raspberry Pi", "SC1633", "ok", "Pico 2 W without headers; ordered from Mouser (user 2026-11-28), not Digi-Key")),
     ("U2", 1, "BMI088 IMU", ("Bosch Sensortec", "BMI088", "ok", "pin 2 (NC) to GND per Bosch")),
-    ("U3", 1, "BMP390 barometer", ("Bosch Sensortec", "BMP390", "ok", "replaces the obsolete BMP388, same LGA-10 footprint")),
-    ("C1 C2", 2, "100nF 16V", (MURATA, "GRM188R71H104KA93D", "ok", "100 nF 50 V X7R 0603")),
+    ("U3", 1, "BMP581 barometer", ("Bosch Sensortec", "BMP581", "ok", "replaces the BMP390 (review 32, 4 Dec); LGA-10 2 x 2 mm, I2C 0x47")),
+    ("C1 C2 C4 C5", 4, "100nF 16V", (MURATA, "GRM188R71H104KA93D", "ok", "100 nF 50 V X7R 0603: BMI088 VDD / VDDIO, BMP581 VDD / VDDIO")),
     ("P1 P2", 2, "2.00 mm male 1x10 SMD vertical (to the Flow deck)",
      ("Samtec", "TMM-110-01-T-S-SM-P-TR", "ok", "same SM footprint as -04; 3.20 mm tin post: TRIM to ~1.9 mm after soldering, else the deck hangs ~1.3 mm lower; pull off the -P pick-and-place cap")),
     ("J1 J2", 2, "2.00 mm male 1x10 THT (to the frame)",
      ("Wurth Elektronik", "62001011121", "ok", "plastic 2.0, pin 4.0: ~3.6 mm into the Sullins socket on the 7 mm spacers")),
-    ("J9", 1, "JST-SH 3 horizontal, SWD", ("JST", "SM03B-SRSS-TB(LF)(SN)", "DNP", "fit when SWD is needed")),
-    ("SW1", 1, "BOOTSEL tactile switch", ("Aratas (formerly Omron)", "B3U-1000PM-B", "ok", "with boss: footprint SW_SPST_B3U-1000P-B (0.8 mm hole)")),
+    # J9 (SWD) and SW1 (BOOTSEL) removed 4 Dec (user): the Pico is hand-soldered by its edge pads only
     # added at routing (stage 2/3, 2026-11-28): sensor supply filter, pull-ups, DShot series resistors
     ("L1", 1, "1uH 0603 (sensor supply filter, 3V3 -> 3V3_SENS)", ("TDK", "MLZ1608N1R0LT000", "ok", "as the Crazyflie Bolt 1.1 (MLZ1608); 700 mA rated (Digi-Key lists Isat 140 mA) for a few mA load")),
     ("C3", 1, "4.7uF 10V 0603 (3V3_SENS bulk)", (MURATA, "GRM188R61A475KAAJD", "ok", "stock book")),
     ("R1 R2", 2, "4.7k 0603 (I2C pull-ups)", (YAGEO, "RC0603FR-074K7L", "ok", "stock book")),
     ("R3 R4 R5 R6", 4, "100R 0603 (DShot series)", (YAGEO, "RC0603FR-07100RL", "ok", "stock book")),
-    ("R7", 1, "47k 0603 (MOTOR_PG pull-up)", (YAGEO, "RC0603FR-0747KL", "ok", "stock book")),
+    ("R7", 1, "10k 0603 (PI_INT pull-up)", (YAGEO, "RC0603FR-0710KL", "ok", "stock book; MOTOR_PG removed 4 Dec")),
+    ("R8", 1, "1k 0603 (PI_INT series, push-pull conflict guard)", (YAGEO, "RC0603FR-071KL", "ok", "stock book")),
 ]
 
 # Qwiic deck (deck_design.py): Flow-deck-format adapter with a SparkFun Qwiic connector (user 2026-11-28).
