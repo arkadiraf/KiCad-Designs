@@ -11,6 +11,7 @@ P1 / P2 left. Netlist: fc2_design.py. Coordinates: scad (x forward, y left, mm, 
   finish   + router tracks (../build/fc2_routes.json), stitching vias, GND pours, DRC
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -168,10 +169,129 @@ def build():
     xy = (xy[0] - 0.8, -7.0)                          # rear corner (-y; swapped with the LDO, user 3 Dec), up to the Pico pad row: its
                                                   # locating-boss NPTH goes through the board (user 3 Dec)
     place_bottom(board, ref, lib, fpn, xy, rot)
-    G.text(board, "BOOT", VS(xy[0], xy[1] + 2.5), pcbnew.B_SilkS, 0.8, 0.15)
     add_models(board)
+    silk(board)
     electrical(board)
     return G.finish(board, PCB, D.PROJECT)
+
+
+# ---- silkscreen (PLACEMENT_GUIDELINES section 5; user 4 Dec: smaller text on this board, "Compact" table) ------------
+# One size per category (height, stroke mm), never shrunk; a label that does not fit is reported for review.
+SILK = {"value": (0.6, 0.12), "pin": (0.6, 0.12), "ic": (0.8, 0.13), "connector": (0.8, 0.13),
+        "block": (1.0, 0.15), "board": (2.0, 0.3)}
+SILK_BOX = (0.05, 0.1)          # silk box round the pads: offset from the pad edges, line (rule 27)
+BOARD_TITLE = f"DRONE 1S FC V{D.REVISION.replace('.', '') if hasattr(D, 'REVISION') else '02'}"
+IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901", "U6": "U6 TLV70218"}
+
+
+def _boxed(fp):
+    """Parts that get a silk box round their pads (rule 27): the passives and the sensor / LDO ICs (not the Pico)."""
+    r = fp.GetReference()
+    return bool(re.match(r"[RCL]\d+$", r)) or r in IC_NAMES
+
+
+def silk_boxes(board):
+    """Silk box SILK_BOX[0] outside each boxed part's pads on its own side (bottom parts: B.SilkS), replacing the
+    stock body marks. Returns {ref: outer box (KiCad mm)} for the passives: their values are placed from it."""
+    off, w = SILK_BOX
+    out = {}
+    for fp in board.GetFootprints():
+        if not _boxed(fp):
+            continue
+        lay = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+        for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
+                   and it.GetClass() != "PCB_TEXT"]:
+            fp.Remove(it)                             # stock body marks / outline
+        bs = [p.GetBoundingBox() for p in fp.Pads()]
+        x0 = pcbnew.ToMM(min(b.GetLeft() for b in bs)) - off - w / 2
+        y0 = pcbnew.ToMM(min(b.GetTop() for b in bs)) - off - w / 2
+        x1 = pcbnew.ToMM(max(b.GetRight() for b in bs)) + off + w / 2
+        y1 = pcbnew.ToMM(max(b.GetBottom() for b in bs)) + off + w / 2
+        sh = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+        sh.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
+        sh.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        sh.SetLayer(lay)
+        sh.SetWidth(mm(w))
+        fp.Add(sh)
+        if fp.GetReference()[0] in "RCL":
+            out[fp.GetReference()] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
+    return out
+
+
+def silk(board):
+    """Hand-assembly silkscreen: values beside their silk boxes, IC names, BOOT, connector names, board title and the
+    front arrow; reference designators on Fab at the same spots (assembly PDFs)."""
+    labels = {"U1": "", "H1": "", "H2": "", "H3": "", "H4": "", "SW1": "BOOT", "J1": "J1 FRAME J5", "J2": "J2 FRAME J6"}
+    labels.update(IC_NAMES)
+    anchor = silk_boxes(board)
+    prefer = {}
+    for fp in board.GetFootprints():
+        r = fp.GetReference()
+        if r in anchor:
+            vert = round(fp.GetOrientationDegrees()) % 180 == 90
+            # value on the part's top side in its own frame; a vertical part's value on its left as READ: on the bottom
+            # (mirrored, seen from below) that is +x in board coordinates
+            prefer[r] = (("right" if fp.IsFlipped() else "left"), 90, SILK["value"][0]) if vert else ("up", 0, SILK["value"][0])
+    # bottom: the free band along the -y edge (y -9 .. -13.1) is ~22 mm long either side of R9; the full bold title
+    # needs ~28 mm at the board size, so it falls back to the short form at the same size (sizes are never shrunk)
+    # tight cap rows (0.7 mm gaps leave no room for a vertical value between two caps): every value of the row
+    # horizontal on the row's outer side, one line per row (agreed exception to rule 27, user 4 Dec review)
+    for refs, side in ((("C11", "C12", "C13", "C15", "C14", "C8", "C6", "C5", "C16", "C17"), "up"),
+                       (("C9", "C7", "C10", "C2", "L1", "C4"), "down")):
+        for r in refs:
+            prefer[r] = (side, 0, SILK["value"][0])
+    # U4: its name below its bottom cap row (nearest free spot was beside the flow camera, ambiguous)
+    bb = [board.FindFootprintByReference(r).GetBoundingBox(False, False) for r in ("U4", "C9", "C7", "C10")]
+    anchor["U4"] = (pcbnew.ToMM(min(b.GetLeft() for b in bb)), pcbnew.ToMM(min(b.GetTop() for b in bb)),
+                    pcbnew.ToMM(max(b.GetRight() for b in bb)), pcbnew.ToMM(max(b.GetBottom() for b in bb)) + 0.4)
+    prefer["U4"] = ("down", 0, SILK["ic"][0])
+    fixed = [((BOARD_TITLE, BOARD_TITLE.replace("DRONE ", "")), "B", [-11.0, 11.5, -10.0], [-11.3, -11.3, -11.3],
+              SILK["board"][0], True, 0),
+             ("< FRONT", "B", [18.5, 18.5, 18.5], [-9.0, 8.7, -11.5], SILK["block"][0], True, 0),   # front = +x (left seen from below)
+             (BOARD_TITLE, "F", [0.0, 0.0], [-12.4, 12.4], SILK["ic"][0], True, 0)]    # top: strip by J1 / J2
+    record = {}
+    failed = G.silk_pass(board, G.fc_outline_pts(), labels=labels, dnp=getattr(D, "DNP", ()), fixed=fixed,
+                         prefer=prefer, anchor=anchor, record=record, ink_box=True,
+                         horizontal=set(IC_NAMES) | {"J1", "J2"},
+                         fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")},
+                         no_pin1={"SW1", "U1"} | {fp.GetReference() for fp in board.GetFootprints()
+                                                  if len(list(fp.Pads())) == 2})
+    # strokes per category (silk_pass draws max(0.15, 0.15 x h)); bold titles keep their category stroke too
+    def cat(t, txt):
+        if txt in (BOARD_TITLE, BOARD_TITLE.replace("DRONE ", "")):
+            return "board" if t.GetTextSize().y > mm(1.5) else "ic"
+        if txt == "< FRONT":
+            return "block"
+        if txt in IC_NAMES.values():
+            return "ic"
+        if txt in ("BOOT", "J1 FRAME J5", "J2 FRAME J6"):
+            return "connector"
+        return "value"
+    sizes = {}
+    for t in board.Drawings():
+        if t.GetClass() == "PCB_TEXT" and t.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            k = cat(t, t.GetText())
+            t.SetTextThickness(mm(SILK[k][1]))
+            sizes.setdefault(k, set()).add((round(pcbnew.ToMM(t.GetTextSize().y), 2), SILK[k][1]))
+    off = []
+    for ref, (side, ang, _s) in prefer.items():
+        t = record.get(ref)
+        if t is None or round(t.GetTextAngleDegrees()) % 180 != ang % 180:
+            off.append(ref)
+    # designators on Fab at the label spots (hand assembly: values on the silkscreen)
+    for ref, t in record.items():
+        fp = board.FindFootprintByReference(ref)
+        f = fp.Reference()
+        f.SetVisible(True)
+        f.SetTextSize(t.GetTextSize())
+        f.SetTextThickness(t.GetTextThickness())
+        f.SetTextAngleDegrees(t.GetTextAngleDegrees())
+        f.SetMirrored(t.IsMirrored())
+        f.SetPosition(t.GetPosition())
+        f.SetLayer(pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab)
+    print(f"  silk: sizes {dict(sorted((k, sorted(v)) for k, v in sizes.items()))}")
+    print(f"  silk: not placed cleanly: {failed or 'none'}; values off their rule spot: {sorted(off) or 'none'}")
+    return failed
 
 
 # 3D models for the parts without a stock KiCad model (Libraries/tools/gen_3d.py, render only); the stock ones
