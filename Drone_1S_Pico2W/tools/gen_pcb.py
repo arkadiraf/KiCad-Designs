@@ -1574,6 +1574,9 @@ def frame_silk(board):
 # ---------------------------------------------------------------------------
 # FC module
 # ---------------------------------------------------------------------------
+FC_MODELS = {"U1": "RPi_Pico_2_W", "U2": "BMI088_LGA-16", "U3": "BMP581_LGA-10"}
+
+
 def build_fc():
     d = os.path.join(ROOT, "FC")
     os.makedirs(d, exist_ok=True)
@@ -1681,6 +1684,13 @@ def build_fc():
     # top board name: placed by silk_pass after the pin names (FC_SILK late), 4 Dec
     # bottom board title and "< FRONT": placed by silk_pass (FC_SILK late) at the rule-31 sizes (4 Dec)
     fc_electrical(board)
+    # render models for the parts without a stock KiCad model (Libraries/tools/gen_3d.py; as FC v02's add_models)
+    for fp in board.GetFootprints():
+        if fp.GetReference() in FC_MODELS:
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = "${KIPRJMOD}/../../Libraries/3dmodels/KD_3D.3dshapes/" + FC_MODELS[fp.GetReference()] + ".wrl"
+            fp.Models().clear()
+            fp.Models().push_back(m)
     anchor, prefer = fc_silk_boxes(board)
     kw = dict(FC_SILK)
     kw["prefer"] = {**prefer, **FC_SILK.get("prefer", {})}
