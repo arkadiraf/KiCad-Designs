@@ -31,8 +31,8 @@ def uid(name: str) -> str:
 
 # board-to-board headers to the frame (Drone_1S_Pico2W/tools/design.py B2B_J1 / B2B_J2; user 4 Dec: J2.7 MOTOR_PG -> GND,
 # J2.9 / 10 USB -> UART0 to the Pi Zero, so no pad under the Pico is needed for the frame link)
-B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "PI_INT", "GND", "UART0_TX", "UART0_RX"]  # = design.B2B_J2 (frame)
+B2B_J1 = ["GND", "GND", "DSHOT1", "ON1", "BOOST_EN", "PI_INT", "UART0_TX", "UART0_RX", "ON4", "DSHOT4"]  # = design.B2B_J1
+B2B_J2 = ["GND", "GND", "DSHOT2", "ON2", "VSYS", "VSYS", None, "CHG_PG", "ON3", "DSHOT3"]  # = design.B2B_J2 (4 Dec remap)
 
 # ---------------------------------------------------------------------------
 # Pico 2 W pin map: v01 + ToF on GP0 / GP1 / GP9, flow CS on GP26 (GP20 spare since the BMP581 moved to SPI0)
@@ -123,6 +123,7 @@ DNP = set()          # v01 J9 (SWD, DNP) removed: the Pico 2 W has its own SWD p
 VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "SW1": "B3U-1000PM-B",
           "U4": "TMF8829", "U5": "PMW3901MB", "U6": "TLV70218"}
 NO_CONNECT = {
+    "J2": [7],                              # spare (header remap 4 Dec)
     "U1": [26, 30, 35, 37, 40, "SWCLK", "SWDIO", "TP2", "TP3"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
                                             # module's own SWCLK / GND / SWDIO debug pads serve SWD; J9 removed)
     "U2": [1, 13],                          # BMI088 INT2 / INT4 (DNC)
@@ -174,7 +175,8 @@ def build_nets():
         add(f"DSHOT{k}_MCU", r, 1), add(f"DSHOT{k}", r, 2)
     for ref, sig in (("J1", B2B_J1), ("J2", B2B_J2)):
         for k, net in enumerate(sig, 1):
-            add(net, ref, k)
+            if net:                                      # None = spare pin
+                add(net, ref, k)
     # --- TMF8829 (SPI1, mode 0) ---
     add("3V3", "U4", 8, 1, 16)                   # VDD, VDDC, VDDV
     add("1V8", "U4", 14)                         # VDDD

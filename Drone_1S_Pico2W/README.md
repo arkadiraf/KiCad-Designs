@@ -322,6 +322,13 @@ exists as a pad on the placed board. The netlist is not applied to the PCB yet (
 > on J2.9 / 10, GP9 = PI_INT input (R7 10k pull-up to 3V3, R8 1k series to J2.7), **SW1 (BOOT) and J9 (SWD) removed**,
 > MOTOR_PG pull-up gone; no pad under the Pico is used any more (castellated edge only). The FC v01 **board** is not yet
 > re-placed / re-routed for this (schematic and netlist only), and its earlier fab outputs no longer match.
+>
+> **Header optimised for the frame (4 Dec, user):** pin 1 = front. **J1 / J5 (+y):** GND, GND, DSHOT1, ON1, BOOST_EN,
+> PI_INT, UART0_TX, UART0_RX, ON4, DSHOT4. **J2 / J6 (-y):** GND, GND, DSHOT2, ON2, VSYS, VSYS, nc, CHG_PG, ON3, DSHOT3.
+> Each side's arms, J7 and the boost sit on their own header in x order, so nothing crosses the frame. FC v01 GPIOs
+> follow the header order along the Pico rows (sensor pins unchanged): GP16 DSHOT1, GP17 ON1, GP18 BOOST_EN, GP19 PI_INT
+> (R8 1k / R7 10k), GP0 / GP1 UART0, GP22 ON4, GP27 DSHOT4; GP15 DSHOT2, GP14 ON2, GP13 CHG_PG, GP9 ON3, GP2 DSHOT3; DShot
+> resistors under their pins. Pictures: `docs/b2b_pinout.png`, `Frame/docs/pico_frame_links.png`.
 
 * **PG:** the TPS22998 has no power good, so MOTOR_PG stays open on the frame and the FC's 47k R7 holds it high (no FC
   change). CHG_PG has no pull-up on the frame (no 3V3 there): the firmware enables the Pico's internal pull-up on GP27.

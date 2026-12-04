@@ -58,6 +58,7 @@ NO_CONNECT = {
     "U1": [2, 12],                  # NC; VSET open = 4.208 V
     "U2": [4],                      # CT open (fastest rise; the Pico's input is small)
     "J10": ["A8", "B8"],            # SBU1 / SBU2
+    "J6": [7],                      # spare (header remap 4 Dec: the fifth former GND, no net)
     **{f"J{k}": [5, 6, 7] for k in range(1, 5)},
 }
 PINMAP = {}                         # no MCU on the frame
@@ -149,7 +150,8 @@ def build_nets():
     # --- FC sockets (pin k mates FC J1 / J2 pin k, check_mating.py) ---
     for ref, sig in (("J5", B2B_J1), ("J6", B2B_J2)):
         for k, net in enumerate(sig, 1):
-            add(net, ref, k)
+            if net:                                          # None = spare pin (no net)
+                add(net, ref, k)
     # --- Pi Zero UART link (user 4 Dec: UART0 instead of USB); cable to the Pi header GPIO14 (TXD) / GPIO15 (RXD) ---
     add("GND", "J7", 1, "MP"), add("UART0_RX", "J7", 2), add("UART0_TX", "J7", 3), add("PI_INT", "J7", 4)   # 4: was GND   # = the old D- / D+ pads: routing unchanged
     return nets

@@ -8,9 +8,9 @@ from design import B2B_J1, B2B_J2                                   # noqa: E402
 edge = json.load(open('/opt/kicad10/rootfs/work/out/fc2/edge.json'))
 F = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', n)
 FB = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', n)
-GP_V01 = {"DSHOT1": "GP19 (R3)", "DSHOT2": "GP18 (R4)", "DSHOT3": "GP17 (R5)", "DSHOT4": "GP16 (R6)", "BOOST_EN": "GP22",
-          "CHG_PG": "GP27", "VSYS": "VSYS", "ON1": "GP13", "ON2": "GP14", "ON3": "GP15", "ON4": "GP2",
-          "PI_INT": "GP9 (R8 1k)", "UART0_TX": "GP0", "UART0_RX": "GP1", "GND": ""}
+GP_V01 = {"DSHOT1": "GP16 (R3)", "DSHOT2": "GP15 (R4)", "DSHOT3": "GP2 (R5)", "DSHOT4": "GP27 (R6)", "BOOST_EN": "GP18",
+          "CHG_PG": "GP13", "VSYS": "VSYS", "ON1": "GP17", "ON2": "GP14", "ON3": "GP9", "ON4": "GP22",
+          "PI_INT": "GP19 (R8 1k)", "UART0_TX": "GP0", "UART0_RX": "GP1", "GND": ""}
 FRAME = {"DSHOT1": "ESC1 S", "DSHOT2": "ESC2 S", "DSHOT3": "ESC3 S", "DSHOT4": "ESC4 S", "BOOST_EN": "5V1 boost EN",
          "CHG_PG": "charger /PG", "VSYS": "logic switch", "ON1": "motor 1 switch", "ON2": "motor 2 switch",
          "ON3": "motor 3 switch", "ON4": "motor 4 switch", "PI_INT": "J7.4", "UART0_TX": "J7.3", "UART0_RX": "J7.2", "GND": ""}
@@ -19,6 +19,8 @@ COL = {"GND": (40, 40, 40), "VSYS": (215, 30, 30), "DSHOT": (230, 120, 0), "ON":
 
 
 def col(n):
+    if not n:
+        return (200, 200, 200)
     for k in ("GND", "VSYS", "DSHOT", "PI_INT"):
         if n.startswith(k):
             return COL[k]
@@ -45,6 +47,7 @@ for ref, frame, sig, sy in (("J1", "J5", B2B_J1, 1), ("J2", "J6", B2B_J2, -1)):
         (g.rectangle if k == 1 else g.ellipse)([u - r, v - r, u + r, v + r], fill=c)
         g.text((u, v), str(k), fill="white", font=FB(26), anchor="mm")
         # net label outward (away from the board centre), rotated text via a small image
+        n = n or "nc"
         lab = n
         txt = Image.new('RGBA', (360, 44), (255, 255, 255, 0)); tg = ImageDraw.Draw(txt)
         tg.text((0, 4), lab, fill=c, font=FB(30))
@@ -63,7 +66,8 @@ g.text((tx, 40), "Board-to-board headers (FC top view, front right)", fill=(0, 0
 for ref, frame, sig in (("J1", "J5", B2B_J1), ("J2", "J6", B2B_J2)):
     g.text((tx, ty), f"FC {ref} <-> frame {frame}       FC v01 GPIO      frame", fill=(0, 0, 0), font=FB(24)); ty += 36
     for k, n in enumerate(sig, 1):
-        g.rectangle([tx, ty + 4, tx + 22, ty + 26], fill=col(n))
+        n = n or "nc (spare)"
+        g.rectangle([tx, ty + 4, tx + 22, ty + 26], fill=col(n) if not n.startswith("nc") else (200, 200, 200))
         g.text((tx + 32, ty), f"{k:>2}  {n}", fill=col(n), font=FB(24))
         g.text((tx + 330, ty), GP_V01.get(n, ""), fill=(60, 60, 60), font=F(24))
         g.text((tx + 560, ty), FRAME.get(n, ""), fill=(60, 60, 60), font=F(24))
@@ -77,7 +81,7 @@ for k, n, pi in ((1, "GND", "GND"), (2, "UART0_RX", "Pi GPIO14 TXD"), (3, "UART0
     g.text((tx + 330, ty), pi, fill=(60, 60, 60), font=F(24))
     ty += 32
 ty += 16
-g.text((tx, ty), "FC v02: J2.7 / 9 / 10 GPIOs to assign (sensor step)", fill=(150, 40, 190), font=F(22))
+g.text((tx, ty), "FC v02: J1.6 / 7 / 8 GPIOs to assign (sensor step)", fill=(150, 40, 190), font=F(22))
 out = os.path.join(os.path.dirname(HERE), "docs", "b2b_pinout.png")
 im.save(out)
 print(out, im.size)

@@ -2021,8 +2021,7 @@ def fc_electrical(board):
 
 FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: room for the J9 SWD pinout, 2026-11-29)
 # FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
-FC_SILK = dict(labels={"U1": "", "R3": "", "R4": "", "R5": "", "R6": ""}, dnp=fc_design.DNP,
-               fixed=[("4x 100R", "B", 16.5, 12.4, 0.8, False, 0)])   # J9 / SW1 removed (user 4 Dec)
+FC_SILK = dict(labels={"U1": ""}, dnp=fc_design.DNP)   # J9 / SW1 removed; DShot resistors apart, own values (4 Dec)
 
 
 def silk_only(which):

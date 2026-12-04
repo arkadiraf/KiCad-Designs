@@ -154,16 +154,13 @@ FC = dict(
         ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-8.6, 4.0), 0, "B"),     # 3V3_SENS bulk
         ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 5.8), 0, "B"),      # I2C SDA pull-up (on the I2C path)
         ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 7.3), 0, "B"),      # I2C SCL pull-up
-        ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (-14.0, -7.0), 0, "B"),     # PI_INT pull-up (GP9) (was MOTOR_PG 47k)
-        ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (-14.0, -9.55), 0, "B"),     # PI_INT 1k series to J2.7 (user 4 Dec)
-        # DShot series resistors on the BOTTOM, one under each Pico pin (GP19 / GP18 / GP17 / GP16 at x 11.47 /
-        # 14.01 / 19.09 / 21.63): the pin goes up to a via just outside its land, down to the resistor, and on to J1
-        # through the gaps between the Flow deck header pads (routes_fc.py). Under the antenna-notch prongs there is
-        # no room on top for four tracks, so the resistors sit on the prongs' underside.
-        ("R3", "Resistor_SMD", "R_0603_1608Metric", "100", (11.47, 10.4), 270, "B"),    # DSHOT1 (J1.1) <- GP19
-        ("R4", "Resistor_SMD", "R_0603_1608Metric", "100", (14.01, 10.4), 270, "B"),    # DSHOT2 (J1.2) <- GP18
-        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (19.09, 10.4), 270, "B"),    # DSHOT3 (J1.3) <- GP17
-        ("R6", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, 10.4), 270, "B"),    # DSHOT4 (J1.4) <- GP16
+        # header remap (user 4 Dec): each series / pull resistor on the bottom right under its Pico pin
+        ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (14.01, 10.4), 270, "B"),    # PI_INT pull-up (GP19), +y prong
+        ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (11.47, 10.4), 270, "B"),     # PI_INT 1k series GP19 -> J1.6
+        ("R3", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, 10.4), 270, "B"),    # DSHOT1 (J1.3) <- GP16
+        ("R4", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, -10.4), 90, "B"),    # DSHOT2 (J2.3) <- GP15
+        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (-19.01, -10.4), 90, "B"),   # DSHOT3 (J2.10) <- GP2
+        ("R6", "Resistor_SMD", "R_0603_1608Metric", "100", (-12.5, 10.4), 270, "B"),    # DSHOT4 (J1.10) <- GP27 (P1 under GP27)
     ],
     # J9 SWD, NOT POPULATED: JST-SH 3 (Raspberry Pi 3-pin debug connector style: SWCLK, GND,
     # SWDIO) on the FC bottom at the rear edge, wired from the Pico's SWD pads. Its opening faces
@@ -254,13 +251,19 @@ B2B_PIN_X = [9.0 - B2B["pitch"] * k for k in range(B2B["pins"])]   # scad x of p
 # 2026-11-29: the TPS22998 (replacing the out-of-stock TPS22997) has no PG, so the frame leaves J6.7 open; the FC keeps
 # MOTOR_PG and its pull-up (no FC change). CHG_PG (BQ25606 /PG, open drain) needs the Pico's internal pull-up on GP27.
 # The order follows the Pico pins they come from, so the FC side routes without crossings where it can.
-B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
+B2B_J1_V01 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
 B2B_J2_V01 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]   # FC v01 (fabricated): USB on the end pins
 # from FC v02 / frame rev 4 Dec 2026 (user): MOTOR_PG removed -> GND; the Pi Zero link is UART0 instead of USB (names from the
 # Pico side: UART0_TX = Pico out -> Pi RX, UART0_RX = Pico in <- Pi TX); the Pico's under-module USB pads are no longer needed
 # pin 7 = PI_INT (user 4 Dec): the Pi's ready / interrupt line to the Pico, pulled up on the FC, pulled low by the Pi
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "PI_INT", "GND", "UART0_TX", "UART0_RX"]
-B2B_SIGNALS = B2B_J1 + B2B_J2
+# 2026-12-04 (user, "optimise the header for the frame"): each header carries what its side of the frame needs, in the
+# order the destinations lie along x (pin 1 at the front, x +9 ... pin 10 at the rear, x -9), so nothing crosses the frame:
+# J1 / J5 (+y): FL arm (DSHOT1, ON1), boost EN (front-left), J7 to the Pi (PI_INT, TX, RX in J7's x order), RL arm (ON4,
+# DSHOT4); J2 / J6 (-y): FR arm, VSYS x 2, charger /PG (rear), RR arm. Two GND each on pins 1 / 2 (front); the fifth
+# former GND is left unconnected (None = no net, spare).
+B2B_J1 = ["GND", "GND", "DSHOT1", "ON1", "BOOST_EN", "PI_INT", "UART0_TX", "UART0_RX", "ON4", "DSHOT4"]
+B2B_J2 = ["GND", "GND", "DSHOT2", "ON2", "VSYS", "VSYS", None, "CHG_PG", "ON3", "DSHOT3"]
+B2B_SIGNALS = [n for n in B2B_J1 + B2B_J2 if n]
 assert len(B2B_J1) == len(B2B_J2) == B2B["pins"]
 
 # Frame-top connectors to the Pi Zero 2 W (design doc: 5.1 V separately, UART + status on

@@ -25,31 +25,32 @@ PROJECT = "Drone_1S_FC"
 # left row (pins 21-40, +y side) carries DShot, I2C and the J1 lines.
 # ---------------------------------------------------------------------------
 PINMAP = {
-    0: "UART0_TX",          # J2.9 -> Pi Zero RXD (user 4 Dec: Pi link UART0 instead of USB)
-    1: "UART0_RX",          # J2.10 <- Pi Zero TXD
-    2: "ON4",               # J2.5
+    # header remap (user 4 Dec): GPIOs follow the header order along the Pico rows; sensor pins unchanged
+    0: "UART0_TX",          # J1.7 -> frame J7.3 -> Pi RXD
+    1: "UART0_RX",          # J1.8 <- frame J7.2 <- Pi TXD
+    2: "DSHOT3_MCU",        # -> R5 100R -> J2.10 (ESC RR)
     3: "IMU_INT_GYR",       # BMI088 INT3 (gyro data ready)
     4: "SPI0_MISO",         # BMI088 SDO1 + SDO2
     5: "IMU_CS_ACC",        # BMI088 CSB1
     6: "SPI0_SCK",          # BMI088 SCK
     7: "SPI0_MOSI",         # BMI088 SDI
     8: "IMU_INT_ACC",       # BMI088 INT1 (accel data ready)
-    9: "PI_INT_MCU",        # Pi ready / interrupt input: 10k pull-up R7, 1k series R8 -> J2.7 PI_INT (Pi pulls it low)
+    9: "ON3",               # J2.9 (RR motor switch)
     10: "SPI1_SCK",         # Flow deck right 3 (PMW3901)
     11: "SPI1_MOSI",        # Flow deck right 5
     12: "SPI1_MISO",        # Flow deck right 4
-    13: "ON1",              # J2.1  (GP13..15 nest through the P2 pad gaps to J2.1..3 without crossing)
-    14: "ON2",              # J2.2
-    15: "ON3",              # J2.3
-    16: "DSHOT4_MCU",       # -> R6 100R -> J1.4   (order reversed so the four paths nest without crossing;
-    17: "DSHOT3_MCU",       # -> R5 -> J1.3          firmware maps the PIO pins to motors)
-    18: "DSHOT2_MCU",       # -> R4 -> J1.2
-    19: "DSHOT1_MCU",       # -> R3 -> J1.1
+    13: "CHG_PG",           # J2.8 (BQ25606 /PG, open drain: Pico internal pull-up)
+    14: "ON2",              # J2.4 (FR motor switch)
+    15: "DSHOT2_MCU",       # -> R4 100R -> J2.3 (ESC FR)
+    16: "DSHOT1_MCU",       # -> R3 100R -> J1.3 (ESC FL)
+    17: "ON1",              # J1.4 (FL motor switch)
+    18: "BOOST_EN",         # J1.5 (100k pull-down on the frame)
+    19: "PI_INT_MCU",       # Pi ready / interrupt input: 10k pull-up R7, 1k series R8 -> J1.6 PI_INT (Pi pulls it low)
     20: "I2C_SDA",          # BMP390 + Flow deck left 4 (VL53L1X), 4.7k pull-up R1
     21: "I2C_SCL",          # BMP390 + Flow deck left 5, 4.7k pull-up R2
-    22: "BOOST_EN",         # J1.6 (100k pull-down on the frame)
+    22: "ON4",              # J1.9 (RL motor switch)
     26: "FLOW_CS",          # Flow deck left 8 = IO_3 (PMW3901 CS)
-    27: "CHG_PG",           # J1.7 (BQ25606 /PG, open drain, low = good input; no pull-up on the frame: Pico internal pull-up)
+    27: "DSHOT4_MCU",       # -> R6 100R -> J1.10 (ESC RL)
     28: "IMU_CS_GYR",       # BMI088 CSB2 (its escape via is on the +y side, next to this pin row)
 }
 PICO_GP_PIN = {0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 12, 10: 14, 11: 15, 12: 16, 13: 17, 14: 19,
@@ -90,6 +91,7 @@ NO_CONNECT = {
     "U1": [30, 35, 37, 40, "TP2", "TP3", "TP6", "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN open; VBUS unused; under-module pads unused
     "U2": [1, 13],                              # INT2, INT4 (DNC)
     "U3": [7],                                  # INT
+    "J2": [7],                                  # spare (header remap 4 Dec)
     "P1": [2, 3, 6, 7, 9],
     "P2": [1, 2, 6, 7, 8, 10],
 }
@@ -135,7 +137,8 @@ def build_nets():
     # --- board-to-board headers ---
     for ref, sig in (("J1", B2B_J1), ("J2", B2B_J2)):
         for k, net in enumerate(sig, 1):
-            add(net, ref, k)
+            if net:                                      # None = spare pin
+                add(net, ref, k)
     # --- Flow deck ---
     for ref, m in (("P1", DECK_P1), ("P2", DECK_P2)):
         for k, net in m.items():
@@ -165,8 +168,9 @@ SCH = dict(
     ],
     flags=("GND", "VSYS", "3V3_SENS"),
     notes=[
-        ("Power flags: GND and VSYS enter on J1 (from the frame); 3V3_SENS is fed through L1", 500.38, 312.42, 1.27),
-        ("Pi link (user 4 Dec): UART0 GP0 TX / GP1 RX on J2.9 / 10; PI_INT on J2.7: GP9 <- R8 1k <- J2.7, R7 10k pull-up (Pi pulls low)." + chr(10) +
+        ("Power flags: GND enters on J1 / J2, VSYS on J2 (from the frame); 3V3_SENS is fed through L1", 500.38, 312.42, 1.27),
+        ("Header remap (user 4 Dec): J1 = GND GND DSHOT1 ON1 BOOST_EN PI_INT TX RX ON4 DSHOT4; J2 = GND GND DSHOT2 ON2 VSYS VSYS nc CHG_PG ON3 DSHOT3." + chr(10) +
+         "Pi link: UART0 GP0 TX / GP1 RX on J1.7 / 8; PI_INT on J1.6: GP19 <- R8 1k <- J1.6, R7 10k pull-up (Pi pulls low)." + chr(10) +
          "3V3_SENS: BMI088 + BMP390 supply through L1 / C3 against motor noise (Crazyflie Bolt 1.1)." + chr(10) +
          "VBUS (Pico pin 40) is unused: the Pico runs from VSYS. BOOT / SWD: the Pico's own button and pads." + chr(10) +
          "Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 20, 395, 1.5),

@@ -15,6 +15,8 @@ FB = lambda n: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-B
 
 
 def col(n):
+    if not n:
+        return (200, 200, 200)                        # spare pin (no net)
     return ((230, 120, 0) if n.startswith("DSHOT") else (0, 140, 70) if n.startswith("ON") else
             (40, 40, 40) if n == "GND" else (215, 30, 30) if n == "VSYS" else (150, 40, 190) if n.startswith("PI_INT") else
             (0, 150, 220) if n == "UART0_TX" else (30, 90, 220) if n == "UART0_RX" else (0, 150, 170))
@@ -47,7 +49,7 @@ for pin, (x, y) in pico.items():
     gp = gp_of_pin.get(pin)
     net = net_of_gp.get(gp, "") if gp is not None else ("GND" if pin in FD.PICO_GND else {36: "3V3", 39: "VSYS"}.get(pin, ""))
     net_hdr = net.replace("_MCU", "")
-    c = col(net_hdr) if net_hdr and (net_hdr in B2B_J1 + B2B_J2 or net_hdr == "PI_INT") else (200, 200, 200)
+    c = col(net_hdr) if net_hdr and (net_hdr in [n for n in B2B_J1 + B2B_J2 if n] or net_hdr == "PI_INT") else (200, 200, 200)
     g.rectangle([u - 10, v - 18, u + 10, v + 18], fill=c)
     lab = f"GP{gp}" if gp is not None else {36: "3V3", 39: "VSYS", 33: "AGND"}.get(pin, "GND" if pin in FD.PICO_GND else "")
     if lab:
@@ -72,6 +74,7 @@ for ref, frf, sig in (("J1", "J5", B2B_J1), ("J2", "J6", B2B_J2)):
 pin_of_net = {}
 for gp, net in FD.PINMAP.items():
     pin_of_net[net.replace("_MCU", "")] = FD.PICO_GP_PIN[gp]
+pin_of_net.pop("SPARE", None)
 for (ref, k), (x, y, net) in hdr.items():
     if net in pin_of_net:
         px, py = pico[pin_of_net[net]]
@@ -102,18 +105,22 @@ g.text((tx, ty), "Legend", fill=(0, 0, 0), font=FB(26)); ty += 40
 for t, n in items:
     g.rectangle([tx, ty + 4, tx + 26, ty + 30], fill=col(n)); g.text((tx + 40, ty), t, fill=(0, 0, 0), font=F(24)); ty += 38
 ty += 20
-notes = ["Pico pin -> header -> frame (FC v01 map):",
-         "J1 (+y): GP19/18/17/16 -> DSHOT1-4 -> ESC",
-         "   FL / FR / RR / RL (S pads)",
-         "J1.6 GP22 BOOST_EN, J1.7 GP27 CHG_PG",
-         "J2 (-y): GP13/14/15 -> ON1-3, GP2 -> ON4",
-         "J2.7 GP9 PI_INT, J2.9 GP0 TX, J2.10 GP1 RX",
-         "   -> frame J7 (+y edge, beside J8)",
+notes = ["Optimised header (4 Dec), pin 1 = front:",
+         "J1/J5 (+y): GND GND DSHOT1 ON1 BOOST_EN",
+         "   PI_INT TX RX ON4 DSHOT4",
+         "J2/J6 (-y): GND GND DSHOT2 ON2 VSYS VSYS",
+         "   (nc) CHG_PG ON3 DSHOT3",
          "",
-         "Read: the DShot / ON lines fan out to the",
-         "four arms; UART + PI_INT leave the FC on",
-         "the -y side (J2) and cross the frame to",
-         "J7 on the +y edge."]
+         "FC v01 GPIOs:",
+         "J1: GP16 DSHOT1, GP17 ON1, GP18 BOOST_EN,",
+         "   GP19 PI_INT (R8 1k / R7 10k), GP0 TX,",
+         "   GP1 RX, GP22 ON4, GP27 DSHOT4",
+         "J2: GP15 DSHOT2, GP14 ON2, GP13 CHG_PG,",
+         "   GP9 ON3, GP2 DSHOT3",
+         "",
+         "Frame: every signal stays on its own side;",
+         "FC: only UART0 (GP0 / GP1, fixed UART0",
+         "pins) crosses to the +y header."]
 for t in notes:
     g.text((tx, ty), t, fill=(60, 60, 60) if not t.endswith(":") else (0, 0, 0), font=F(22) if not t.endswith(":") else FB(22)); ty += 32
 out = os.path.join(os.path.dirname(HERE), "Frame", "docs", "pico_frame_links.png")
