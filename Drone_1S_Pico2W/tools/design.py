@@ -349,13 +349,14 @@ FRAME_PLACE = {
     "U2": (2.0, -6.8, 0, "B"), "D2": (2.6, -10.3, 0, "B"),
     "C8": (-2.3, -7.75, 180, "B"), "C9": (6.1, -7.75, 0, "B"),               # C8 at VIN (pin 1), C9 at VOUT (pins 5 / 6)
     "R8": (-0.4, -3.0, 270, "B"), "R9": (2.0, -3.0, 270, "B"), "R10": (4.4, -3.0, 270, "B"),   # UVLO row above U2   # upright row, values below   # R8 0R; R9 / R10 DNP divider
-    # boost, BOTTOM over the FC's front-left (x 11..21, y 8..21: clear of J5 and the standoff)
-    "U7": (13, 11, 0, "B"), "L2": (18, 11, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
-    # CC network and EN pull-down in a row left of U7, below J5, values under them (silkscreen, 2026-11-29)
-    "C24": (9.6, 9.4, 270, "B"), "R20": (7.6, 9.4, 270, "B"), "R19": (5.6, 9.4, 270, "B"),
-    "C18": (13.1, 15.2, 0, "B"), "C19": (13.1, 17.8, 0, "B"),             # input, on BAT (closer would block U7's FB / AGND escape vias)
-    # output caps under U7's VOUT pin (bottom row), 5V1 (pad 1) up on the 5V1 zone (2026-11-29)
-    "C20": (13.6, 5.9, 270, "B"), "C21": (16.8, 5.9, 270, "B"), "C22": (20, 5.9, 270, "B"),
+    # boost, BOTTOM, in the empty centre-right (user 4 Dec), laid out after TPS61235P Fig. 39 in our pin orientation:
+    # output caps stacked right under U7, each across the VOUT column (pin 9, right) and PGND (pin 1, left): the critical
+    # FET -> output cap -> PGND loop on the IC's layer; L2 right of U7 (SW pad by the SW exit, BAT pad out);
+    # C19 at VIN (pin 3), C18 by L2's BAT pad; CC (C24, R20) and EN (R19) in a row above the CC / EN pins
+    "U7": (18, 3, 0, "B"), "L2": (23, 3, 180, "B"),
+    "C20": (17.9, -0.29, 180, "B"), "C21": (17.9, -3.08, 180, "B"), "C22": (17.9, -5.87, 180, "B"),   # 5V1 (pad 1) right
+    "C19": (14.1, 2.5, 270, "B"), "C18": (26.8, 3, 90, "B"),               # input, on BAT; C19.1 (up) level with VIN, stub
+    "C24": (16.1, 6.7, 90, "B"), "R20": (14.1, 6.7, 90, "B"), "R19": (12.1, 6.7, 90, "B"),
 }
 # per ESC header Jk: (TPS22998, VIN cap, CT strap 0R, ON pull-down)
 FRAME_MOTOR_BLOCKS = {"J1": ("U3", "C10", "R15", "R11"), "J2": ("U4", "C11", "R16", "R12"),

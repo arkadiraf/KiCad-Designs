@@ -1151,8 +1151,8 @@ FRAME_AREAS = [
     ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
     ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.9, -4.3), (-40.9, -3.2), (-35.95, -3.2)]),
     ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
-    ("SW_BST", [(13.0, 10.68), (17.5, 10.68), (17.5, 12.9), (14.7, 12.9), (14.7, 11.15), (13.0, 11.15)]),   # U7.2 -> L2.2
-    ("5V1", [(12.9, 7.1), (19.9, 7.1), (19.9, 8.95), (15.2, 8.95), (15.2, 10.45), (12.9, 10.45)]),        # U7.9 -> C20-22
+    ("SW_BST", [(18.0, 2.68), (22.5, 2.68), (22.5, 4.9), (19.7, 4.9), (19.7, 3.15), (18.0, 3.15)]),       # U7.2 -> L2.2
+    ("5V1", [(18.4, 2.45), (19.9, 2.45), (19.9, -6.6), (18.4, -6.6)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
 ]
 FRAME_AREA_VIAS = [("BAT", -31.45, 3.3), ("BAT", -30.55, 3.3)]   # charger BAT zone -> BAT planes (x > -32.1: clear of BT1 pad 2 above)
 # extra plane vias for high-current pads: (ref, pad) -> vias
@@ -1271,6 +1271,7 @@ def frame_switch_layout(board):
     fsx, fsy = fx - ORIGIN_X, ORIGIN_Y - fy
     tracks.append(("5V1", 0.2, [(fx, fy), to_kicad(fsx, fsy + 1.1), to_kicad(fsx + 0.15, fsy + 1.65)]))   # FB up, via
     vias.append(("5V1", *to_kicad(fsx + 0.15, fsy + 1.65)))
+    tracks.append(("BAT", 0.4, [padk("U7", "3"), padk("C19", "1")]))   # VIN -> its input cap (no via room beside pin 3)
     ag = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "5"][0].GetPosition()
     ax_, ay_ = pcbnew.ToMM(ag.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(ag.y)
     tracks.append(("GND", 0.2, [to_kicad(ax_, ay_), to_kicad(ax_, ay_ + 0.6), to_kicad(ax_ - 0.2, ay_ + 1.0)]))  # AGND up, via
@@ -1522,7 +1523,7 @@ def frame_electrical(board):
         _add_via(board, net, x, y)
     skip = {(u, str(n)) for u, *_ in FRAME_MOTOR_BLOCKS.values() for n in (1, 2, 3, 4, 5)} | \
            {(c, "1") for _u, c, *_ in FRAME_MOTOR_BLOCKS.values()} | \
-           {("U1", n) for n in ("6", "9", "13", "14", "17", "18")} | {("C5", "1"), ("U7", "5"), ("J5", "2")}
+           {("U1", n) for n in ("6", "9", "13", "14", "17", "18")} | {("C5", "1"), ("U7", "5"), ("J5", "2"), ("U7", "3")}
     n_f, failed = plane_fanout(board, avoid=zones, skip=skip, keepout=keep)
     print(f"  nets {len(nets)}; switch stubs {len(tracks)}, BAT vias {len(bvias)} ({n_b0 - len(bvias)} dropped under parts); "
           f"plane vias {n_f}, "
@@ -1592,7 +1593,7 @@ def frame_silk(board):
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
     fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 11.0, -6.8, 1.0, True, 0),
-             ("BOOST 5V1", "B", 16.3, -1.4, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
+             ("BOOST 5V1", "B", 24.5, -2.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
              (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 4.8, 1.2, True, 0), ("< FRONT", "B", 0.0, 6.8, 1.2, False, 0)]
     #   (4 Dec: title and arrow up - the U2 block's R8-R10 row and their values sit at y -4.5 .. 2 now)
