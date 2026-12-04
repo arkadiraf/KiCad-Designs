@@ -189,6 +189,7 @@ DIGIKEY = {
     "BMI088": ("828-1082-1-ND", ""),
     "BMP388": ("828-1079-1-ND", "OBSOLETE - replaced by BMP390"),
     "BMP390": ("828-BMP390CT-ND", "active (user, Nov 2026)"),
+    "BMP581": ("828-BMP581CT-ND", "cut tape; SENSOR 18.13PSIA 10LGA (user, 4 Dec 2026)"),
     "GRM188R71H104KA93D": ("", "end of life at distributors - pick an active 100 nF 0603"),
     "TMM-110-04-L-S-SM": ("", "not used: non-standard length, hard to get - replaced by TMM-110-01-G-S-SM (trimmed)"),
     "TMM-110-01-G-S-SM": ("612-TMM-110-01-G-S-SM-ND", "not used: gold version out of stock"),
