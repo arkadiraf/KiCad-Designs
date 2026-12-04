@@ -68,19 +68,19 @@ T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0));                              V(
 T("SPI1_SCK", 0.25, (6.39, -8.5), (6.39, -7.6), layer="F");                    V("SPI1_SCK", 6.39, -7.6)
 T("SPI1_SCK", 0.25, (6.39, -7.6), (5.0, -8.99), (5.0, -11.0))
 
-# FLOW_CS: GP26 (top, +y row) out past its land -> via beside P1.8 -> P1.8 (bottom)
-T("FLOW_CS", 0.25, (-3.77, 11.0), (-3.77, 12.0), (-4.0, 12.6), layer="F")
-V("FLOW_CS", -4.0, 12.6)
-T("FLOW_CS", 0.25, (-4.0, 12.6), (-5.0, 12.6), (-5.0, 12.175))
+# FLOW_CS: GP26 (top, +y row) -> via under the Pico -> P1.8 (bottom)
+T("FLOW_CS", 0.25, (-3.77, 8.5), (-3.77, 6.55), layer="F")
+V("FLOW_CS", -3.77, 6.55)                         # under the Pico, below the In2 3V3 trunk (was under P1, 4 Dec)
+T("FLOW_CS", 0.25, (-3.77, 6.55), (-3.77, 7.5), (-5.0, 8.73), (-5.0, 11.0))   # bottom, between P1.7 and P1.9 to P1.8
 # SPI0_SCK: BMI088 SCK via -> GP6 on top, under the Pico, left of the MOSI path
 T("SPI0_SCK", 0.25, (-3.0, 0.0), (-3.0, -2.0), (-6.31, -5.31), (-6.31, -9.0), layer="F")
 
 # SPI1 MOSI / MISO (GP11 / GP12, top) to P2.5 / P2.4 (bottom). On top, under the Pico, MOSI runs at y -6.9 and then
 # out between the lands of GP8 / GP9 to a via below P2.5; MISO runs deeper (y -6.25) to a via whose bottom track
 # crosses under MOSI to P2.4. GP9 is left spare (boxed in by this route).
-T("SPI1_MOSI", 0.25, (8.93, -8.5), (8.93, -6.9), (0.5, -6.9), (0.04, -7.36), (0.04, -12.0), (1.0, -12.96), (1.0, -13.75), layer="F")
-V("SPI1_MOSI", 1.0, -13.75)
-T("SPI1_MOSI", 0.25, (1.0, -13.75), (1.0, -12.175))
+T("SPI1_MOSI", 0.25, (8.93, -8.5), (8.93, -6.9), (1.3, -6.9), (0.9, -7.3), (0.9, -7.5), layer="F")
+V("SPI1_MOSI", 0.9, -7.5)                                                    # under the Pico (was under P2, 4 Dec)
+T("SPI1_MOSI", 0.25, (0.9, -7.5), (1.0, -7.6), (1.0, -11.0))                               # bottom, between P2.6 and P2.4 to P2.5
 T("SPI1_MISO", 0.25, (11.47, -8.5), (11.47, -6.25), (2.4, -6.25), layer="F")
 V("SPI1_MISO", 2.4, -6.25)
 T("SPI1_MISO", 0.25, (2.4, -6.25), (3.0, -6.85), (3.0, -9.0))
@@ -164,11 +164,31 @@ T("DSHOT1", WDS, (21.63, 12.5), (21.13, 13.0), (6.2, 13.0), (5.0, 14.2), (5.0, 1
 T("DSHOT2", WDS, (21.63, -11.23), (21.63, -12.0), (21.03, -12.6), (13.0, -12.6), (11.76, -13.84), (5.6, -13.84),
   (5.0, -14.44), (5.0, -15.0))
 # DSHOT3: GP2 (-19.01) -> via under the Pico -> bottom to R5 pad 1; R5 pad 2 down and round to J2.10
-T("DSHOT3_MCU", WDS, (-19.01, -9.0), (-19.01, -7.5), layer="F");                  V("DSHOT3_MCU", -19.01, -7.5)
-T("DSHOT3_MCU", WDS, (-19.01, -7.5), (-13.0, -7.5), (-12.5, -8.0), (-12.5, -9.57))
+T("DSHOT3_MCU", WDS, (-19.01, -9.0), (-19.01, -6.5), layer="F");                  V("DSHOT3_MCU", -19.01, -6.5)
+T("DSHOT3_MCU", WDS, (-19.01, -6.5), (-13.0, -6.5), (-12.5, -7.0), (-12.5, -9.57))
 T("DSHOT3", WDS, (-12.5, -11.23), (-12.5, -13.5), (-11.0, -15.0), (-9.0, -15.0))
 # DSHOT4: GP27 (-6.31) -> top past the pad ends (y 11.75) to a via left of P1 -> bottom to R6 pad 1; R6 pad 2 to J1.10
 T("DSHOT4_MCU", WDS, (-6.31, 11.0), (-6.31, 11.75), (-10.75, 11.75), (-11.0, 12.0), layer="F")
 V("DSHOT4_MCU", -11.0, 12.0)
 T("DSHOT4_MCU", WDS, (-11.0, 12.0), (-11.0, 10.2), (-11.63, 9.57), (-12.5, 9.57))
 T("DSHOT4", WDS, (-12.5, 11.23), (-12.5, 13.2), (-10.7, 15.0), (-9.0, 15.0))
+
+
+# ------------------------------------------------------------------ SPI0 / IMU lines (user 4 Dec) ---------------------
+# BMI088 escape vias -> Pico -y row (GP3 INT_GYR -16.47, GP4 MISO -13.93, GP5 CS_ACC -11.39, GP6 SCK -6.31, GP7 MOSI
+# -3.77, GP8 INT_ACC -1.23). SCK (above) and MOSI on top under the Pico; the others on In2 in three lanes (CS_ACC
+# lowest, MISO, INT_GYR highest, so nothing crosses), each ending at a via just inside its Pico pad (y -7.5) with a
+# short top stub to the pad. INT_ACC drops on In2 along x 3.2 and runs under the others at y -6.85.
+WI = 0.2
+T("SPI0_MOSI", 0.25, (-2.3, -2.6), (-3.77, -4.07), (-3.77, -8.5), layer="F")
+for x, n in ((-16.47, "IMU_INT_GYR"), (-13.93, "SPI0_MISO"), (-11.39, "IMU_CS_ACC"), (-1.23, "IMU_INT_ACC")):
+    T(n, 0.25, (x, -8.5), (x, -7.5), layer="F");                              V(n, x, -7.5)
+T("IMU_INT_GYR", WI, (0.4, -3.7), (-0.95, -3.15), (-1.4, -2.95), (-1.85, -3.15), (-2.6, -3.9), (-3.6, -4.9),
+  (-16.0, -4.9), (-16.47, -5.37), (-16.47, -7.5), layer="I2")
+T("SPI0_MISO", WI, (-1.4, -3.7), (-1.4, -5.2), (-1.85, -5.65), (-13.45, -5.65), (-13.93, -6.13), (-13.93, -7.5), layer="I2")
+T("IMU_CS_ACC", WI, (1.3, -2.6), (1.3, -4.4), (0.6, -5.1), (0.6, -6.0), (0.2, -6.4), (-10.49, -6.4), (-11.39, -7.3),
+  (-11.39, -7.5), layer="I2")
+T("IMU_INT_ACC", WI, (2.9, -0.95), (3.2, -1.25), (3.2, -6.85), (-0.73, -6.85), (-1.23, -7.35), (-1.23, -7.5), layer="I2")
+# IMU_CS_GYR (via +y side of U2) -> GP28 (-11.39, +y row) on top under the Pico, passing below the FLOW_CS via
+T("IMU_CS_GYR", 0.25, (-0.8, 2.7), (-1.6, 3.5), (-1.6, 5.9), (-7.6, 5.9), (-8.3, 6.6), (-10.6, 6.6), (-11.39, 7.39),
+  (-11.39, 8.5), layer="F")
