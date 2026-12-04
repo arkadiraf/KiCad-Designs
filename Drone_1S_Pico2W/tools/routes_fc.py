@@ -13,7 +13,7 @@ then joins them (it treats this copper as part of each net). Clearances here wer
 U2 BMI088 (rotated 180): signal row at y = -1.263 (x -1.5 .. 1.5 = pins 9..15), supply / GND row at y = +1.263
 (pins 1..7 at x 1.5 .. -1.5), SCK pin 8 at x -2.012, INT1 pin 16 at x +2.012. Inside the package (between the
 rows, under the body) two short bars tie the GND pins and the two SDO pins, with a tented GND via between them.
-U3 BMP390: 2 x 2 mm, pads at +-0.5 / +-0.763 around (-6, 0).
+U3 BMP581: 2 x 2 mm, pads at +-0.5 / +-0.763 around (-6, 0).
 """
 TRACKS, VIAS = [], []
 W = 0.2          # escape width
@@ -47,7 +47,7 @@ T("3V3_SENS", W, (0.5, 1.263), (0.5, 3.1))                                    # 
 T("GND", 0.3, (0.5, 5.075), (0.5, 6.2));                                      V("GND", 0.5, 6.2)   # C1 pad 2
 T("IMU_CS_GYR", W, (-0.5, 1.263), (-0.5, 2.0), (-0.8, 2.3), (-0.8, 2.7));     V("IMU_CS_GYR", -0.8, 2.7)
 
-# ------------------------------------------------------------------ U3 BMP390 --------------------------------------
+# ------------------------------------------------------------------ U3 BMP581 --------------------------------------
 # 3V3_SENS: VDD (10) + VDDIO (1) at the -y / +x corner, SDO (5) + CSB (6) at the +y / -x corner, both to C2 pad 1
 T("3V3_SENS", W, (-5.238, -0.5), (-5.238, -1.0), (-5.75, -1.0), (-5.75, -0.763))
 T("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 2.6), (-4.4, 3.0))      # VDD + VDDIO pair -> the y 3.0 rail
@@ -57,9 +57,9 @@ T("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-6.775, 1.8), (-6.775, 3.0))    # 
 T("GND", W, (-5.238, 0.5), (-5.238, 0.0))
 T("GND", W, (-5.238, 0.25), (-4.75, 0.25));                                   V("GND", -4.75, 0.25)
 T("GND", W, (-6.762, -0.5), (-7.05, -0.8), (-7.05, -1.2));                    V("GND", -7.05, -1.2)
-# I2C out to free stub ends (the router continues from there)
-T("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
-T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
+# I2C: short stubs to vias (user 4 Dec: every used sensor pin ends at a via, so the router can take it on any layer)
+T("I2C_SDA", W, (-6.762, 0.0), (-7.9, 0.0));                                  V("I2C_SDA", -7.9, 0.0)
+T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0));                              V("I2C_SCL", -6.25, -2.0)
 
 # DShot / ON1-3 / P1 3V3 hand routes removed 4 Dec: the header remap moved their GPIOs and the DShot resistors; the
 # router lays them again (the deck SPI1 / FLOW_CS routes below still match their pins).
