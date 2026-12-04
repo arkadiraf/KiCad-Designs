@@ -82,6 +82,11 @@ no series termination at these speeds.
 - [ ] **LN03-ZSZ lens assembly**: the datasheet orders it separately from the COB. **Assumed included** with LCSC
       C43496881 (user, 3 Dec); if not, find a lens source before ordering. Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
 - [ ] Future upgrade: PAA3905E1-Q (unavailable on 3 Dec 2026); keep the flow-sensor area and SPI1 / FLOW_CS ready.
+      SPI checked 4 Dec (PX4 driver `src/drivers/optical_flow/paa3905`, PixArt_PAA3905_Registers.hpp / paa3905_main.cpp;
+      the datasheet host was not reachable from here): **mode 3, 2 MHz** (RP2350: 1.97 MHz), as the PMW3901, so the
+      SPI1 settings carry over. Waits much shorter: tSWW 10.5 us, tSWR 6 us, tSRW / tSRR 1.5 us, tSRAD 2 us (PMW3901:
+      45 / 45 / 20 / 35 us); product ID 0xA2; 126 fps in modes 0 / 1, 50 fps in mode 2. To confirm from the PixArt
+      datasheet (v1.0, 5 Jul 2022) when it is in `../Materials`: fSCLK, supplies, footprint.
 - [ ] Bottom-side layout: both optical parts need a clear view of the ground, away from the frame's motors and the
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
