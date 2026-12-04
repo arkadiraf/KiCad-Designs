@@ -257,7 +257,8 @@ B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "
 B2B_J2_V01 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]   # FC v01 (fabricated): USB on the end pins
 # from FC v02 / frame rev 4 Dec 2026 (user): MOTOR_PG removed -> GND; the Pi Zero link is UART0 instead of USB (names from the
 # Pico side: UART0_TX = Pico out -> Pi RX, UART0_RX = Pico in <- Pi TX); the Pico's under-module USB pads are no longer needed
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "GND", "GND", "UART0_TX", "UART0_RX"]
+# pin 7 = PI_INT (user 4 Dec): the Pi's ready / interrupt line to the Pico, pulled up on the FC, pulled low by the Pi
+B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "PI_INT", "GND", "UART0_TX", "UART0_RX"]
 B2B_SIGNALS = B2B_J1 + B2B_J2
 assert len(B2B_J1) == len(B2B_J2) == B2B["pins"]
 
@@ -273,7 +274,7 @@ FRAME_CONN = [
     # x = +8.9, PWR at x = +21.5; J7 sits under the data port, just outside the Pi (edge y = -15, ports to -16),
     # clear of the cover rails (|y| <= 15.45) and of the frame side edge (y = -22).
     ("J7", "Connector_JST", "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical",
-     "Pi UART: GND, RX, TX, GND", (-4.05, 18.8), 0),
+     "Pi UART: GND, RX, TX, INT", (-4.05, 18.8), 0),
     # 2026-12-04 (user): the link is UART0 now (J6.9 / 10), so J7 moves to the Pi's 40-pin header side (+y edge, header
     # pin 1 at the SD / rear end: TXD pin 8, RXD pin 10 at about x -16.5 / -14), next to J8 (Pi 5.1 V, x -7 .. -5):
     # courtyard 1.1 mm clear of J8, clear of the cover boss H_CV1 (-24, 17.5) and of the frame edge (y = 22).

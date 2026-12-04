@@ -32,7 +32,7 @@ def uid(name: str) -> str:
 # board-to-board headers to the frame (Drone_1S_Pico2W/tools/design.py B2B_J1 / B2B_J2; user 4 Dec: J2.7 MOTOR_PG -> GND,
 # J2.9 / 10 USB -> UART0 to the Pi Zero, so no pad under the Pico is needed for the frame link)
 B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "GND", "GND", "UART0_TX", "UART0_RX"]     # = design.B2B_J2 (frame)
+B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "PI_INT", "GND", "UART0_TX", "UART0_RX"]  # = design.B2B_J2 (frame)
 
 # ---------------------------------------------------------------------------
 # Pico 2 W pin map: v01 + ToF on GP0 / GP1 / GP9, flow CS on GP26 (GP20 spare since the BMP581 moved to SPI0)

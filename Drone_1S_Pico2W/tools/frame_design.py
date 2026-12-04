@@ -45,7 +45,7 @@ FIXED = [
     ("J5 J6", "Sullins NPPN101BFLD-RC", "Connector_Generic:Conn_01x10", "KD_Connectors:Sullins_NPPN101BFLD_1x10_P2.00mm_SMD",
      "FC sockets (FC J1 / J2)"),
     ("J7", "BM04B-SRSS-TB", "Connector_Generic_MountingPin:Conn_01x04_MountingPin",
-     "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical", "Pi Zero UART to the Pico (UART0): GND, Pico RX, Pico TX, GND"),
+     "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical", "Pi Zero UART to the Pico (UART0): GND, Pico RX, Pico TX, PI_INT"),
     ("J8", "B2B-PH-K", "Connector_Generic:Conn_01x02", "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
      "Pi Zero 5.1 V: 5V1, GND"),
 ]
@@ -151,7 +151,7 @@ def build_nets():
         for k, net in enumerate(sig, 1):
             add(net, ref, k)
     # --- Pi Zero UART link (user 4 Dec: UART0 instead of USB); cable to the Pi header GPIO14 (TXD) / GPIO15 (RXD) ---
-    add("GND", "J7", 1, 4, "MP"), add("UART0_RX", "J7", 2), add("UART0_TX", "J7", 3)   # = the old D- / D+ pads: routing unchanged
+    add("GND", "J7", 1, "MP"), add("UART0_RX", "J7", 2), add("UART0_TX", "J7", 3), add("PI_INT", "J7", 4)   # 4: was GND   # = the old D- / D+ pads: routing unchanged
     return nets
 
 
@@ -182,7 +182,7 @@ SCH = dict(
         ("Power flags: BAT enters on BT1, VBUS on J10, VSYS leaves through D2", 500.38, 312.42, 1.27),
         ("ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);" + chr(10) +
          "    order checked by the user on the bottom-view render (2026-11-29)." + chr(10) +
-         "J6.7 = GND (was MOTOR_PG). J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), 3.3 V." + chr(10) +
+         "J6.7 = PI_INT (was MOTOR_PG). J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), pin 4 PI_INT (Pi output, pulls low; pull-up + 1k on the FC), 3.3 V." + chr(10) +
          "CHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP27." + chr(10) +
          "DNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off)." + chr(10) +
          "Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 340, 330, 1.5),

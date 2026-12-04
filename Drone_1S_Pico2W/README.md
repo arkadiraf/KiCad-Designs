@@ -316,6 +316,12 @@ exists as a pad on the placed board. The netlist is not applied to the PCB yet (
 > RXD, 3.3 V). Reason: FC v02 is assembled by reflowing the sensor side and hand-soldering only the Pico's castellated
 > edge, so nothing may need the pads under the module. FC v01 keeps its fabricated pinout (`design.B2B_J2_V01`).
 > The USB-link text below describes v01.
+>
+> **Later the same day (user):** J2 / J6 pin 7 = **PI_INT** (the Pi's ready / interrupt line, Pi output pulling low),
+> frame J7 pin 4 = PI_INT (was GND): J7 = GND, UART0_RX, UART0_TX, PI_INT. **FC v01 revised too:** UART0 GP0 TX / GP1 RX
+> on J2.9 / 10, GP9 = PI_INT input (R7 10k pull-up to 3V3, R8 1k series to J2.7), **SW1 (BOOT) and J9 (SWD) removed**,
+> MOTOR_PG pull-up gone; no pad under the Pico is used any more (castellated edge only). The FC v01 **board** is not yet
+> re-placed / re-routed for this (schematic and netlist only), and its earlier fab outputs no longer match.
 
 * **PG:** the TPS22998 has no power good, so MOTOR_PG stays open on the frame and the FC's 47k R7 holds it high (no FC
   change). CHG_PG has no pull-up on the frame (no 3V3 there): the firmware enables the Pico's internal pull-up on GP27.

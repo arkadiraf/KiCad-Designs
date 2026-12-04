@@ -15,7 +15,7 @@ Sources:
   * RP2350 function table: SPI0 RX GP4 / SCK GP6 / TX GP7, SPI1 SCK GP10 / TX GP11 / RX GP12, I2C0 SDA GP20 /
     SCL GP21; DShot on PIO (any pins, GP16-19 consecutive).
 """
-from design import B2B_J1, B2B_J2_V01 as B2B_J2, REVISION, DATE  # noqa: F401  (v01 pinout frozen: board fabricated)
+from design import B2B_J1, B2B_J2, REVISION, DATE  # noqa: F401  (user 4 Dec: FC v01 takes the UART0 / PI_INT pinout)
 
 PROJECT = "Drone_1S_FC"
 
@@ -25,8 +25,8 @@ PROJECT = "Drone_1S_FC"
 # left row (pins 21-40, +y side) carries DShot, I2C and the J1 lines.
 # ---------------------------------------------------------------------------
 PINMAP = {
-    0: "SPARE",
-    1: "MOTOR_PG",          # J2.7; the frame's TPS22998s have no PG (frame J6.7 open), so 47k R7 holds it high: spare input
+    0: "UART0_TX",          # J2.9 -> Pi Zero RXD (user 4 Dec: Pi link UART0 instead of USB)
+    1: "UART0_RX",          # J2.10 <- Pi Zero TXD
     2: "ON4",               # J2.5
     3: "IMU_INT_GYR",       # BMI088 INT3 (gyro data ready)
     4: "SPI0_MISO",         # BMI088 SDO1 + SDO2
@@ -34,7 +34,7 @@ PINMAP = {
     6: "SPI0_SCK",          # BMI088 SCK
     7: "SPI0_MOSI",         # BMI088 SDI
     8: "IMU_INT_ACC",       # BMI088 INT1 (accel data ready)
-    9: "SPARE",             # (was IMU_CS_GYR: boxed in by the SPI1 MOSI route, 2026-11-28)
+    9: "PI_INT_MCU",        # Pi ready / interrupt input: 10k pull-up R7, 1k series R8 -> J2.7 PI_INT (Pi pulls it low)
     10: "SPI1_SCK",         # Flow deck right 3 (PMW3901)
     11: "SPI1_MOSI",        # Flow deck right 5
     12: "SPI1_MISO",        # Flow deck right 4
@@ -67,7 +67,7 @@ _R = "Resistor_SMD:R_0603_1608Metric"
 _C = "Capacitor_SMD:C_0603_1608Metric"
 BOM = [
     ("U1", "Raspberry Pi Pico 2 W", "KD_Modules:RPi_Pico_2_W", "KD_Modules:RPi_Pico_2_W_SMD_Castellated",
-     "MCU, castellated SMD on the FC top; underside TP2/TP3 (USB), TP6 (BOOTSEL), SWD pads used"),
+     "MCU, castellated SMD on the FC top; only the castellated edge is soldered (user 4 Dec: no USB / BOOTSEL / SWD under-module pads)"),
     ("U2", "BMI088", "KD_Sensors:BMI088", "KD_Sensors:Bosch_LGA-16_3x4.5mm_P0.5mm", "IMU on SPI0, bottom centre"),
     ("U3", "BMP390", "KD_Sensors:BMP390", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm", "barometer on I2C0, 0x77"),
     ("C1", "100nF", "Device:C", _C, "BMI088 decoupling"),
@@ -76,25 +76,22 @@ BOM = [
     ("C3", "4.7uF", "Device:C", _C, "3V3_SENS bulk (filter)"),
     ("R1 R2", "4.7k", "Device:R", _R, "I2C0 SDA / SCL pull-ups to 3V3"),
     ("R3 R4 R5 R6", "100", "Device:R", _R, "DShot series resistors at the Pico (Bolt)"),
-    ("R7", "47k", "Device:R", _R, "MOTOR_PG pull-up to 3V3"),
+    ("R7", "10k", "Device:R", _R, "PI_INT pull-up to 3V3 (the Pi pulls the line low)"),
+    ("R8", "1k", "Device:R", _R, "PI_INT series resistor: limits the current if the Pico and the Pi both drive the line"),
     ("J1 J2", "Wurth 62001011121", "Connector_Generic:Conn_01x10",
      "Connector_PinHeader_2.00mm:PinHeader_1x10_P2.00mm_Vertical", "board-to-board male headers to the frame J5 / J6"),
     ("P1 P2", "TMM-110-01-T-S-SM-P", "Connector_Generic:Conn_01x10",
      "Connector_PinHeader_2.00mm:PinHeader_1x10_P2.00mm_Vertical_SMD_Pin1Left", "Flow deck v2 headers (posts trimmed)"),
-    ("J9", "SM03B-SRSS-TB (DNP)", "Connector_Generic_MountingPin:Conn_01x03_MountingPin",
-     "Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal", "SWD: SWCLK, GND, SWDIO (not fitted)"),
-    ("SW1", "B3U-1000PM-B", "Switch:SW_Push", "Button_Switch_SMD:SW_SPST_B3U-1000P-B", "BOOTSEL (Pico TP6 to GND)"),
 ]
-DNP = {"J9"}
+DNP = set()                                   # J9 SWD and SW1 BOOTSEL removed (user 4 Dec)
 VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "P1": "TMM-110-01-T-S-SM-P",
-          "P2": "TMM-110-01-T-S-SM-P", "J9": "SM03B-SRSS-TB", "SW1": "B3U-1000PM-B"}
+          "P2": "TMM-110-01-T-S-SM-P"}
 NO_CONNECT = {
-    "U1": [1, 12, 30, 35, 37, 40],             # GP0, GP9 spare; RUN, ADC_VREF, 3V3_EN open; VBUS unused (USB host side)
+    "U1": [30, 35, 37, 40, "TP2", "TP3", "TP6", "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN open; VBUS unused; under-module pads unused
     "U2": [1, 13],                              # INT2, INT4 (DNC)
     "U3": [7],                                  # INT
     "P1": [2, 3, 6, 7, 9],
     "P2": [1, 2, 6, 7, 8, 10],
-    "J9": ["MP"],
 }
 
 
@@ -112,9 +109,6 @@ def build_nets():
     add("GND", "U1", *PICO_GND, "TP1", "SWD_GND")
     add("3V3", "U1", 36)
     add("VSYS", "U1", 39)
-    add("USB_DM", "U1", "TP2"), add("USB_DP", "U1", "TP3")
-    add("BOOTSEL", "U1", "TP6")
-    add("SWCLK", "U1", "SWCLK"), add("SWDIO", "U1", "SWDIO")
     # --- BMI088 (SPI) ---
     add("3V3_SENS", "U2", 3, 11)
     add("GND", "U2", 2, 4, 6, 7)                 # pin 2 NC -> GND (Bosch), PS = GND selects SPI
@@ -133,7 +127,8 @@ def build_nets():
     # --- pull-ups ---
     add("3V3", "R1", 1), add("I2C_SDA", "R1", 2)
     add("3V3", "R2", 1), add("I2C_SCL", "R2", 2)
-    add("3V3", "R7", 1), add("MOTOR_PG", "R7", 2)
+    add("3V3", "R7", 1), add("PI_INT_MCU", "R7", 2)
+    add("PI_INT_MCU", "R8", 1), add("PI_INT", "R8", 2)
     # --- DShot series resistors ---
     for k, r in enumerate(("R3", "R4", "R5", "R6"), 1):
         add(f"DSHOT{k}_MCU", r, 1), add(f"DSHOT{k}", r, 2)
@@ -145,9 +140,6 @@ def build_nets():
     for ref, m in (("P1", DECK_P1), ("P2", DECK_P2)):
         for k, net in m.items():
             add(net, ref, k)
-    # --- SWD (J9, DNP) and BOOTSEL button ---
-    add("SWCLK", "J9", 1), add("GND", "J9", 2), add("SWDIO", "J9", 3)
-    add("BOOTSEL", "SW1", 1), add("GND", "SW1", 2)
     return nets
 
 
@@ -160,13 +152,13 @@ SCH = dict(
     title="1S Pico 2 W drone - flight controller module",
     comment="Pico 2 W + BMI088 + BMP390 + Flow deck v2 headers + board-to-board headers to the frame",
     blocks=[
-        ("MCU: Raspberry Pi Pico 2 W, castellated on the FC top (USB / BOOTSEL / SWD from its underside pads)",
-         20, 30, 150, ["U1", "SW1", "J9"]),
+        ("MCU: Raspberry Pi Pico 2 W, castellated on the FC top (only the edge pads are soldered)",
+         20, 30, 150, ["U1"]),
         ("IMU: BMI088 on SPI0 (PS = GND), INT1 -> IMU_INT_ACC, INT3 -> IMU_INT_GYR. Ref: Crazyflie Bolt 1.1",
          190, 30, 170, ["U2", "C1"]),
         ("Barometer: BMP390 on I2C0, address 0x77 (SDO high), CSB high", 370, 30, 120, ["U3", "C2"]),
-        ("Sensor supply: 3V3 -> L1 1 uH -> 3V3_SENS + C3 4.7 uF (Bolt); I2C pull-ups; MOTOR_PG pull-up",
-         190, 150, 200, ["L1", "C3", "R1", "R2", "R7"]),
+        ("Sensor supply: 3V3 -> L1 1 uH -> 3V3_SENS + C3 4.7 uF (Bolt); I2C pull-ups; PI_INT pull-up + series",
+         190, 150, 200, ["L1", "C3", "R1", "R2", "R7", "R8"]),
         ("DShot: 100 R series at the Pico (Bolt)", 400, 150, 160, ["R3", "R4", "R5", "R6"]),
         ("Board-to-board: J1 (+y) / J2 (-y), Wurth 62001011121 into the frame's Sullins J5 / J6", 20, 250, 220, ["J1", "J2"]),
         ("Flow deck v2: P1 (left) / P2 (right), Crazyflie deck pinout, pin 1 at the front", 260, 250, 220, ["P1", "P2"]),
@@ -174,10 +166,10 @@ SCH = dict(
     flags=("GND", "VSYS", "3V3_SENS"),
     notes=[
         ("Power flags: GND and VSYS enter on J1 (from the frame); 3V3_SENS is fed through L1", 500.38, 312.42, 1.27),
-        ("MOTOR_PG: open on the frame (its TPS22998 switches have no PG); 47k pull-up R7 holds it high (spare input)." + chr(10) +
+        ("Pi link (user 4 Dec): UART0 GP0 TX / GP1 RX on J2.9 / 10; PI_INT on J2.7: GP9 <- R8 1k <- J2.7, R7 10k pull-up (Pi pulls low)." + chr(10) +
          "3V3_SENS: BMI088 + BMP390 supply through L1 / C3 against motor noise (Crazyflie Bolt 1.1)." + chr(10) +
-         "VBUS (Pico pin 40) is unused: the Pico runs from VSYS; USB D+/D- go to the frame (Pi Zero host)." + chr(10) +
-         "DNP: J9 (SWD).  Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 20, 395, 1.5),
+         "VBUS (Pico pin 40) is unused: the Pico runs from VSYS. BOOT / SWD: the Pico's own button and pads." + chr(10) +
+         "Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 20, 395, 1.5),
     ],
 )
 
