@@ -63,9 +63,10 @@ T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0));                              V(
 
 # DShot / ON1-3 / P1 3V3 hand routes removed 4 Dec: the header remap moved their GPIOs and the DShot resistors; the
 # router lays them again (the deck SPI1 / FLOW_CS routes below still match their pins).
-T("SPI1_SCK", 0.25, (6.39, -11.0), (6.39, -11.6), (5.0, -13.0), (5.0, -13.75), layer="F")
-V("SPI1_SCK", 5.0, -13.75)
-T("SPI1_SCK", 0.25, (5.0, -13.75), (5.0, -12.175))
+# SPI1_SCK (GP10 top -> P2.3 bottom): via under the Pico just inside the pad row (4 Dec: the old via under P2 at
+# (5, -13.75) blocked DSHOT2's way into J2.3), bottom track between P2.2 and P2.4 to P2.3
+T("SPI1_SCK", 0.25, (6.39, -8.5), (6.39, -7.6), layer="F");                    V("SPI1_SCK", 6.39, -7.6)
+T("SPI1_SCK", 0.25, (6.39, -7.6), (5.0, -8.99), (5.0, -11.0))
 
 # FLOW_CS: GP26 (top, +y row) out past its land -> via beside P1.8 -> P1.8 (bottom)
 T("FLOW_CS", 0.25, (-3.77, 11.0), (-3.77, 12.0), (-4.0, 12.6), layer="F")
@@ -74,15 +75,15 @@ T("FLOW_CS", 0.25, (-4.0, 12.6), (-5.0, 12.6), (-5.0, 12.175))
 # SPI0_SCK: BMI088 SCK via -> GP6 on top, under the Pico, left of the MOSI path
 T("SPI0_SCK", 0.25, (-3.0, 0.0), (-3.0, -2.0), (-6.31, -5.31), (-6.31, -9.0), layer="F")
 
-# SPI1 MOSI / MISO (GP11 / GP12, top) to P2.5 / P2.4 (bottom). On top, under the Pico, MOSI runs at y -7.6 and then
-# out between the lands of GP8 / GP9 to a via below P2.5; MISO runs deeper (y -6.9) to a via whose bottom track
+# SPI1 MOSI / MISO (GP11 / GP12, top) to P2.5 / P2.4 (bottom). On top, under the Pico, MOSI runs at y -6.9 and then
+# out between the lands of GP8 / GP9 to a via below P2.5; MISO runs deeper (y -6.25) to a via whose bottom track
 # crosses under MOSI to P2.4. GP9 is left spare (boxed in by this route).
-T("SPI1_MOSI", 0.25, (8.93, -8.5), (8.93, -7.6), (0.5, -7.6), (0.04, -8.06), (0.04, -12.0), (1.0, -12.96), (1.0, -13.75), layer="F")
+T("SPI1_MOSI", 0.25, (8.93, -8.5), (8.93, -6.9), (0.5, -6.9), (0.04, -7.36), (0.04, -12.0), (1.0, -12.96), (1.0, -13.75), layer="F")
 V("SPI1_MOSI", 1.0, -13.75)
 T("SPI1_MOSI", 0.25, (1.0, -13.75), (1.0, -12.175))
-T("SPI1_MISO", 0.25, (11.47, -8.5), (11.47, -6.9), (2.4, -6.9), layer="F")
-V("SPI1_MISO", 2.4, -6.9)
-T("SPI1_MISO", 0.25, (2.4, -6.9), (3.0, -7.5), (3.0, -9.0))
+T("SPI1_MISO", 0.25, (11.47, -8.5), (11.47, -6.25), (2.4, -6.25), layer="F")
+V("SPI1_MISO", 2.4, -6.25)
+T("SPI1_MISO", 0.25, (2.4, -6.25), (3.0, -6.85), (3.0, -9.0))
 
 # GND vias in the four standoff arms (user 2026-11-28): one per arm on its centre line, 3.5 mm from the M2 hole toward
 # the board, so the top and bottom pours in each arm are tied together (hole keep-out: 1.1 + 0.25 + 0.3 = 1.65 mm).
@@ -118,13 +119,13 @@ T("VSYS", WV, (-11.0, -12.6), (-11.0, -11.6), layer="I2")
 T("3V3", 0.6, (-16.47, 8.6), (-16.47, 7.3), layer="F");                        V("3V3", -16.47, 7.3)
 T("3V3", WS, (-14.89, 4.1), (-14.89, 5.5));                                     V("3V3", -14.89, 5.5)
 T("3V3", W3, (-16.47, 7.3), (-14.89, 5.5), layer="I2")
-T("3V3", W3, (-16.47, 7.3), (7.66, 7.3), (11.4, 7.3), (14.85, 10.0), (14.85, 12.6), layer="I2")
+T("3V3", W3, (-16.47, 7.3), (7.66, 7.3), (11.4, 7.3), (14.85, 10.0), (14.85, 12.25), layer="I2")
 T("3V3", WS, (9.0, 8.65), (9.0, 8.3), (7.66, 8.3), (7.66, 7.6));                V("3V3", 7.66, 7.6)
 T("3V3", W3, (7.66, 7.3), (7.66, 7.6), layer="I2")
 T("3V3", WS, (6.39, 5.18), (6.39, 4.0), (8.93, 4.0), (8.93, 5.18))
 T("3V3", WS, (7.66, 4.0), (7.66, 3.6));                                         V("3V3", 7.66, 3.6)
 T("3V3", W3, (7.66, 7.3), (7.66, 3.6), layer="I2")
-T("3V3", WS, (14.85, 11.23), (14.85, 12.6));                                    V("3V3", 14.85, 12.6)
+T("3V3", WS, (14.85, 11.23), (14.85, 12.25));                                   V("3V3", 14.85, 12.25)   # below DSHOT1 (y 13.0)
 
 
 # ------------------------------------------------------------------ decoupling (user 4 Dec) ---------------------------
@@ -144,3 +145,30 @@ T("GND", WD, (-9.275, 4.1), (-9.275, 5.4));                                     
 T("GND", WD, (-5.225, 4.1), (-4.0, 4.1));                                         V("GND", -4.0, 4.1)     # C2
 T("GND", WD, (-6.775, -4.1), (-8.0, -4.1));                                       V("GND", -8.0, -4.1)    # C5
 T("GND", WD, (0.275, -5.6), (1.45, -5.6));                                        V("GND", 1.45, -5.6)    # C4
+
+
+# ------------------------------------------------------------------ DShot (user 4 Dec) --------------------------------
+# Pico GPIO (top) -> 100R (bottom, MCU side pad 1) -> header (THT). 0.25 mm. Vias stay off the resistors and P1 / P2
+# (under the Pico is allowed). DSHOT1 / 2: the Pico pad sits right above its resistor, so the MCU leg goes out past
+# the pad end to a via on the outer side (x 22.7) and back on the bottom to pad 1; the header leg climbs to a via
+# above pad 2 and runs on top along y 13.0 (outermost, so ON1 / BOOST_EN / PI_INT can run below it) to J1.3.
+# DSHOT2's header leg stays on the bottom and enters J2.3 through the gap between P2's pads and J2 (y -13.84).
+WDS = 0.25
+for sy in (1, -1):
+    n = "DSHOT1" if sy > 0 else "DSHOT2"
+    T(n + "_MCU", WDS, (21.63, sy * 11.0), (21.63, sy * 11.6), (22.3, sy * 11.6), (22.7, sy * 12.0), layer="F")
+    V(n + "_MCU", 22.7, sy * 12.0)
+    T(n + "_MCU", WDS, (22.7, sy * 12.0), (22.7, sy * 10.3), (22.0, sy * 9.6), (21.63, sy * 9.57))
+T("DSHOT1", WDS, (21.63, 11.23), (21.63, 12.5));                                  V("DSHOT1", 21.63, 12.5)
+T("DSHOT1", WDS, (21.63, 12.5), (21.13, 13.0), (6.2, 13.0), (5.0, 14.2), (5.0, 15.0), layer="F")
+T("DSHOT2", WDS, (21.63, -11.23), (21.63, -12.0), (21.03, -12.6), (13.0, -12.6), (11.76, -13.84), (5.6, -13.84),
+  (5.0, -14.44), (5.0, -15.0))
+# DSHOT3: GP2 (-19.01) -> via under the Pico -> bottom to R5 pad 1; R5 pad 2 down and round to J2.10
+T("DSHOT3_MCU", WDS, (-19.01, -9.0), (-19.01, -7.5), layer="F");                  V("DSHOT3_MCU", -19.01, -7.5)
+T("DSHOT3_MCU", WDS, (-19.01, -7.5), (-13.0, -7.5), (-12.5, -8.0), (-12.5, -9.57))
+T("DSHOT3", WDS, (-12.5, -11.23), (-12.5, -13.5), (-11.0, -15.0), (-9.0, -15.0))
+# DSHOT4: GP27 (-6.31) -> top past the pad ends (y 11.75) to a via left of P1 -> bottom to R6 pad 1; R6 pad 2 to J1.10
+T("DSHOT4_MCU", WDS, (-6.31, 11.0), (-6.31, 11.75), (-10.75, 11.75), (-11.0, 12.0), layer="F")
+V("DSHOT4_MCU", -11.0, 12.0)
+T("DSHOT4_MCU", WDS, (-11.0, 12.0), (-11.0, 10.2), (-11.63, 9.57), (-12.5, 9.57))
+T("DSHOT4", WDS, (-12.5, 11.23), (-12.5, 13.2), (-10.7, 15.0), (-9.0, 15.0))
