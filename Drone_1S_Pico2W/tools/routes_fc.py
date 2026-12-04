@@ -192,3 +192,17 @@ T("IMU_INT_ACC", WI, (2.9, -0.95), (3.2, -1.25), (3.2, -6.85), (-0.73, -6.85), (
 # IMU_CS_GYR (via +y side of U2) -> GP28 (-11.39, +y row) on top under the Pico, passing below the FLOW_CS via
 T("IMU_CS_GYR", 0.25, (-0.8, 2.7), (-1.6, 3.5), (-1.6, 5.9), (-7.6, 5.9), (-8.3, 6.6), (-10.6, 6.6), (-11.39, 7.39),
   (-11.39, 8.5), layer="F")
+
+
+# ------------------------------------------------------------------ UART0 (user 4 Dec) --------------------------------
+# GP0 TX (-26.63) / GP1 RX (-24.09), far end of the -y row -> J1.7 TX (-3, 15) / J1.8 RX (-5, 15). On In2: up the
+# rear edge outside the VSYS trunk (x -24.09), east just inside the +y pad row above the VSYS / 3V3 vias (y 8.6 / 9.3)
+# and straight up into the THT header pins. RX is the outer track (it turns up first at J1), so it ducks under the TX
+# via at the start (y -8.3) to swap sides.
+WU = 0.25
+for x, n in ((-26.63, "UART0_TX"), (-24.09, "UART0_RX")):
+    T(n, WU, (x, -8.5), (x, -7.5), layer="F");                                V(n, x, -7.5)
+T("UART0_RX", WU, (-24.09, -7.5), (-24.89, -8.3), (-26.83, -8.3), (-27.4, -7.73), (-27.4, 8.7), (-26.8, 9.3),
+  (-5.6, 9.3), (-5.0, 9.9), (-5.0, 15.0), layer="I2")
+T("UART0_TX", WU, (-26.63, -7.5), (-26.7, -7.43), (-26.7, 8.0), (-26.1, 8.6), (-3.6, 8.6), (-3.0, 9.2), (-3.0, 15.0),
+  layer="I2")
