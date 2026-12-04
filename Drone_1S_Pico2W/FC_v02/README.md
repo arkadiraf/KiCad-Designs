@@ -11,11 +11,11 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 | Flow sensor | **PixArt PMW3901MB-TXQT + LN03-ZSZ lens assembly**, the Crazyflie Flow deck v2 sensor, on the FC bottom (datasheet in `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf`). **PAA3905E1-Q: future upgrade** (unavailable, user 3 Dec) |
 | ToF sensor | **ams OSRAM TMF8829-1A** (OLGA-18, 5.7 x 2.9 x 1.5 mm), Digi-Key `4991-TMF8829-1AOLGA18LFT&RDPCT-ND` (cut tape) |
 | Flow deck headers P1 / P2 | **Removed**: the on-board sensors replace the deck |
-| Barometer | **BMP581** (Digi-Key `828-BMP581CT-ND`) instead of v01's BMP390, as on `Pico2W_TestBoard` (decision 32): same LGA-10 pinout, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, I2C **0x47** (SDO high), chip ID 0x50, INT unused (firmware: INT_CONFIG push-pull) |
+| Barometer | **BMP581** (Digi-Key `828-BMP581CT-ND`) instead of v01's BMP390, as on `Pico2W_TestBoard` (decision 32): same LGA-10 pinout, footprint `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, **on SPI0 with the BMI088** (user 4 Dec: frees a GPIO; both run mode 0 / 3 at 9.375 MHz, no re-configuration between them), CS = **GP21** with 10 k pull-up R1; chip ID 0x50, INT unused (firmware: INT_CONFIG push-pull) |
 | Sensor power | From the **Pico 2 W 3V3(OUT)** + one **1.8 V LDO** (TMF8829 VDDD and PMW3901 VDD) |
 | Stack-up | **4 layers: F / In2 / B = 3 routing layers, In1 = the one solid GND plane** (GND pour round the tracks on the routing layers); no 3V3 plane: the **3V3 trunk is a 2.0-2.4 mm 3V3 copper strip on In2** (over the In2 GND pour; a crossing via cuts ~1.1 mm, >= 0.9 mm stays for 0.3 A), one via per load and 0.3 mm drops on B (`docs/3v3_trunk.png`) |
 | Project | New folder `FC_v02/`, SparkFun-style schematic generator (as `Pico2W_TestBoard`) |
-| Everything else | As v01: Pico 2 W castellated on top, BMI088 on SPI0, BMP581 on I2C0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
+| Everything else | As v01: Pico 2 W castellated on top, BMI088 (+ BMP581 since 4 Dec) on SPI0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
 
 ## TMF8829 facts used (DS001140 v2-00, `../Materials/TMF8829_amsOSRAM_datasheet_DS001140_v2-00.pdf`)
 
@@ -52,7 +52,8 @@ The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better 
 | GP9 | spare | **TOF_CS** (TMF8829 CSN) |
 | GP0 | spare | **TOF_EN** (shutdown / hard reset; pull-down keeps it off until firmware starts it) |
 | GP1 | MOTOR_PG (spare input, frame has no PG) | **TOF_INT** (open drain, 10 k pull-up; J2.7 no longer wired to the Pico) |
-| GP20 / 21 | I2C0: BMP390 + deck VL53L1X | I2C0: BMP581 only (0x47) |
+| GP20 | I2C0 SDA: BMP390 + deck VL53L1X | **spare** (open; the only free GPIO) |
+| GP21 | I2C0 SCL | **BARO_CS** (BMP581 CSB on SPI0, 10 k pull-up R1) |
 | others | unchanged | unchanged (SPI0 BMI088, DShot, ON1-4, BOOST_EN, CHG_PG) |
 
 No GPIO is left for the PMW3901 MOTION / NRESET: NRESET gets a pull-up (as on the Flow deck, where RESET and MOTION
@@ -68,7 +69,7 @@ clock steps are 75 / n MHz. `spi_set_baudrate()` takes the fastest step at or be
 | BMI088 (U2) | SPI0, alone | **10 MHz** (25 pF on SDO; BST-BMI088-DS001 table 12) | 0 or 3 (auto) | 9.375 MHz (150 / 16) | accel reads need the dummy byte |
 | TMF8829 (U4) | SPI1, shared | **20 MHz** (DS001140 fSPI, tSPI_H / L >= 20 ns) | **0** | 18.75 MHz (150 / 8) | first command selects SPI; MISO Hi-Z when CSN high |
 | PMW3901 (U5) | SPI1, shared | **2 MHz** (fSCLK, 50 % duty) | **3** (data out on SCLK falling, in on rising) | 1.97 MHz (150 / 76) | throughput set by the waits (tSRAD 35 us, tSWW / tSWR 45 us, tSRW / tSRR 20 us), not the clock; MISO Hi-Z 500 ns after NCS high |
-| BMP581 (U3) | I2C0 | **1 MHz** I2C Fm+ (no HS mode; I3C 12.5 MHz, SPI 12 MHz; BST-BMP581-DS004 table 4 / section 5.6) | - | **400 kHz** | 4.7 k pull-ups (R1 / R2) suit 400 kHz; 1 MHz would want ~2.2 k. I2C wiring per section 5.6: CSB and SDO hard-wired to VDDIO (0x47); pull-ups on 3V3 and VDDIO on 3V3_SENS (L1) power down together (an interface pin held high with VDDIO off can damage it) |
+| BMP581 (U3) | SPI0, shared with the BMI088 (since 4 Dec; was I2C0) | **12 MHz** SPI (I2C 1 MHz Fm+, I3C 12.5 MHz; BST-BMP581-DS004 table 4) | 0 or 3 | 9.375 MHz (the BMI088's setting) | powers up in I2C / I3C mode, the first CSB falling edge switches it to SPI; 1 us CSB high between a write and a read of DRIVE_CONFIG / INT_CONFIG / NVM_DATA; R1 holds CSB high while the Pico boots |
 
 SPI1 is shared: the driver sets format **and** speed before each chip-select (TMF8829 mode 0 @ 18.75 MHz, PMW3901
 mode 3 @ 1.97 MHz), with both CS high while it switches (SCLK idle level changes with CPOL). Traces of a few cm need

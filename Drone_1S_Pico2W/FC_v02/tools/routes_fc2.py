@@ -106,19 +106,20 @@ def Vb(net, x, y, d=0.6, drill=0.3):
 
 
 # ------------------------------------------------------------------ U3 BMP581 --------------------------------------
-# 3V3_SENS: VDD (10) + VDDIO (1) at the -y / +x corner, SDO (5) + CSB (6) at the +y / -x corner, both to C3 pad 1
+# 3V3_SENS: VDD (10) + VDDIO (1) at the -y / +x corner to C3 pad 1 (SDO / CSB carry SPI since 4 Dec)
 Tb("3V3_SENS", W, (-5.238, -0.5), (-5.238, -1.0), (-5.75, -1.0), (-5.75, -0.763))
 Tb("3V3_SENS", W, (-5.238, -1.0), (-4.0, -1.0), (-4.0, 4.1), (-5.225, 4.1))     # C3 at y 4.1 (2 mm)
-Tb("3V3_SENS", W, (-6.762, 0.5), (-7.2, 0.5), (-7.2, 1.0), (-6.25, 1.0), (-6.25, 0.763))
-Tb("3V3_SENS", W, (-6.25, 1.0), (-6.25, 1.3), (-5.6, 1.3), (-5.6, 3.7))
 # GND: VSS 8 + 9 (+x side) and VSS 3 (-x side), each to a via
 Tb("GND", W, (-5.238, 0.5), (-5.238, 0.0))
 Tb("GND", W, (-5.238, 0.25), (-4.75, 0.25));                                   Vb("GND", -4.75, 0.25)
 Tb("GND", W, (-6.762, -0.5), (-7.05, -0.8), (-7.05, -1.2));                    Vb("GND", -7.05, -1.2)
 Tb("GND", W, (-6.775, 4.1), (-7.6, 4.1), (-7.6, 4.9));                         Vb("GND", -7.6, 4.9)   # C3 pad 2
-# I2C out to free stub ends (the router continues from there)
-Tb("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
-Tb("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
+# SPI0 (user 4 Dec: shared with the BMI088) out to free stub ends (the router continues from there): SDI (4) out -x,
+# SDO (5) out -x and up, CSB (6) straight up, SCK (2) straight down
+Tb("SPI0_MOSI", W, (-6.762, 0.0), (-7.8, 0.0))
+Tb("SPI0_MISO", W, (-6.762, 0.5), (-7.3, 0.5), (-7.6, 0.8), (-7.6, 1.6))
+Tb("BARO_CS", W, (-6.25, 0.763), (-6.25, 1.8))
+Tb("SPI0_SCK", W, (-6.25, -0.763), (-6.25, -2.0))
 
 
 # GND vias in the four standoff arms (v01): every layer's GND tied in each arm

@@ -36,7 +36,7 @@ VS, mm = G.VS, G.mm
 # Bottom-side parts, scad (x, y) of the footprint origin, rotation (deg). v01 positions kept for its parts.
 # Placement by docs/placement_guidelines (rule numbers in brackets) and the user (3 Dec: barometer to one side, the rest
 # as central as possible):
-#   [2]  sensors at their buses: TMF8829 at the SPI1 pins (GP10-12, front -y), BMP581 at the I2C pins (GP20 / 21, front
+#   [2]  sensors at their buses: TMF8829 at the SPI1 pins (GP10-12, front -y), BMP581 (I2C at the time; SPI0 since 4 Dec) at GP20 / 21 (front
 #        +y, the "one side"), PMW3901 (SPI1 + FLOW_CS GP26) right behind the BMI088, which stays at the CG (v01).
 #   [9-12] TMF8829 per DS001140 Fig. 25: each supply cap at its own pin at the package ends (VDDC / VDD at the ends of
 #        the EN-CS row, VDDV / VIO at the ends of the SCK-MISO row, VDDD at pin 14), signal pins straight out between
@@ -91,12 +91,11 @@ BOTTOM = [
     ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], 9.5), 0),
     ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, 9.5), 90),
     ("C17", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] + 3.6, 9.5), 90),
-    # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); I2C pull-ups at the Pico pins ---
+    # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); BARO_CS pull-up at the Pico pin ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 4.1), 180),          # VDD (pin 10), +y side
     ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 4.1), 180), # VDDIO (pin 1), -y side; turned by the air-wire check (C4 moved)
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (8.9, _RY), 270),                # I2C SDA pull-up at Pico GP20 (pad 26)
-    ("R2", "Resistor_SMD", "R_0603_1608Metric", (6.35, _RY), 270),                # I2C SCL pull-up at Pico GP21 (pad 27)
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (6.35, _RY), 270),               # BARO_CS pull-up at Pico GP21 (pad 27)
     # --- v01 positions: DShot series resistors under GP19..GP16 ---
     ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, _RY), 90),
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.05, _RY), 90),

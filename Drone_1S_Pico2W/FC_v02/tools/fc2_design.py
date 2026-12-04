@@ -34,7 +34,7 @@ B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "
 B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]
 
 # ---------------------------------------------------------------------------
-# Pico 2 W pin map: v01 + ToF on GP0 / GP1 / GP9, flow CS on GP26 (all 26 GPIOs used)
+# Pico 2 W pin map: v01 + ToF on GP0 / GP1 / GP9, flow CS on GP26 (GP20 spare since the BMP581 moved to SPI0)
 # ---------------------------------------------------------------------------
 PINMAP = {
     0: "TOF_EN",            # NEW: TMF8829 EN (active high; low = shutdown), 100k pull-down R7
@@ -57,8 +57,8 @@ PINMAP = {
     17: "DSHOT3_MCU",       # -> R5 -> J1.3
     18: "DSHOT2_MCU",       # -> R4 -> J1.2
     19: "DSHOT1_MCU",       # -> R3 -> J1.1
-    20: "I2C_SDA",          # BMP581, 4.7k pull-up R1
-    21: "I2C_SCL",          # BMP581, 4.7k pull-up R2
+    # 20: spare (was I2C SDA; BMP581 moved to SPI0, user 4 Dec): left open
+    21: "BARO_CS",          # BMP581 CSB on SPI0 (user 4 Dec), 10k pull-up R1
     22: "BOOST_EN",         # J1.6
     26: "FLOW_CS",          # PMW3901 NCS, 10k pull-up R11
     27: "CHG_PG",           # J1.7 (Pico internal pull-up)
@@ -83,12 +83,12 @@ BOM = [
     ("C1", "100nF 16V", "Device:C", _C, "BMI088 VDD decoupling"),
     ("C2", "100nF 16V", "Device:C", _C, "BMI088 VDDIO decoupling (review decision 16)"),
     ("U3", "BMP581", "KD_Sensors:BMP581", "KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581",
-     "barometer on I2C0, 0x47 (SDO high), CSB high"),
+     "barometer on SPI0 (shared with the BMI088, mode 0 / 3, <= 12 MHz), CS = GP21"),
     ("C3", "100nF 16V", "Device:C", _C, "BMP581 VDD decoupling (pin 10)"),
     ("C18", "100nF 16V", "Device:C", _C, "BMP581 VDDIO decoupling (pin 1; datasheet Fig. 26, user 3 Dec)"),
     ("L1", "1uH", "Device:L", "Inductor_SMD:L_0603_1608Metric", "sensor filter 3V3 -> 3V3_SENS (TDK MLZ1608, Bolt)"),
     ("C4", "4.7uF 10V", "Device:C", _C, "3V3_SENS bulk; Murata GRM188R61A475KAAJD 0603 X5R (stock, as FC v01 / test board)"),
-    ("R1 R2", "4.7k", "Device:R", _R, "I2C0 SDA / SCL pull-ups"),
+    ("R1", "10k", "Device:R", _R, "BARO_CS pull-up (BMP581 deselected while the Pico boots)"),
     # --- DShot + board-to-board (v01) ---
     ("R3 R4 R5 R6", "100", "Device:R", _R, "DShot series resistors at the Pico (Bolt)"),
     ("J1 J2", "Wurth 62001011121", "Connector_Generic:Conn_01x10",
@@ -122,7 +122,7 @@ DNP = set()          # v01 J9 (SWD, DNP) removed: the Pico 2 W has its own SWD p
 VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "SW1": "B3U-1000PM-B",
           "U4": "TMF8829", "U5": "PMW3901MB", "U6": "TLV70218"}
 NO_CONNECT = {
-    "U1": [30, 35, 37, 40, "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
+    "U1": [26, 30, 35, 37, 40, "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
                                             # module's own SWCLK / GND / SWDIO debug pads serve SWD; J9 removed)
     "U2": [1, 13],                          # BMI088 INT2 / INT4 (DNC)
     "U3": [7],                              # BMP581 INT (firmware: INT_CONFIG push-pull)
@@ -160,16 +160,15 @@ def build_nets():
     add("IMU_INT_ACC", "U2", 16), add("IMU_INT_GYR", "U2", 12)
     add("3V3_SENS", "C1", 1), add("GND", "C1", 2)
     add("3V3_SENS", "C2", 1), add("GND", "C2", 2)
-    # --- BMP581 (I2C0, 0x47) ---
-    add("3V3_SENS", "U3", 1, 10, 5, 6)          # VDDIO, VDD, SDO (0x47), CSB (I2C)
+    # --- BMP581 (SPI0 with the BMI088, user 4 Dec) ---
+    add("3V3_SENS", "U3", 1, 10)                # VDDIO, VDD
     add("GND", "U3", 3, 8, 9)
-    add("I2C_SCL", "U3", 2), add("I2C_SDA", "U3", 4)
+    add("SPI0_SCK", "U3", 2), add("SPI0_MOSI", "U3", 4), add("SPI0_MISO", "U3", 5), add("BARO_CS", "U3", 6)
     add("3V3_SENS", "C3", 1), add("GND", "C3", 2)
     add("3V3_SENS", "C18", 1), add("GND", "C18", 2)
     add("3V3", "L1", 1), add("3V3_SENS", "L1", 2)
     add("3V3_SENS", "C4", 1), add("GND", "C4", 2)
-    add("3V3", "R1", 1), add("I2C_SDA", "R1", 2)
-    add("3V3", "R2", 1), add("I2C_SCL", "R2", 2)
+    add("3V3", "R1", 1), add("BARO_CS", "R1", 2)
     # --- DShot + board-to-board ---
     for k, r in enumerate(("R3", "R4", "R5", "R6"), 1):
         add(f"DSHOT{k}_MCU", r, 1), add(f"DSHOT{k}", r, 2)
