@@ -345,10 +345,11 @@ FRAME_PLACE = {
     "TH1": (-28, 11.4, 90, "F"),
     # logic rail, all BOTTOM: SW1 on the rear tab beside J10 (actuator out of the rear edge), TPS22810 path at the left
     "SW1": (-47.7, 5, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
-    # Pico switch block moved next to J6 (user 4 Dec), just right of its centre: D2's VSYS pad sits over J6.5 (VSYS)
-    "U2": (2.0, -6.8, 0, "B"), "D2": (2.6, -10.3, 0, "B"),
-    "C8": (-2.3, -7.75, 180, "B"), "C9": (6.1, -7.75, 0, "B"),               # C8 at VIN (pin 1), C9 at VOUT (pins 5 / 6)
-    "R8": (-0.4, -3.0, 270, "B"), "R9": (2.0, -3.0, 270, "B"), "R10": (4.4, -3.0, 270, "B"),   # UVLO row above U2   # upright row, values below   # R8 0R; R9 / R10 DNP divider
+    # Pico switch block midway between the FC headers J5 / J6, slightly right of centre (user 4 Dec): courtyards 2 mm
+    # round U2, 1 mm between the parts; C8 at VIN (pin 1), C9 at VOUT (pins 5 / 6), D2 below, UVLO row R8-R10 above
+    "U2": (4, 0, 0, "B"), "D2": (4.6, -4.84, 0, "B"),
+    "C8": (-1.52, -0.95, 180, "B"), "C9": (9.52, -0.95, 0, "B"),
+    "R8": (1.55, 5.17, 270, "B"), "R9": (4, 5.17, 270, "B"), "R10": (6.45, 5.17, 270, "B"),   # UVLO row above U2: R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM, in the empty centre-right (user 4 Dec), laid out after TPS61235P Fig. 39 mapped onto our pin
     # orientation (the figure's top edge VIN / SW / PGND = our left side, its CC column = our top row): L2 upright left
     # of U7, SW pad level with the SW pin; output caps stacked below U7 across the VOUT column (pin 9, right) and PGND

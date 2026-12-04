@@ -1592,11 +1592,11 @@ def frame_silk(board):
     # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
-    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 11.0, -6.8, 1.0, True, 0),
+    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 4.0, -8.2, 1.0, True, 0),
              ("BOOST 5V1", "B", 20.5, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
-             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 4.8, 1.2, True, 0), ("< FRONT", "B", 0.0, 6.8, 1.2, False, 0)]
-    #   (4 Dec: title and arrow up - the U2 block's R8-R10 row and their values sit at y -4.5 .. 2 now)
+             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", -12.0, 0.6, 1.2, True, 0), ("< FRONT", "B", -12.0, -1.6, 1.2, False, 0)]
+    #   (4 Dec: title and arrow in the free area left of centre - the U2 block sits mid-board now)
     late = []
     for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre
         p = board.FindFootprintByReference(u).GetPosition()
