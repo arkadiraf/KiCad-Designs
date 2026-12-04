@@ -91,11 +91,7 @@ for _sx in (1, -1):
     for _sy in (1, -1):
         V("GND", _sx * 22.35, _sy * 14.41)
 
-# GND bridge: the -y strip (J2 GND pins, Pico GND 3/8/13/18 on top) is fenced off from the main pours by the signal
-# tracks along both sides of the Pico row; a bottom track from J2.4 up the gap between P2.3 and P2.4 to a via in the
-# cavity joins it to the main GND on both layers.
-T("GND", 0.3, (3.0, -15.0), (4.0, -14.0), (4.0, -5.6))
-V("GND", 4.0, -5.6)
+# GND bridge J2.4 -> via (4, -5.6) removed 4 Dec: J2.4 is ON2 since the header remap, and the solid In1 GND plane ties the -y strip to the rest)
 # GND link on top between the BMP390's two GND vias (VSS 3 at the rear side, VSS 8/9 at the front side): drawn before
 # the router runs, so I2C cannot climb between them and split the pours into a rear and a front half.
 T("GND", 0.3, (-7.05, -1.2), (-4.75, 0.25), layer="F")
