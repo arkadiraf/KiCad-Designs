@@ -1581,7 +1581,8 @@ def build_fc():
     pcb = os.path.join(d, f"{name}.kicad_pcb")
     write_project(os.path.join(d, f"{name}.kicad_pro"), ("VSYS", "VBAT*", "3V3"))
     board = new_board(pcb, FC["title"], FC["thickness"],
-                      "Pico 2 W + BMI088 + BMP388 + Flow deck v2 adapter; 30.5 mm M2.5 mount")
+                      "Pico 2 W + BMI088 + BMP581 + Flow deck v2 adapter; 30.5 mm M2.5 mount",
+                      layers=4)   # user 4 Dec: In1 solid GND, In2 power + signals with GND pour, F / B signals + GND pour
     pts = fc_outline_pts()
     poly(board, [VS(x, y) for x, y in pts], pcbnew.Edge_Cuts, 0.1)
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -1804,7 +1805,7 @@ def add_hand_routes(board):
     import importlib
     import routes_fc
     importlib.reload(routes_fc)
-    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
+    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "I1": pcbnew.In1_Cu, "I2": pcbnew.In2_Cu}
     for net, layer, w, pts in routes_fc.TRACKS:
         for a, b in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board)
@@ -1912,9 +1913,11 @@ def import_routes(board, path, drop=()):
 
 
 def gnd_pours(board):
-    """GND pour on both copper layers over the FC outline (0.25 mm clearance, thermal reliefs)."""
+    """GND pour on the copper layers over the FC outline (0.25 mm clearance, thermal reliefs); on a 4-layer board also
+    In1 (the solid GND plane) and In2 (GND pour round the power / signal tracks there)."""
     gnd = board.FindNet("GND")
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+    four = board.GetCopperLayerCount() >= 4
+    for layer in ((pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu) if four else (pcbnew.F_Cu, pcbnew.B_Cu)):
         z = pcbnew.ZONE(board)
         z.SetLayer(layer)
         z.SetNet(gnd)
@@ -1922,7 +1925,7 @@ def gnd_pours(board):
         z.SetMinThickness(mm(0.25))
         z.SetThermalReliefGap(mm(0.3))
         z.SetThermalReliefSpokeWidth(mm(0.4))
-        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL if layer == pcbnew.In1_Cu else pcbnew.ZONE_CONNECTION_THERMAL)
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
         ol = z.Outline()
         ol.NewOutline()

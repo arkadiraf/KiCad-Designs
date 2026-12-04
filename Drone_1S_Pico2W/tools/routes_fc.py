@@ -62,41 +62,8 @@ T("GND", W, (-6.775, 2.1), (-7.6, 2.1), (-7.6, 2.9));                         V(
 T("I2C_SDA", W, (-6.762, 0.0), (-7.8, 0.0))
 T("I2C_SCL", W, (-6.25, -0.763), (-6.25, -2.0))
 
-# ------------------------------------------------------------------ DShot (GP19..GP16 -> R3..R6 -> J1.1..J1.4) -----
-# Each Pico pin goes out on top to a via just outside its land (|y| 12.0, inside the widened Pico band), down to its
-# 100R on the bottom, then the four lines nest without crossing: lower levels for the pins further forward, up to J1
-# through the gaps between the Flow deck P1 pads (columns x 10 / 8 / 6 / 4). Levels stay >= 7.6 on the antenna-notch
-# prongs (x > 14, board edge at |y| 7) and <= 8.3 where they pass the P1 pads (bottom edge 8.65).
-_DS = [  # (pin x, net index, [down-path points after the resistor's DSHOT pad], column, J1 pad x)
-    (11.47, 1, [(11.47, 9.0), (10.0, 9.0)], 10.0, 9.0),
-    (14.01, 2, [(14.01, 8.5), (10.4, 8.5), (9.65, 7.75), (8.0, 7.75)], 8.0, 7.0),
-    (19.09, 3, [(19.09, 8.05), (12.6, 8.05), (11.85, 7.3), (6.0, 7.3)], 6.0, 5.0),
-    (21.63, 4, [(21.63, 7.6), (13.8, 7.6), (13.05, 6.85), (4.0, 6.85)], 4.0, 3.0),
-]
-for x, k, path, col, jx in _DS:
-    T(f"DSHOT{k}_MCU", 0.25, (x, 10.5), (x, 12.0), layer="F")       # from inside the Pico land to the via
-    V(f"DSHOT{k}_MCU", x, 12.0)
-    T(f"DSHOT{k}_MCU", 0.25, (x, 12.0), (x, 11.225))                  # via -> resistor pad 1 (bottom)
-    T(f"DSHOT{k}", 0.25, (x, 9.575), *path, (col, 13.9), (jx + 0.3, 14.6))
-
-# 3V3 to the Flow deck VCC (P1.1), boxed in by the DShot columns on the bottom: up through a via between them
-T("3V3", 0.4, (9.0, 9.825), (9.0, 12.4))
-V("3V3", 9.0, 12.4)
-
-# ------------------------------------------------------------------ ON1..ON3 (GP13..GP15 -> J2.1..J2.3) -------------
-# Mirror of the DShot scheme on the -y prong: via just outside the land, nested levels on the bottom, up to J2 through
-# the gaps between the P2 pads (columns x 10 / 8 / 6). P2.1 / P2.2 between the columns are not connected.
-_ON = [  # (pin x, ON index, path, column, J2 pad x)
-    (14.01, 1, [(14.01, -9.0), (10.0, -9.0)], 10.0, 9.0),
-    (19.09, 2, [(19.09, -8.5), (10.4, -8.5), (9.65, -7.75), (8.0, -7.75)], 8.0, 7.0),
-    (21.63, 3, [(21.63, -8.05), (12.6, -8.05), (11.85, -7.3), (6.0, -7.3)], 6.0, 5.0),
-]
-for x, k, path, col, jx in _ON:
-    T(f"ON{k}", 0.25, (x, -10.5), (x, -12.0), layer="F")
-    V(f"ON{k}", x, -12.0)
-    T(f"ON{k}", 0.25, (x, -12.0), *path, (col, -13.9), (jx + 0.3, -14.6))
-
-# SPI1 SCK: GP10 (top) out past its land -> via just below P2.3 (outside the pad) -> P2.3 (bottom)
+# DShot / ON1-3 / P1 3V3 hand routes removed 4 Dec: the header remap moved their GPIOs and the DShot resistors; the
+# router lays them again (the deck SPI1 / FLOW_CS routes below still match their pins).
 T("SPI1_SCK", 0.25, (6.39, -11.0), (6.39, -11.6), (5.0, -13.0), (5.0, -13.75), layer="F")
 V("SPI1_SCK", 5.0, -13.75)
 T("SPI1_SCK", 0.25, (5.0, -13.75), (5.0, -12.175))
@@ -134,3 +101,28 @@ V("GND", 4.0, -5.6)
 T("GND", 0.3, (-7.05, -1.2), (-4.75, 0.25), layer="F")
 # ... and on to the BMI088's GND via under its body, passing above the SCK via at (-3, 0)
 T("GND", 0.3, (-4.75, 0.25), (-4.0, 1.4), (-1.0, 1.4), (-0.25, 0.25), layer="F")
+
+
+# ------------------------------------------------------------------ power (user 4 Dec, 4-layer FC) -------------------
+# VSYS and 3V3 by hand on In2 (layer "I2"): In1 is the solid GND plane, In2 carries the power + signals with a GND pour.
+# Each top pad (Pico castellation) drops to a via just inside the pad row (|y| <= 7.6: clear of the pads at |y| >=
+# 8.09); each bottom load gets one via beside its pad and a short B stub.
+WV, W3, WS = 1.0, 0.5, 0.3
+# VSYS: Pico pin 39 (-24.09, 9.69) -> J2.6 / J2.5 (-1 / 1, -15, THT) + P2.9 (Flow deck VCOM, -7, -12.17, bottom)
+T("VSYS", 0.8, (-24.09, 8.6), (-24.09, 7.3), layer="F");                       V("VSYS", -24.09, 7.3)
+# trunk down the rear (x -24.1), then inside the -y tab edge (the outline steps in at y -13.6 for |x| > 14) to J2.6;
+# J2.5 joins J2.6 between their pads; P2.9 by a via beside its pad
+T("VSYS", WV, (-24.09, 7.3), (-24.09, -4.0), (-16.5, -11.6), (-1.0, -11.6), (-1.0, -15.0), (1.0, -15.0), layer="I2")
+T("VSYS", WS + 0.2, (-7.0, -12.6), (-8.5, -12.6));                             V("VSYS", -8.5, -12.6)
+T("VSYS", WV, (-8.5, -12.6), (-8.5, -11.6), layer="I2")
+# 3V3: Pico pin 36 (-16.47, 9.69) -> L1 pin 1, R1 / R2 pin 1 (pull-ups), P1.1 (deck 3V3), R7 pin 1 (PI_INT pull-up)
+T("3V3", 0.6, (-16.47, 8.6), (-16.47, 7.3), layer="F");                        V("3V3", -16.47, 7.3)
+T("3V3", WS, (-14.89, 4.1), (-14.89, 5.5));                                     V("3V3", -14.89, 5.5)
+T("3V3", W3, (-16.47, 7.3), (-14.89, 5.5), layer="I2")
+T("3V3", W3, (-16.47, 7.3), (7.66, 7.3), (11.4, 7.3), (14.85, 10.0), (14.85, 12.6), layer="I2")
+T("3V3", WS, (9.0, 8.65), (9.0, 8.3), (7.66, 8.3), (7.66, 7.6));                V("3V3", 7.66, 7.6)
+T("3V3", W3, (7.66, 7.3), (7.66, 7.6), layer="I2")
+T("3V3", WS, (6.39, 5.18), (6.39, 4.0), (8.93, 4.0), (8.93, 5.18))
+T("3V3", WS, (7.66, 4.0), (7.66, 3.6));                                         V("3V3", 7.66, 3.6)
+T("3V3", W3, (7.66, 7.3), (7.66, 3.6), layer="I2")
+T("3V3", WS, (14.85, 11.23), (14.85, 12.6));                                    V("3V3", 14.85, 12.6)
