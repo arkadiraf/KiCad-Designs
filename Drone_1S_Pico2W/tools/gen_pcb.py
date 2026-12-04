@@ -1591,10 +1591,11 @@ def frame_silk(board):
     # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
-    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", -14.8, 4.4, 1.0, True, 0),
+    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 11.0, -6.8, 1.0, True, 0),
              ("BOOST 5V1", "B", 16.3, -1.4, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
-             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, -3.0, 1.2, True, 0), ("< FRONT", "B", 0.0, 3.0, 1.2, False, 0)]
+             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 4.8, 1.2, True, 0), ("< FRONT", "B", 0.0, 6.8, 1.2, False, 0)]
+    #   (4 Dec: title and arrow up - the U2 block's R8-R10 row and their values sit at y -4.5 .. 2 now)
     late = []
     for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre
         p = board.FindFootprintByReference(u).GetPosition()
@@ -1612,7 +1613,7 @@ def frame_silk(board):
                      prefer={"R3": ("up", 90, 0.8), "R4": ("up", 90, 0.8), "R6": ("up", 90, 0.8), "R5": ("up", 90, 0.8),
                              "R7": ("left", 0, 0.8), "D1": ("left", 0, 0.8),
                              "R1": ("down", 90, 0.8), "R2": ("down", 90, 0.8),                 # CC 5.1k by the USB-C
-                             "R8": ("up", 90, 0.8), "R9": ("up", 90, 0.8), "R10": ("up", 90, 0.8), "C8": ("left", 0, 0.8),   # UVLO row above U2 (4 Dec): values above
+                             "R8": ("left", 0, 0.8), "R9": ("up", 90, 0.8), "R10": ("right", 0, 0.8), "C8": ("left", 0, 0.8),   # UVLO row above U2 (4 Dec)
                              "C20": ("down", 90, 0.8), "C21": ("down", 90, 0.8), "C22": ("down", 90, 0.8)},   # boost out
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
                                ("J7", {1: "GND", 2: "RX", 3: "TX", 4: "INT"}, "F")])    # J7 = GND, UART0_RX, UART0_TX, PI_INT (Pico side names)
