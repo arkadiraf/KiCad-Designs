@@ -942,7 +942,7 @@ def place_frame_parts(board):
         for r in refs.split():
             fpn[r] = (fp, val)
     pos = dict(FRAME_PLACE)
-    FRAME_FLIP = {"R11"}                                 # 4 Dec, review 29
+    FRAME_FLIP = set()   # 4 Dec: R11's 180 deg turn (0.5 mm shorter) left its GND pad no clear via spot: kept as R12-R14
     for jref, (u, cvin, cct, ron) in FRAME_MOTOR_BLOCKS.items():
         j = board.FindFootprintByReference(jref)
         pins = [p for p in j.Pads() if p.GetNumber() in ("1", "2", "3", "4")]
@@ -1142,12 +1142,13 @@ FRAME_PLANES = ("GND", "BAT")
 # at (-35, 0), TPS61235P U7 at (13, 11)); see the placement notes in design.FRAME_PLACE. Each becomes a solid zone and,
 # for the router, copper of its net.
 FRAME_AREAS = [
-    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -6.8), (-33.6, -6.8), (-33.6, -5.2), (-34.3, -5.2),
-                (-34.3, -4.35), (-33.75, -4.35), (-33.75, -2.55), (-34.45, -2.55)]),       # pins 19/20 -> C7.2, L1.1
-    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -6.8), (-31.3, -6.8), (-31.3, -5.0), (-32.2, -5.0),
+    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -7.6), (-33.6, -7.6), (-33.6, -6.3), (-34.3, -6.3),
+                (-34.3, -4.75), (-33.75, -4.75), (-33.75, -2.55), (-34.45, -2.55)]),       # pins 19/20 -> C7.2, L1.1
+    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -7.6), (-31.3, -7.6), (-31.3, -5.0), (-32.2, -5.0),
              (-32.2, -0.42), (-32.95, -0.42)]),                                              # pins 15/16 -> C3, C4, L1.2
+    # (4 Dec placement pass: C7 / L1 0.5 / 0.9 mm lower, SW_CHG / SYS reach 0.8 mm further down; PMID to C23 at -40.3)
     ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
-    ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.1, -4.3), (-40.1, -3.2), (-35.95, -3.2)]),
+    ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.9, -4.3), (-40.9, -3.2), (-35.95, -3.2)]),
     ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
     ("SW_BST", [(13.0, 10.68), (17.5, 10.68), (17.5, 12.9), (14.7, 12.9), (14.7, 11.15), (13.0, 11.15)]),   # U7.2 -> L2.2
     ("5V1", [(12.9, 7.1), (19.9, 7.1), (19.9, 8.95), (15.2, 8.95), (15.2, 10.45), (12.9, 10.45)]),        # U7.9 -> C20-22
@@ -1232,7 +1233,7 @@ def frame_switch_layout(board):
         else:
             end = (px, py + math.copysign(0.55, ey - py))
         tracks.append(("GND", 0.2, [(px, py), end]))
-    # REGN: pin 22 straight down to C6 (boxed in between BTST and PMID); DSHOT2: J5.2 -> a via outside the socket row
+    # REGN: pin 22 straight down to C6 (boxed in between BTST and PMID)
     def padk(ref, n):
         q = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == n][0].GetPosition()
         return pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
@@ -1261,9 +1262,9 @@ def frame_switch_layout(board):
     tracks.append(("CHG_DP", 0.2, [dpv, v3], "F"))
     tracks.append(("CHG_DM", 0.2, [dmv, (dmv[0], dmv[1] - 1.65), (dmv[0] + 1.3, dmv[1] - 2.95),
                                    (dmv[0] + 3.5, dmv[1] - 2.95), v4], "F"))
-    j52 = padk("J5", "2")
-    tracks.append(("DSHOT2", 0.25, [j52, (j52[0], j52[1] - 1.8)]))
-    vias.append(("DSHOT2", j52[0], j52[1] - 1.8))
+    # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
+    # the plane via) across the socket's two rows - room for its own via would be under J7 / J8 on the top
+    tracks.append(("GND", 0.4, [padk("J5", "2"), padk("J5", "1")]))
     fb = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "6"][0].GetPosition()
     fx, fy = pcbnew.ToMM(fb.x), pcbnew.ToMM(fb.y)
     fsx, fsy = fx - ORIGIN_X, ORIGIN_Y - fy
@@ -1333,8 +1334,17 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
     def box_d(x, y, bb):
         return math.hypot(max(bb[0] - x, 0, x - bb[2]), max(bb[1] - y, 0, y - bb[3]))
 
+    def in_keepout(x, y):
+        for k in keepout:
+            if isinstance(k[0], (int, float)):             # rectangle (x0, y0, x1, y1)
+                if k[0] - r <= x <= k[2] + r and k[1] - r <= y <= k[3] + r:
+                    return True
+            elif _in_poly(k, x, y) or min(_segd(x, y, *a, *b) for a, b in zip(k, k[1:] + k[:1])) < r:
+                return True                                # polygon (courtyard outline): the whole via stays outside
+        return False
+
     def via_ok(x, y, net, thermal=False):
-        if not thermal and any(k[0] - r <= x <= k[2] + r and k[1] - r <= y <= k[3] + r for k in keepout):
+        if not thermal and in_keepout(x, y):
             return False
         if not _in_poly(outline, x, y) or min(_segd(x, y, *a, *b) for a, b in edges) < r + 0.5:
             return False
@@ -1466,6 +1476,24 @@ def plane_fanout(board, nets=FRAME_PLANES, avoid=(), skip=(), keepout=()):
     return placed, failed
 
 
+FRAME_VIA_OK = ("BT1", "J10")   # vias allowed under: the cell (tented, top-side body) and the USB-C (GCT layout vias)
+
+
+def frame_courtyards(board):
+    """Courtyard outlines (KiCad mm) of every frame part except FRAME_VIA_OK and the mounting holes: via keep-outs."""
+    out = []
+    for f in board.GetFootprints():
+        r = f.GetReference()
+        if r in FRAME_VIA_OK or r.startswith("H"):
+            continue
+        f.BuildCourtyardCaches()
+        c = f.GetCourtyard(pcbnew.B_CrtYd if f.IsFlipped() else pcbnew.F_CrtYd)
+        if c.OutlineCount():
+            ol = c.Outline(0)
+            out.append([(pcbnew.ToMM(ol.CPoint(i).x), pcbnew.ToMM(ol.CPoint(i).y)) for i in range(ol.PointCount())])
+    return out
+
+
 def frame_electrical(board):
     """gen_pcb.py frame geom | frame finish (see FRAME_* above)."""
     global OUTLINE
@@ -1478,13 +1506,21 @@ def frame_electrical(board):
     zones, tracks, bvias = frame_switch_layout(board)
     for net, w, pts, *lay in tracks:
         _add_track(board, net, w, pts, pcbnew.F_Cu if lay == ["F"] else pcbnew.B_Cu)
+    # GND / BAT plane vias stay clear of every part (user 4 Dec, review 29): courtyard outlines on both sides are
+    # keep-outs; only the thermal grids inside big pads (BQ25606 exposed pad, cell tabs) and the USB-C (J10) may have vias
+    keep = frame_courtyards(board)
+    n_b0 = len(bvias)
+    bvias = [v for v in bvias if not any(_in_poly(k, v[1], v[2]) or
+                                         min(_segd(v[1], v[2], *a, *b) for a, b in zip(k, k[1:] + k[:1])) < 0.3
+                                         for k in keep)]
     for net, x, y in bvias:
         _add_via(board, net, x, y)
     skip = {(u, str(n)) for u, *_ in FRAME_MOTOR_BLOCKS.values() for n in (1, 2, 3, 4, 5)} | \
            {(c, "1") for _u, c, *_ in FRAME_MOTOR_BLOCKS.values()} | \
-           {("U1", n) for n in ("6", "9", "13", "14", "17", "18")} | {("C5", "1"), ("U7", "5")}
-    n_f, failed = plane_fanout(board, avoid=zones, skip=skip)
-    print(f"  nets {len(nets)}; switch stubs {len(tracks)}, BAT vias {len(bvias)}; plane vias {n_f}, "
+           {("U1", n) for n in ("6", "9", "13", "14", "17", "18")} | {("C5", "1"), ("U7", "5"), ("J5", "2")}
+    n_f, failed = plane_fanout(board, avoid=zones, skip=skip, keepout=keep)
+    print(f"  nets {len(nets)}; switch stubs {len(tracks)}, BAT vias {len(bvias)} ({n_b0 - len(bvias)} dropped under parts); "
+          f"plane vias {n_f}, "
           f"no via found for {failed or 'none'}")
     if "inc" in sys.argv:                          # incremental: stored routes become fixed copper (route the misses)
         import_routes(board, FRAME_ROUTES, drop=set(filter(None, os.environ.get("ROUTER_NETS", "").split(","))))
@@ -1497,7 +1533,8 @@ def frame_electrical(board):
     if "finish" in sys.argv:
         import_routes(board, FRAME_ROUTES)
         # GND stitching vias tie the bottom GND pour's pieces to the In1 plane (kept out of the power areas)
-        print(f"  GND stitching vias: {stitch_vias(board, spacing=4.0, avoid=[pts for _n, pts in zones])}")
+        off = [f.GetReference() for f in board.GetFootprints() if f.GetReference() not in FRAME_VIA_OK]
+        print(f"  GND stitching vias: {stitch_vias(board, spacing=4.0, avoid=[pts for _n, pts in zones], off_parts=off)}")
         frame_zones(board, zones)
 
 

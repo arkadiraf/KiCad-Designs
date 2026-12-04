@@ -329,15 +329,15 @@ FRAME_PLACE = {
     #   Rotation on the bottom: 0 = pad 1 at -x, 180 = +x, 90 = pad 1 at -y, 270 = +y.
     "J10": (-50, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
     "U1": (-35, 0, 0, "B"),
-    "L1": (-30, -8.6, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
-    "C7": (-34.75, -4.8, 270, "B"),                                       # BTST (pad 1, up) right under pin 21, SW (pad 2) below
-    "C6": (-34.7, -8.4, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
-    "C2": (-37, -5, 270, "B"), "C23": (-39.5, -5, 270, "B"),        # PMID (pad 1, up) on the PMID zone
-    "C3": (-30, -1.6, 0, "B"), "C4": (-30, -4.3, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
-    "C5": (-30, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
-    "C1": (-39.5, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
+    "L1": (-31.9, -9.2, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
+    "C7": (-34.45, -4.8, 270, "B"),                                       # BTST (pad 1, up) under pin 21, SW (pad 2) below
+    "C6": (-35.5, -8.4, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
+    "C2": (-37.8, -5, 270, "B"), "C23": (-40.3, -5, 270, "B"),        # PMID (pad 1, up) on the PMID zone
+    "C3": (-30.15, -1.6, 0, "B"), "C4": (-30.15, -4.3, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
+    "C5": (-30.15, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
+    "C1": (-40.3, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
     "R4": (-37, 4.6, 90, "B"), "R3": (-35, 4.6, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
-    "R6": (-33, 4.6, 90, "B"), "R5": (-30, 7.6, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
+    "R6": (-33, 4.6, 90, "B"), "R5": (-30.15, 7.6, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
     "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # CC 5.1k, upright pair, values below
     "D1": (-40.3, 2.3, 180, "B"), "R7": (-40.3, 4.6, 180, "B"),               # STAT LED (K = pad 1 toward pin 5), its resistor
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;

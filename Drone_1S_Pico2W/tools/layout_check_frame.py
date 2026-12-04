@@ -25,7 +25,9 @@ PLANE = {"GND", "BAT", ""}
 EXEMPT = {("U1", "GND"),     # BQ25606 exposed pad: thermal vias (datasheet layout)
           ("U7", "GND"), ("U7", "PGND"),   # TPS61235P: datasheet layout vias
           ("J10", "GND"), ("J10", "VBUS"),  # USB-C: datasheet / GCT layout vias
+          ("J10", "CHG_DP"), ("J10", "CHG_DM"),   # USB D+ / D- hand escape between the USB-C rows
           ("BT1", "GND"), ("BT1", "BAT")}  # cell tabs: current vias in the pads
+ALIGN_OK = {"L1", "C6", "C7"}   # BQ25606 SW / REGN / BTST: placed on the hand copper areas and pin stubs (gen_pcb FRAME_AREAS)
 TURN_OK = {"R7",   # STAT LED resistor: in line with D1 (LED row), not a decoupling cap
            "L2"}   # boost inductor: SW pad toward U7 SW pin (datasheet layout)
 SPACING_OK = {("J10", "SW1")}   # both fixed on the rear tab (user): USB-C opening and the switch knob at the edge
@@ -75,7 +77,8 @@ def board_len(over=None):
 base = board_len()
 print(f"air wires: {base:.1f} mm")
 flips = set()
-cands = [r for r, f in fps.items() if r not in FIXED and len(list(f.Pads())) == 2]
+NO_FLIP = {"R11"}    # turned, its GND pad has no via spot clear of the parts (gen_pcb FRAME_FLIP note); gain only 0.5 mm
+cands = [r for r, f in fps.items() if r not in FIXED and r not in NO_FLIP and len(list(f.Pads())) == 2]
 while True:
     best = None
     for r in cands:
@@ -188,7 +191,7 @@ for ic in sorted(special):
         for r in rs:
             if want and axis(r) != want and cgap(r, ic) <= 2.5 and r not in TURN_OK:
                 rows.append(f"{r} turned against side {s} ({axis(r)}, caps {want})")
-            if not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
+            if r not in ALIGN_OK and not any(abs(cent(r)[0] - q[0]) <= TOL or abs(cent(r)[1] - q[1]) <= TOL
                        for q in [cent(o) for o in cl if o != r] + refs):
                 rows.append(f"{r} in no row / column with the cluster, a pin or the IC centre")
     print(f"alignment {ic}: {len(cl)} parts ({', '.join(f'{s}: {len(v)}' for s, v in sorted(sides.items()))}), {len(rows)} issues")
@@ -205,8 +208,8 @@ for t in b.GetTracks():
     for r, f in fps.items():
         if r not in cbb or r in ("BT1",) or r.startswith("H"):
             continue
-        a = cbb[r]
-        if a[0] + 0.25 - 0.3 < x < a[2] - 0.25 + 0.3 and a[1] + 0.25 - 0.3 < y < a[3] - 0.25 + 0.3:
+        A = cpoly[r]                                   # courtyard less 0.25 mm, via radius 0.3: centre within 0.05 of it
+        if _inside((x, y), A) or min(_segd((x, y), a, c) for a, c in zip(A, A[1:] + A[:1])) < 0.05:
             if (r, t.GetNetname()) not in EXEMPT:
                 bad.append(f"{t.GetNetname()} via ({x - 150:.2f}, {100 - y:.2f}) under {r}")
 print(f"vias under parts: {len(bad)}")
