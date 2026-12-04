@@ -308,7 +308,14 @@ exists as a pad on the placed board. The netlist is not applied to the PCB yet (
 | Motor switches | Uk VBIAS + VIN = BAT, VOUT = ESCk_V, CT = ESCk_CT -> 0R to GND, ON = ONk (J6) with 100k to GND; C10-C13 on BAT |
 | ESC seats J1-J4 | pad 1 (square) = ESCk_V (XSD7A big +), 2 = DSHOTk (S), 3 = GND (small −), 4 = GND (big −), 5-7 motor phases (no net). Checked by the user on the bottom view (29 Nov): [docs/frame_esc_pads_bottom.png](docs/frame_esc_pads_bottom.png) |
 | Boost U7 | VIN = BAT (L2 from BAT to SW_BST), EN = BOOST_EN (J5.6, R19 100k down), VOUT + FB = 5V1 (C20-C22, J8.1), CC = BOOST_CC (R20 51k + C24), INACT / PGND / AGND to GND |
-| Cell, FC, Pi | BT1 pad 1 (front) = BAT, pad 2 (rear) = GND; J5 / J6 pin k = FC J1 / J2 pin k (`B2B_J1` / `B2B_J2`), J6.7 MOTOR_PG open; J7 = GND, USB_DM, USB_DP, GND (MP to GND); J8 = 5V1, GND |
+| Cell, FC, Pi | BT1 pad 1 (front) = BAT, pad 2 (rear) = GND; J5 / J6 pin k = FC J1 / J2 pin k (`B2B_J1` / `B2B_J2`), J6.7 = GND (was MOTOR_PG, open); J7 = GND, UART0_RX, UART0_TX, GND (MP to GND; was GND, USB_DM, USB_DP, GND, 4 Dec 2026); J8 = 5V1, GND |
+
+> **Change 4 Dec 2026 (user, for FC v02 and the frame):** J2 / J6 pin 7 MOTOR_PG removed -> **GND**; J2 / J6 pins 9 / 10
+> **USB_DP / USB_DM -> UART0_TX / UART0_RX** (Pico side names), and the frame's J7 to the Pi Zero carries UART (pin 2
+> UART0_RX, pin 3 UART0_TX = the old D- / D+ pads, frame copper unchanged; cable to the Pi header GPIO14 TXD / GPIO15
+> RXD, 3.3 V). Reason: FC v02 is assembled by reflowing the sensor side and hand-soldering only the Pico's castellated
+> edge, so nothing may need the pads under the module. FC v01 keeps its fabricated pinout (`design.B2B_J2_V01`).
+> The USB-link text below describes v01.
 
 * **PG:** the TPS22998 has no power good, so MOTOR_PG stays open on the frame and the FC's 47k R7 holds it high (no FC
   change). CHG_PG has no pull-up on the frame (no 3V3 there): the firmware enables the Pico's internal pull-up on GP27.

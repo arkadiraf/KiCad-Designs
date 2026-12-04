@@ -45,7 +45,7 @@ FIXED = [
     ("J5 J6", "Sullins NPPN101BFLD-RC", "Connector_Generic:Conn_01x10", "KD_Connectors:Sullins_NPPN101BFLD_1x10_P2.00mm_SMD",
      "FC sockets (FC J1 / J2)"),
     ("J7", "BM04B-SRSS-TB", "Connector_Generic_MountingPin:Conn_01x04_MountingPin",
-     "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical", "Pi Zero USB to the Pico: GND, D-, D+, GND"),
+     "Connector_JST:JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical", "Pi Zero UART to the Pico (UART0): GND, Pico RX, Pico TX, GND"),
     ("J8", "B2B-PH-K", "Connector_Generic:Conn_01x02", "Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical",
      "Pi Zero 5.1 V: 5V1, GND"),
 ]
@@ -58,7 +58,6 @@ NO_CONNECT = {
     "U1": [2, 12],                  # NC; VSET open = 4.208 V
     "U2": [4],                      # CT open (fastest rise; the Pico's input is small)
     "J10": ["A8", "B8"],            # SBU1 / SBU2
-    "J6": [7],                      # MOTOR_PG: the TPS22998 has no PG; the FC's 47k R7 holds the line high
     **{f"J{k}": [5, 6, 7] for k in range(1, 5)},
 }
 PINMAP = {}                         # no MCU on the frame
@@ -150,10 +149,9 @@ def build_nets():
     # --- FC sockets (pin k mates FC J1 / J2 pin k, check_mating.py) ---
     for ref, sig in (("J5", B2B_J1), ("J6", B2B_J2)):
         for k, net in enumerate(sig, 1):
-            if net != "MOTOR_PG":
-                add(net, ref, k)
-    # --- Pi Zero USB (the Pi is the Pico's USB host) ---
-    add("GND", "J7", 1, 4, "MP"), add("USB_DM", "J7", 2), add("USB_DP", "J7", 3)
+            add(net, ref, k)
+    # --- Pi Zero UART link (user 4 Dec: UART0 instead of USB); cable to the Pi header GPIO14 (TXD) / GPIO15 (RXD) ---
+    add("GND", "J7", 1, 4, "MP"), add("UART0_RX", "J7", 2), add("UART0_TX", "J7", 3)   # = the old D- / D+ pads: routing unchanged
     return nets
 
 
@@ -176,7 +174,7 @@ SCH = dict(
                         "U5", "C12", "R17", "R13", "J3", "U6", "C13", "R18", "R14", "J4"]),
         ("Pi Zero 5.1 V: TPS61235P boost from BAT, enabled by the Pico (BOOST_EN, 100k pull-down), CC limit 2.44 A",
          340, 175, 240, ["U7", "L2", "C18", "C19", "C20", "C21", "C22", "R19", "R20", "C24", "J8"]),
-        ("Cell, FC sockets (J5 = FC J1, J6 = FC J2) and the Pi Zero USB link (J7)", 20, 320, 300,
+        ("Cell, FC sockets (J5 = FC J1, J6 = FC J2) and the Pi Zero UART link (J7)", 20, 320, 300,
          ["BT1", "J5", "J6", "J7"]),
     ],
     flags=("GND", "BAT", "VBUS", "VSYS"),
@@ -184,7 +182,7 @@ SCH = dict(
         ("Power flags: BAT enters on BT1, VBUS on J10, VSYS leaves through D2", 500.38, 312.42, 1.27),
         ("ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);" + chr(10) +
          "    order checked by the user on the bottom-view render (2026-11-29)." + chr(10) +
-         "MOTOR_PG (J6.7) is not connected: the TPS22998 has no power good; the FC's 47k pull-up holds it high." + chr(10) +
+         "J6.7 = GND (was MOTOR_PG). J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), 3.3 V." + chr(10) +
          "CHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP27." + chr(10) +
          "DNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off)." + chr(10) +
          "Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 340, 330, 1.5),

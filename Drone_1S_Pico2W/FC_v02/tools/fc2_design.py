@@ -29,9 +29,10 @@ def uid(name: str) -> str:
     return str(uuid.uuid5(_NS, name))
 
 
-# board-to-board headers to the frame: unchanged from v01 (Drone_1S_Pico2W/tools/design.py B2B_J1 / B2B_J2)
+# board-to-board headers to the frame (Drone_1S_Pico2W/tools/design.py B2B_J1 / B2B_J2; user 4 Dec: J2.7 MOTOR_PG -> GND,
+# J2.9 / 10 USB -> UART0 to the Pi Zero, so no pad under the Pico is needed for the frame link)
 B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]
+B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "GND", "GND", "UART0_TX", "UART0_RX"]     # = design.B2B_J2 (frame)
 
 # ---------------------------------------------------------------------------
 # Pico 2 W pin map: v01 + ToF on GP0 / GP1 / GP9, flow CS on GP26 (GP20 spare since the BMP581 moved to SPI0)
@@ -122,13 +123,12 @@ DNP = set()          # v01 J9 (SWD, DNP) removed: the Pico 2 W has its own SWD p
 VALUES = {"U1": "Pico 2 W", "J1": "62001011121", "J2": "62001011121", "SW1": "B3U-1000PM-B",
           "U4": "TMF8829", "U5": "PMW3901MB", "U6": "TLV70218"}
 NO_CONNECT = {
-    "U1": [26, 30, 35, 37, 40, "SWCLK", "SWDIO"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
+    "U1": [26, 30, 35, 37, 40, "SWCLK", "SWDIO", "TP2", "TP3"],   # RUN, ADC_VREF, 3V3_EN, VBUS open; underside SWD pads open (the
                                             # module's own SWCLK / GND / SWDIO debug pads serve SWD; J9 removed)
     "U2": [1, 13],                          # BMI088 INT2 / INT4 (DNC)
     "U3": [7],                              # BMP581 INT (firmware: INT_CONFIG push-pull)
     "U5": [15],                             # PMW3901 MOTION: polled over SPI (no GPIO left)
     "U6": [4],                              # TLV70218 NC
-    "J2": [7],                              # MOTOR_PG: open on the frame (TPS22998 has no PG); no longer at the Pico
 }
 
 RAILS = ["GND", "VSYS", "3V3", "3V3_SENS", "1V8"]
@@ -149,7 +149,7 @@ def build_nets():
     add("GND", "U1", *PICO_GND, "TP1", "SWD_GND")
     add("3V3", "U1", 36)
     add("VSYS", "U1", 39)
-    add("USB_DM", "U1", "TP2"), add("USB_DP", "U1", "TP3")
+    # TP2 / TP3 (USB under the module): not used since the Pi Zero link is UART0 (user 4 Dec)
     add("BOOTSEL", "U1", "TP6")
     add("BOOTSEL", "SW1", 1), add("GND", "SW1", 2)
     # --- BMI088 (SPI0) ---
@@ -174,8 +174,7 @@ def build_nets():
         add(f"DSHOT{k}_MCU", r, 1), add(f"DSHOT{k}", r, 2)
     for ref, sig in (("J1", B2B_J1), ("J2", B2B_J2)):
         for k, net in enumerate(sig, 1):
-            if (ref, k) != ("J2", 7):
-                add(net, ref, k)
+            add(net, ref, k)
     # --- TMF8829 (SPI1, mode 0) ---
     add("3V3", "U4", 8, 1, 16)                   # VDD, VDDC, VDDV
     add("1V8", "U4", 14)                         # VDDD

@@ -15,7 +15,7 @@ Sources:
   * RP2350 function table: SPI0 RX GP4 / SCK GP6 / TX GP7, SPI1 SCK GP10 / TX GP11 / RX GP12, I2C0 SDA GP20 /
     SCL GP21; DShot on PIO (any pins, GP16-19 consecutive).
 """
-from design import B2B_J1, B2B_J2, REVISION, DATE  # noqa: F401  (re-exported for gen_schematic)
+from design import B2B_J1, B2B_J2_V01 as B2B_J2, REVISION, DATE  # noqa: F401  (v01 pinout frozen: board fabricated)
 
 PROJECT = "Drone_1S_FC"
 

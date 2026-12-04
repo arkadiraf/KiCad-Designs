@@ -254,7 +254,10 @@ B2B_PIN_X = [9.0 - B2B["pitch"] * k for k in range(B2B["pins"])]   # scad x of p
 # MOTOR_PG and its pull-up (no FC change). CHG_PG (BQ25606 /PG, open drain) needs the Pico's internal pull-up on GP27.
 # The order follows the Pico pins they come from, so the FC side routes without crossings where it can.
 B2B_J1 = ["DSHOT1", "DSHOT2", "DSHOT3", "DSHOT4", "GND", "BOOST_EN", "CHG_PG", "GND", "VSYS", "VSYS"]
-B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]   # USB on the end pins: straight in from the rear
+B2B_J2_V01 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "MOTOR_PG", "GND", "USB_DP", "USB_DM"]   # FC v01 (fabricated): USB on the end pins
+# from FC v02 / frame rev 4 Dec 2026 (user): MOTOR_PG removed -> GND; the Pi Zero link is UART0 instead of USB (names from the
+# Pico side: UART0_TX = Pico out -> Pi RX, UART0_RX = Pico in <- Pi TX); the Pico's under-module USB pads are no longer needed
+B2B_J2 = ["ON1", "ON2", "ON3", "GND", "GND", "ON4", "GND", "GND", "UART0_TX", "UART0_RX"]
 B2B_SIGNALS = B2B_J1 + B2B_J2
 assert len(B2B_J1) == len(B2B_J2) == B2B["pins"]
 

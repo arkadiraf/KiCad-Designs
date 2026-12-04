@@ -52,6 +52,7 @@ The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better 
 | GP9 | spare | **TOF_CS** (TMF8829 CSN) |
 | GP0 | spare | **TOF_EN** (shutdown / hard reset; pull-down keeps it off until firmware starts it) |
 | GP1 | MOTOR_PG (spare input, frame has no PG) | **TOF_INT** (open drain, 10 k pull-up; J2.7 no longer wired to the Pico) |
+| J2.7 / J2.9 / J2.10 | MOTOR_PG / USB_DP / USB_DM (USB from TP2 / TP3 under the Pico) | **GND / UART0_TX / UART0_RX** to the Pi Zero via the frame J7 (user 4 Dec: hand-solder only the castellated edge, no pad under the module). **UART0 GPIOs to assign** (GP0 / GP1, with the ToF EN / INT moves: next step) |
 | GP20 | I2C0 SDA: BMP390 + deck VL53L1X | **spare** (open; the only free GPIO) |
 | GP21 | I2C0 SCL | **BARO_CS** (BMP581 CSB on SPI0, 10 k pull-up R1) |
 | others | unchanged | unchanged (SPI0 BMI088, DShot, ON1-4, BOOST_EN, CHG_PG) |

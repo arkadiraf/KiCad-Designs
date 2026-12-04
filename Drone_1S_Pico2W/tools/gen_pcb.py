@@ -1567,7 +1567,7 @@ def frame_silk(board):
                              "R8": ("down", 90, 0.8), "R9": ("down", 90, 0.8), "R10": ("down", 90, 0.8), "C8": ("right", 0, 0.8),   # UVLO stack
                              "C20": ("down", 90, 0.8), "C21": ("down", 90, 0.8), "C22": ("down", 90, 0.8)},   # boost out
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
-                               ("J7", {1: "GND", 2: "D-", 3: "D+", 4: "GND"}, "F")])    # J7 = GND, USB_DM, USB_DP, GND
+                               ("J7", {1: "GND", 2: "RX", 3: "TX", 4: "GND"}, "F")])    # J7 = GND, UART0_RX, UART0_TX, GND (Pico side; old D- / D+ pads)
 
 
 # ---------------------------------------------------------------------------
