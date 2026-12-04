@@ -1155,9 +1155,9 @@ FRAME_CHG_AREAS_REL = [
 FRAME_CHG_VIAS_REL = [("BAT", 3.5, 3.0), ("BAT", 4.4, 3.0)]       # charger BAT zone -> BAT planes
 _U1C = FRAME_PLACE["U1"][:2]
 FRAME_AREAS = [(n, [(_U1C[0] + x, _U1C[1] + y) for x, y in pts]) for n, pts in FRAME_CHG_AREAS_REL] + [
-    ("SW_BST", [(21.4, 1.9), (24.2, 1.9), (24.2, 2.58), (24.75, 2.58), (24.75, 3.1), (24.2, 3.1), (24.2, 3.8),
-                (21.4, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
-    ("5V1", [(26.4, 2.45), (27.9, 2.45), (27.9, -9.1), (26.4, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
+    ("SW_BST", [(18.9, 1.9), (21.7, 1.9), (21.7, 2.58), (22.25, 2.58), (22.25, 3.1), (21.7, 3.1), (21.7, 3.8),
+                (18.9, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
+    ("5V1", [(23.9, 2.45), (25.4, 2.45), (25.4, -9.1), (23.9, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
 ]
 FRAME_AREA_VIAS = [(n, _U1C[0] + x, _U1C[1] + y) for n, x, y in FRAME_CHG_VIAS_REL]
 # extra plane vias for high-current pads: (ref, pad) -> vias
@@ -1596,7 +1596,7 @@ def frame_silk(board):
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
     fixed = [("CHARGER", "B", -19.5, -10.6, 1.2, True, 0), ("PICO SWITCH", "B", 4.0, -8.2, 1.0, True, 0),
-             ("BOOST 5V1", "B", 20.5, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
+             ("BOOST 5V1", "B", 18.0, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
              (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 8.6, 1.2, True, 0), ("< FRONT", "B", -9.0, -10.6, 1.2, False, 0)]
     #   (4 Dec: title and arrow in the free area left of centre - the U2 block sits mid-board now)
