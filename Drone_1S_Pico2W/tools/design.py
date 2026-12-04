@@ -353,11 +353,12 @@ FRAME_PLACE = {
     # orientation (the figure's top edge VIN / SW / PGND = our left side, its CC column = our top row): L2 upright left
     # of U7, SW pad level with the SW pin; output caps stacked below U7 across the VOUT column (pin 9, right) and PGND
     # (pin 1, left); CC (C24 over the CC pin, R20) and EN (R19) in a row above; input caps C19 / C18 in that row out by
-    # L2's BAT end (Fig. 39 C1). 2 mm courtyard gap round U7, 1 mm between the parts (user)
-    "U7": (20, 3, 0, "B"), "L2": (13.96, 4.0, 270, "B"),
-    "C20": (20, -1.79, 180, "B"), "C21": (20, -5.08, 180, "B"), "C22": (20, -8.37, 180, "B"),   # 5V1 (pad 1) right
-    "C24": (19.25, 8.3, 90, "B"), "R20": (21.7, 8.3, 90, "B"), "R19": (24.15, 8.3, 90, "B"),
-    "C19": (13.96, 8.3, 0, "B"), "C18": (9.57, 8.3, 0, "B"),                # input, on BAT (pad 1 left)
+    # L2's BAT end (Fig. 39 C1). 2 mm courtyard gap round U7, 1 mm between the parts (user); block 6 mm right,
+    # midway toward the cell's BAT + tab (user)
+    "U7": (26, 3, 0, "B"), "L2": (19.96, 4.0, 270, "B"),
+    "C20": (26, -1.79, 180, "B"), "C21": (26, -5.08, 180, "B"), "C22": (26, -8.37, 180, "B"),   # 5V1 (pad 1) right
+    "C24": (25.25, 8.3, 90, "B"), "R20": (27.7, 8.3, 90, "B"), "R19": (30.15, 8.3, 90, "B"),
+    "C19": (19.96, 8.3, 0, "B"), "C18": (19.96, 11.25, 0, "B"),      # input, on BAT (pad 1 left); C18 above C19 (user)
 }
 # per ESC header Jk: (TPS22998, VIN cap, CT strap 0R, ON pull-down)
 FRAME_MOTOR_BLOCKS = {"J1": ("U3", "C10", "R15", "R11"), "J2": ("U4", "C11", "R16", "R12"),

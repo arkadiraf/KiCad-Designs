@@ -1151,9 +1151,9 @@ FRAME_AREAS = [
     ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
     ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.9, -4.3), (-40.9, -3.2), (-35.95, -3.2)]),
     ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
-    ("SW_BST", [(15.4, 1.9), (18.2, 1.9), (18.2, 2.58), (18.75, 2.58), (18.75, 3.1), (18.2, 3.1), (18.2, 3.8),
-                (15.4, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
-    ("5V1", [(20.4, 2.45), (21.9, 2.45), (21.9, -9.1), (20.4, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
+    ("SW_BST", [(21.4, 1.9), (24.2, 1.9), (24.2, 2.58), (24.75, 2.58), (24.75, 3.1), (24.2, 3.1), (24.2, 3.8),
+                (21.4, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
+    ("5V1", [(26.4, 2.45), (27.9, 2.45), (27.9, -9.1), (26.4, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
 ]
 FRAME_AREA_VIAS = [("BAT", -31.45, 3.3), ("BAT", -30.55, 3.3)]   # charger BAT zone -> BAT planes (x > -32.1: clear of BT1 pad 2 above)
 # extra plane vias for high-current pads: (ref, pad) -> vias
@@ -1593,7 +1593,7 @@ def frame_silk(board):
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
     fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 11.0, -6.8, 1.0, True, 0),
-             ("BOOST 5V1", "B", 25.5, -3.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
+             ("BOOST 5V1", "B", 20.5, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
              (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 4.8, 1.2, True, 0), ("< FRONT", "B", 0.0, 6.8, 1.2, False, 0)]
     #   (4 Dec: title and arrow up - the U2 block's R8-R10 row and their values sit at y -4.5 .. 2 now)
