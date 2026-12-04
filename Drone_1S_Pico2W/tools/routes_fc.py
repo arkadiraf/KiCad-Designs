@@ -224,3 +224,12 @@ T("I2C_SCL", WC, (5.2, 6.5), (5.525, 6.825), (6.39, 6.825))                     
 T("I2C_SCL", WC, (5.2, 6.5), (4.2, 7.5), (1.6, 7.5), (1.0, 8.1), (1.0, 8.7))      # -> P1.5
 T("I2C_SCL", WC, (5.2, 6.5), (4.8, 6.1), (4.8, 2.6), (4.2, 1.975), (-8.0, 1.975), (-8.6, 1.375), (-8.6, -1.4),
   (-8.0, -2.0), (-6.25, -2.0), layer="F")
+
+
+# ------------------------------------------------------------------ PI_INT (user 4 Dec) -------------------------------
+# GP19 (11.47, +y row) -> via under the Pico (below the In2 3V3 trunk) -> bottom up to R8 pad 1 and on to R7 pad 2
+# (10k pull-up). R8 pad 2 (1k series) -> bottom lane through the gap between P1's pads and J1 (y 13.84, as DSHOT2 on
+# the -y side) -> J1.6. This keeps the top free above the pad row for ON1 / BOOST_EN under DSHOT1.
+T("PI_INT_MCU", 0.25, (11.47, 8.5), (11.47, 6.5), layer="F");                     V("PI_INT_MCU", 11.47, 6.5)
+T("PI_INT_MCU", 0.25, (11.47, 6.5), (11.47, 9.0), (12.04, 9.57), (14.85, 9.57))
+T("PI_INT", 0.25, (12.3, 11.23), (12.3, 11.8), (10.26, 13.84), (-0.4, 13.84), (-1.0, 14.44), (-1.0, 15.0))
