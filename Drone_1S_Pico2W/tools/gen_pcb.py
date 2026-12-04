@@ -1141,21 +1141,25 @@ FRAME_PLANES = ("GND", "BAT")
 # Local B.Cu copper areas (scad mm, bottom side) for the 3 A charger / boost paths at their 0.5 mm-pitch pins (BQ25606 U1
 # at (-35, 0), TPS61235P U7 at (13, 11)); see the placement notes in design.FRAME_PLACE. Each becomes a solid zone and,
 # for the router, copper of its net.
-FRAME_AREAS = [
-    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -3.4), (-31.6, -3.4), (-31.6, -6.3), (-34.3, -6.3),
-                (-34.3, -4.75), (-33.75, -4.75), (-33.75, -2.55), (-34.45, -2.55)]),       # pins 19/20 -> C7.2, L1.1
-    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -4.7), (-26.7, -4.7), (-26.7, -6.2), (-30.6, -6.2), (-30.6, -3.0),
-             (-32.2, -3.0), (-32.2, -0.42), (-32.95, -0.42)]),                               # pins 15/16 -> C3, L1.2, C4
-    # (4 Dec, BQ25606 datasheet 12.1 / Fig. 12-2: L1 beside the SW pins - SW copper ~1.5 mm instead of ~5 mm - and C4 on
-    #  the inductor output; PMID reaches C23 at -40.3)
-    ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
-    ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.9, -4.3), (-40.9, -3.2), (-35.95, -3.2)]),
-    ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
+# charger areas relative to U1 (moved 4 Dec, re-laid out after BQ25606 Fig. 12-2; scad mm offsets, bottom side)
+FRAME_CHG_AREAS_REL = [
+    ("SW_CHG", [(0.6, -2.2), (2.4, -2.2), (2.4, -5.4), (5.0, -5.4), (5.0, -7.0), (2.4, -7.0), (2.4, -7.6), (0.6, -7.6),
+                (0.6, -6.2), (1.2, -6.2), (1.2, -2.6), (0.6, -2.6)]),                  # pins 19/20 -> C7.2, L1.1
+    ("SYS", [(2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.2, -3.3), (8.2, -5.6), (10.8, -5.6), (10.8, -6.8), (7.2, -6.8),
+             (7.2, -3.9), (5.1, -3.9), (5.1, -0.42), (2.05, -0.42)]),                 # pins 15/16 -> C3, L1.2, C4
+    ("BAT", [(2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (6.1, 3.4), (6.1, 0.6)]),   # pins 13/14 -> C5
+    ("PMID", [(-0.95, -2.2), (-0.55, -2.2), (-0.55, -3.9), (-3.7, -3.9), (-3.7, -5.0), (-8.4, -5.0), (-8.4, -3.0),
+              (-0.95, -3.0)]),                                                         # pin 23 -> C2, C23
+    ("VBUS", [(-6.6, -2.65), (-1.1, -2.65), (-1.1, -1.05), (-6.6, -1.05)]),             # pins 24 + 1 -> C1
+]
+FRAME_CHG_VIAS_REL = [("BAT", 3.5, 3.0), ("BAT", 4.4, 3.0)]       # charger BAT zone -> BAT planes
+_U1C = FRAME_PLACE["U1"][:2]
+FRAME_AREAS = [(n, [(_U1C[0] + x, _U1C[1] + y) for x, y in pts]) for n, pts in FRAME_CHG_AREAS_REL] + [
     ("SW_BST", [(21.4, 1.9), (24.2, 1.9), (24.2, 2.58), (24.75, 2.58), (24.75, 3.1), (24.2, 3.1), (24.2, 3.8),
                 (21.4, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
     ("5V1", [(26.4, 2.45), (27.9, 2.45), (27.9, -9.1), (26.4, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
 ]
-FRAME_AREA_VIAS = [("BAT", -31.45, 3.3), ("BAT", -30.55, 3.3)]   # charger BAT zone -> BAT planes (x > -32.1: clear of BT1 pad 2 above)
+FRAME_AREA_VIAS = [(n, _U1C[0] + x, _U1C[1] + y) for n, x, y in FRAME_CHG_VIAS_REL]
 # extra plane vias for high-current pads: (ref, pad) -> vias
 FRAME_FANOUT_N = {("U1", "13"): 2, ("U1", "14"): 2, ("C5", "1"): 2, ("L2", "1"): 4, ("U7", "3"): 1,
                   ("U7", "1"): 3, ("U7", "5"): 1, ("C18", "1"): 2, ("C19", "1"): 2}
@@ -1240,7 +1244,7 @@ def frame_switch_layout(board):
         q = [p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == n][0].GetPosition()
         return pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
     r22, c6 = padk("U1", "22"), padk("C6", "1")
-    tracks.append(("REGN", 0.2, [r22, (r22[0], c6[1] - 0.35)]))
+    tracks.append(("REGN", 0.2, [r22, (r22[0], c6[1] - 0.9), (c6[0], c6[1] - 0.9), c6]))   # down, left to C6 (Fig. 12-2 order)
     p23 = padk("U1", "23")                                             # PMID: the zone cannot neck in between pins 22 / 24
     tracks.append(("PMID", 0.25, [p23, (p23[0], p23[1] + 1.1)]))
     a7, b7 = padk("J10", "A7"), padk("J10", "B7")                      # CHG_DM: A7 / B7 joined round the west pad ends
@@ -1261,9 +1265,8 @@ def frame_switch_layout(board):
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4]))
     vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
     dpv, dmv = (xe + 0.2, b6[1] - 0.75), (xw - 0.6, a7[1] + 0.5)
-    tracks.append(("CHG_DP", 0.2, [dpv, v3], "F"))
-    tracks.append(("CHG_DM", 0.2, [dmv, (dmv[0], dmv[1] - 1.65), (dmv[0] + 1.3, dmv[1] - 2.95),
-                                   (dmv[0] + 3.5, dmv[1] - 2.95), v4], "F"))
+    # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
+    #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
     # the plane via) across the socket's two rows - room for its own via would be under J7 / J8 on the top
     tracks.append(("GND", 0.4, [padk("J5", "2"), padk("J5", "1")]))
@@ -1592,10 +1595,10 @@ def frame_silk(board):
     # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
-    fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", 4.0, -8.2, 1.0, True, 0),
+    fixed = [("CHARGER", "B", -19.5, -10.6, 1.2, True, 0), ("PICO SWITCH", "B", 4.0, -8.2, 1.0, True, 0),
              ("BOOST 5V1", "B", 20.5, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
-             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", -12.0, 0.6, 1.2, True, 0), ("< FRONT", "B", -12.0, -1.6, 1.2, False, 0)]
+             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 8.6, 1.2, True, 0), ("< FRONT", "B", -9.0, -10.6, 1.2, False, 0)]
     #   (4 Dec: title and arrow in the free area left of centre - the U2 block sits mid-board now)
     late = []
     for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre

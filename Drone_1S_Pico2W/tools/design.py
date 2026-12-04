@@ -328,18 +328,27 @@ FRAME_PLACE = {
     #   1-6 (VBUS - D+ D- STAT GND) face -x (USB-C), 7-12 (PG ILIM /CE ICHG TS -) face +y.
     #   Rotation on the bottom: 0 = pad 1 at -x, 180 = +x, 90 = pad 1 at -y, 270 = +y.
     "J10": (-50, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
-    "U1": (-35, 0, 0, "B"),
-    "L1": (-30.9, -5.45, 0, "B"),                                          # SW pad (1) beside the SW pins 19 / 20, SYS pad (2) right (datasheet 12.1 step 2, 4 Dec)
-    "C7": (-34.45, -4.8, 270, "B"),                                       # BTST (pad 1, up) under pin 21, SW (pad 2) below
-    "C6": (-35.5, -8.4, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
-    "C2": (-37.8, -5, 270, "B"), "C23": (-40.3, -5, 270, "B"),        # PMID (pad 1, up) on the PMID zone
-    "C3": (-30.15, -1.6, 0, "B"), "C4": (-26.3, -5.45, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside; C4 on L1's output (step 3)
-    "C5": (-30.15, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
-    "C1": (-39.6, -0.75, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
-    "R4": (-37, 4.6, 90, "B"), "R3": (-35, 4.6, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
-    "R6": (-33, 4.6, 90, "B"), "R5": (-30.15, 7.6, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
-    "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # CC 5.1k, upright pair, values below
-    "D1": (-40.3, 2.3, 180, "B"), "R7": (-40.3, 4.6, 180, "B"),               # STAT LED (K = pad 1 toward pin 5), its resistor
+    # charger moved between the FC headers, left of centre (user 4 Dec): clears the cell's GND - tab for its vias.
+    # Laid out after BQ25606 Fig. 12-2 (mirrored on the bottom): bottom row in pin order C23 / C2 (PMID), C6 (REGN),
+    # C7 (BTST), L1 (SW); right column C5 (BAT), C3 (SYS), L1, C4 on L1's output; top row R4 ILIM, R3 ICHG, R6 / R5
+    # TS; C1 (VBUS), D1 / R7 (STAT) on the left. Courtyards 2 mm round U1, 1 mm between the parts (user).
+    "U1": (-19.5, 0, 0, "B"),
+    "C7": (-19, -6.1, 270, "B"),
+    "C6": (-21.45, -6.1, 270, "B"),
+    "C2": (-24.15, -6.32, 270, "B"),
+    "C23": (-27.1, -6.32, 270, "B"),
+    "C1": (-24.85, -1.25, 90, "B"),
+    "D1": (-25.8, 2.17, 180, "B"),
+    "R7": (-25.8, 6.1, 180, "B"),
+    "C5": (-13, 1.5, 0, "B"),
+    "C3": (-13, -1.45, 0, "B"),
+    "L1": (-13, -6.195, 0, "B"),
+    "C4": (-8.01, -6.195, 0, "B"),
+    "R4": (-21.7, 6.1, 90, "B"),
+    "R3": (-19.25, 6.1, 90, "B"),
+    "R6": (-16.8, 6.1, 90, "B"),
+    "R5": (-14.35, 6.1, 90, "B"),
+    "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # USB-C CC 5.1k, by J10 on the rear tab
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;
     # the printed battery holder gets a pocket for it there (user)
     "TH1": (-28, 11.4, 90, "F"),
