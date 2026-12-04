@@ -81,6 +81,11 @@ no series termination at these speeds.
       identical to `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf` (v1.00, 20 Mar 2017).
 - [ ] **LN03-ZSZ lens assembly**: the datasheet orders it separately from the COB. **Assumed included** with LCSC
       C43496881 (user, 3 Dec); if not, find a lens source before ordering. Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
+- [x] **ToF kept: TMF8829** (user 4 Dec) after checking ST alternatives: VL53L8CX (I/O 1.2 / 1.8 V only, abs max
+      1.98 V: needs level translation from the 3.3 V Pico), VL53L7CX and VL53L5CX (3.3 V I/O, same LGA16 footprint and
+      pinout, but **I2C only**, 15 Hz at 8x8, 3.5 / 4 m). The TMF8829 stays on SPI1 and can run as a simple 8x8 sensor:
+      `CMD_LOAD_CFG_8X8` (5.7 m), `_LONG_RANGE` (11 m), `_HIGH_ACCURACY`; up to 60 Hz at 8x8; 50 mW low-power preset
+      (30 Hz / 5 m) vs 340 mW default (DS001140 Table 6, power table).
 - [x] **PAW3903E1-TXQT + L214-ZSZ lens** (PixArt, datasheet v1.00 20 Jul 2018 in `../Materials`, checked 4 Dec):
       low-light successor of the PMW3901 in the same 6 x 6 mm 28-pin package. **SPI mode 3, fSCLK <= 2 MHz** (RP2350
       1.97 MHz, SPI1 settings unchanged); waits tSWW 10.5 us, tSWR 6 us, tSRW / tSRR 1.5 us, tSRAD 2 us, tBEXIT 500 ns,
