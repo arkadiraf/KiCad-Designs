@@ -329,13 +329,13 @@ FRAME_PLACE = {
     #   Rotation on the bottom: 0 = pad 1 at -x, 180 = +x, 90 = pad 1 at -y, 270 = +y.
     "J10": (-50, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
     "U1": (-35, 0, 0, "B"),
-    "L1": (-31.9, -9.2, 0, "B"),                                           # SW pad (1) next to the SW zone, SYS pad (2) right
+    "L1": (-30.9, -5.45, 0, "B"),                                          # SW pad (1) beside the SW pins 19 / 20, SYS pad (2) right (datasheet 12.1 step 2, 4 Dec)
     "C7": (-34.45, -4.8, 270, "B"),                                       # BTST (pad 1, up) under pin 21, SW (pad 2) below
     "C6": (-35.5, -8.4, 270, "B"),                                         # REGN (pad 1, up): pin 22 drops straight down
     "C2": (-37.8, -5, 270, "B"), "C23": (-40.3, -5, 270, "B"),        # PMID (pad 1, up) on the PMID zone
-    "C3": (-30.15, -1.6, 0, "B"), "C4": (-30.15, -4.3, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside
+    "C3": (-30.15, -1.6, 0, "B"), "C4": (-26.3, -5.45, 0, "B"),             # SYS (pad 1) in the SYS zone, GND outside; C4 on L1's output (step 3)
     "C5": (-30.15, 1.75, 0, "B"),                                           # BAT (pad 1) in the BAT zone, vias above
-    "C1": (-40.3, -0.9, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
+    "C1": (-39.6, -0.75, 90, "B"),                                          # VBUS (pad 1, down) in the VBUS zone
     "R4": (-37, 4.6, 90, "B"), "R3": (-35, 4.6, 90, "B"),             # ILIM, ICHG (pad 1 toward pins 8 / 10)
     "R6": (-33, 4.6, 90, "B"), "R5": (-30.15, 7.6, 90, "B"),             # TS divider: R6 TS-GND, R5 REGN-TS
     "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # CC 5.1k, upright pair, values below
@@ -346,13 +346,13 @@ FRAME_PLACE = {
     # logic rail, all BOTTOM: SW1 on the rear tab beside J10 (actuator out of the rear edge), TPS22810 path at the left
     "SW1": (-47.7, 5, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
     "U2": (-19.5, 13.6, 0, "B"), "D2": (-14.4, 14.4, 180, "B"),
-    "C8": (-18.2, 10.6, 0, "B"), "C9": (-14, 12, 0, "B"),
-    "R8": (-25, 8, 90, "B"), "R9": (-23, 8, 270, "B"), "R10": (-21, 8, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
+    "C8": (-20.4, 10.65, 0, "B"), "C9": (-14, 12, 0, "B"),
+    "R8": (-25, 7.8, 90, "B"), "R9": (-23, 7.8, 270, "B"), "R10": (-21, 7.8, 90, "B"),   # upright row, values below   # R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM over the FC's front-left (x 11..21, y 8..21: clear of J5 and the standoff)
     "U7": (13, 11, 0, "B"), "L2": (18, 11, 180, "B"),           # L2 SW pad (2) next to U7's SW pin (2026-11-29)
     # CC network and EN pull-down in a row left of U7, below J5, values under them (silkscreen, 2026-11-29)
     "C24": (9.6, 9.4, 270, "B"), "R20": (7.6, 9.4, 270, "B"), "R19": (5.6, 9.4, 270, "B"),
-    "C18": (13.1, 15.2, 0, "B"), "C19": (13.1, 17.8, 0, "B"),             # input, on BAT
+    "C18": (13.1, 15.2, 0, "B"), "C19": (13.1, 17.8, 0, "B"),             # input, on BAT (closer would block U7's FB / AGND escape vias)
     # output caps under U7's VOUT pin (bottom row), 5V1 (pad 1) up on the 5V1 zone (2026-11-29)
     "C20": (13.6, 5.9, 270, "B"), "C21": (16.8, 5.9, 270, "B"), "C22": (20, 5.9, 270, "B"),
 }

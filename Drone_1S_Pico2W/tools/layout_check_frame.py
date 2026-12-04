@@ -29,7 +29,8 @@ EXEMPT = {("U1", "GND"),     # BQ25606 exposed pad: thermal vias (datasheet layo
           ("BT1", "GND"), ("BT1", "BAT")}  # cell tabs: current vias in the pads
 ALIGN_OK = {"L1", "C6", "C7"}   # BQ25606 SW / REGN / BTST: placed on the hand copper areas and pin stubs (gen_pcb FRAME_AREAS)
 TURN_OK = {"R7",   # STAT LED resistor: in line with D1 (LED row), not a decoupling cap
-           "L2"}   # boost inductor: SW pad toward U7 SW pin (datasheet layout)
+           "L2",   # boost inductor: SW pad toward U7 SW pin (datasheet layout)
+           "L1"}   # charger inductor: SW pad beside the SW pins 19 / 20 (BQ25606 Fig. 12-2)
 SPACING_OK = {("J10", "SW1")}   # both fixed on the rear tab (user): USB-C opening and the switch knob at the edge
 PREF, MINGAP, SPECIAL_GAP, TOL = 1.0, 0.5, 2.0, 0.05
 

@@ -1142,11 +1142,12 @@ FRAME_PLANES = ("GND", "BAT")
 # at (-35, 0), TPS61235P U7 at (13, 11)); see the placement notes in design.FRAME_PLACE. Each becomes a solid zone and,
 # for the router, copper of its net.
 FRAME_AREAS = [
-    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -7.6), (-33.6, -7.6), (-33.6, -6.3), (-34.3, -6.3),
+    ("SW_CHG", [(-34.45, -2.2), (-32.55, -2.2), (-32.55, -3.4), (-31.6, -3.4), (-31.6, -6.3), (-34.3, -6.3),
                 (-34.3, -4.75), (-33.75, -4.75), (-33.75, -2.55), (-34.45, -2.55)]),       # pins 19/20 -> C7.2, L1.1
-    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -7.6), (-31.3, -7.6), (-31.3, -5.0), (-32.2, -5.0),
-             (-32.2, -0.42), (-32.95, -0.42)]),                                              # pins 15/16 -> C3, C4, L1.2
-    # (4 Dec placement pass: C7 / L1 0.5 / 0.9 mm lower, SW_CHG / SYS reach 0.8 mm further down; PMID to C23 at -40.3)
+    ("SYS", [(-32.95, 0.42), (-29.9, 0.42), (-29.9, -4.7), (-26.7, -4.7), (-26.7, -6.2), (-30.6, -6.2), (-30.6, -3.0),
+             (-32.2, -3.0), (-32.2, -0.42), (-32.95, -0.42)]),                               # pins 15/16 -> C3, L1.2, C4
+    # (4 Dec, BQ25606 datasheet 12.1 / Fig. 12-2: L1 beside the SW pins - SW copper ~1.5 mm instead of ~5 mm - and C4 on
+    #  the inductor output; PMID reaches C23 at -40.3)
     ("BAT", [(-32.95, 0.6), (-32.95, 1.45), (-32.2, 1.45), (-32.2, 3.8), (-29.9, 3.8), (-29.9, 0.6)]),   # pins 13/14, C5
     ("PMID", [(-35.95, -2.2), (-35.55, -2.2), (-35.55, -4.3), (-40.9, -4.3), (-40.9, -3.2), (-35.95, -3.2)]),
     ("VBUS", [(-41.6, -2.65), (-36.1, -2.65), (-36.1, -1.05), (-41.6, -1.05)]),           # pins 24 + 1, C1
@@ -1510,6 +1511,10 @@ def frame_electrical(board):
     # keep-outs; only the thermal grids inside big pads (BQ25606 exposed pad, cell tabs) and the USB-C (J10) may have vias
     keep = frame_courtyards(board)
     n_b0 = len(bvias)
+    dropped = [v for v in bvias if any(_in_poly(k, v[1], v[2]) or
+                                       min(_segd(v[1], v[2], *a, *b) for a, b in zip(k, k[1:] + k[:1])) < 0.3 for k in keep)]
+    if dropped:
+        print("  BAT vias dropped under parts:", [(n, round(x - ORIGIN_X, 2), round(ORIGIN_Y - y, 2)) for n, x, y in dropped])
     bvias = [v for v in bvias if not any(_in_poly(k, v[1], v[2]) or
                                          min(_segd(v[1], v[2], *a, *b) for a, b in zip(k, k[1:] + k[:1])) < 0.3
                                          for k in keep)]
