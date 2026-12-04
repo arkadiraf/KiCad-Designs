@@ -242,3 +242,12 @@ T("PI_INT", 0.25, (12.3, 11.23), (12.3, 11.8), (10.26, 13.84), (-0.4, 13.84), (-
 # GP17 (19.09, +y row) -> J1.4 (3, 15): on top, just past the pad ends, in the lane under DSHOT1 (y 12.35); BOOST_EN
 # gets the lane below (y 11.75).
 T("ON1", 0.25, (19.09, 11.0), (19.09, 11.9), (18.64, 12.35), (3.6, 12.35), (3.0, 12.95), (3.0, 15.0), layer="F")
+
+
+# ------------------------------------------------------------------ ON2 / ON3 / ON4 (user 4 Dec) ----------------------
+# All on top, in lanes just past the Pico pad ends. +y: ON4 (GP22, 1.31) -> J1.9 at y 12.4, above DSHOT4's lane (BOOST_EN
+# later climbs to J1.5 between ON4 and ON1 at x 2.0). -y: nested lanes, inner -> outer = ON3 (y -11.75), CHG_PG (-12.35,
+# routed later), ON2 (-12.95), so no lane crosses another's drop into J2.
+T("ON4", 0.25, (1.31, 11.0), (1.31, 11.8), (0.71, 12.4), (-6.4, 12.4), (-7.0, 13.0), (-7.0, 15.0), layer="F")
+T("ON2", 0.25, (19.09, -11.0), (19.09, -12.5), (18.64, -12.95), (3.6, -12.95), (3.0, -13.55), (3.0, -15.0), layer="F")
+T("ON3", 0.25, (1.31, -11.0), (1.31, -11.3), (0.86, -11.75), (-6.4, -11.75), (-7.0, -12.35), (-7.0, -15.0), layer="F")
