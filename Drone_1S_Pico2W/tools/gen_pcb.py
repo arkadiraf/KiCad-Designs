@@ -1938,7 +1938,7 @@ def gnd_pours(board):
         print(f"  zone fill deferred to kicad-cli ({e})")
 
 
-def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4, avoid=()):
+def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4, avoid=(), off_parts=()):
     """GND stitching vias on a grid wherever no foreign copper, hole or edge is near: they tie the two GND pours
     together and reach pour islands that tracks have cut off. Returns the number placed."""
     import numpy as np
@@ -1966,6 +1966,13 @@ def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4, avoid=()):
             a_, b_ = t.GetStart(), t.GetEnd()
             obst.append(("seg", (pcbnew.ToMM(a_.x), pcbnew.ToMM(a_.y), pcbnew.ToMM(b_.x), pcbnew.ToMM(b_.y),
                                  pcbnew.ToMM(t.GetWidth()) / 2), 0.25))
+    for fp in board.GetFootprints():             # no vias under these parts (placement rule; layout_check_fc.py)
+        if fp.GetReference() in off_parts:
+            c_ = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd)
+            if c_.OutlineCount():
+                bb_ = c_.BBox()
+                obst.append(("core", (pcbnew.ToMM(bb_.GetLeft()) - 0.05, pcbnew.ToMM(bb_.GetTop()) - 0.05,
+                                      pcbnew.ToMM(bb_.GetRight()) + 0.05, pcbnew.ToMM(bb_.GetBottom()) + 0.05), 0))
     outline = [to_kicad(x, y) for x, y in board_outline_pts()]
     def inside(x, y):
         c = False
@@ -1985,7 +1992,9 @@ def stitch_vias(board, pitch=1.2, d=0.6, drill=0.3, spacing=2.4, avoid=()):
                 continue
             ok = True
             for kind, o, c in obst:
-                if kind == "box":
+                if kind == "core":
+                    ok = not (o[0] < x < o[2] and o[1] < y < o[3])
+                elif kind == "box":
                     x0, y0, x1, y1 = o
                     dd = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1))
                     ok = dd >= r + c
@@ -2021,8 +2030,18 @@ def fc_electrical(board):
     if "geom" in sys.argv:
         export_geom(board, nets, FC_GEOM)
     if "finish" in sys.argv:
-        import_routes(board, FC_ROUTES)
-        print(f"  GND stitching vias: {stitch_vias(board)}")
+        if os.path.exists(FC_ROUTES):            # FC v01 is fully hand-routed (routes_fc.py, 4 Dec): no router pass
+            import_routes(board, FC_ROUTES)
+        off = [f.GetReference() for f in board.GetFootprints()
+               if f.GetReference() not in ("U1", "J1", "J2") and not f.GetReference().startswith("H")]
+        print(f"  GND stitching vias: {stitch_vias(board, off_parts=off)}")
+        # J1.1 / J2.1 GND: the PI_INT / DSHOT2 bottom lanes pass right beside them, leaving one thermal spoke; connect
+        # the header GND pins solid (as on In1)
+        for f in board.GetFootprints():
+            if f.GetReference() in ("J1", "J2"):
+                for pd in f.Pads():
+                    if pd.GetNetname() == "GND":
+                        pd.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
         gnd_pours(board)
 
 
