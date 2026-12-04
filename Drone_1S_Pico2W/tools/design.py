@@ -273,14 +273,19 @@ FRAME_CONN = [
     # x = +8.9, PWR at x = +21.5; J7 sits under the data port, just outside the Pi (edge y = -15, ports to -16),
     # clear of the cover rails (|y| <= 15.45) and of the frame side edge (y = -22).
     ("J7", "Connector_JST", "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical",
-     "Pi UART: GND, RX, TX, GND", (-14.5, 18.8), 0),
+     "Pi UART: GND, RX, TX, GND", (-4.05, 18.8), 0),
     # 2026-12-04 (user): the link is UART0 now (J6.9 / 10), so J7 moves to the Pi's 40-pin header side (+y edge, header
     # pin 1 at the SD / rear end: TXD pin 8, RXD pin 10 at about x -16.5 / -14), next to J8 (Pi 5.1 V, x -7 .. -5):
     # courtyard 1.1 mm clear of J8, clear of the cover boss H_CV1 (-24, 17.5) and of the frame edge (y = 22).
+    # 2026-12-04 (user): J7 + J8 centred as a pair on the +y frame edge (x 0): J7 courtyard x -7.99 .. -0.11, 1.1 mm gap,
+    # J8 courtyard 0.99 .. 7.99 (pad 1 at FRAME_J8); J8 leaves the scad's two JST-PH holes (OpenSCAD model to follow).
 ]
 
 
 # ---------------------------------------------------------------------------
+FRAME_J8 = (3.49, 19.0)     # J8 Pi 5.1 V pad 1 (centred pair with J7, user 4 Dec; was the scad holes at x -7 / -5)
+
+
 # Frame (power board) bill of materials - the electrical parts still to place.
 # Already on the board: BT1 tabs, J1-J4 ESC headers, J5/J6 FC sockets, J7 Pi USB,
 # J8 Pi 5.1 V, mounting holes. Values from the design doc (Materials/); the ones

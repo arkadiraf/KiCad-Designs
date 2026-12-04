@@ -1072,16 +1072,15 @@ def build_frame():
         fp.SetPosition(VS(x, y))
         fp.SetOrientationDegrees(rot)
         board.Add(fp)
-    ph = sorted(dropped, key=lambda h: h["x"])                 # J8 Pi 5.1 V: JST-PH on the scad's two holes
-    assert len(ph) == 2 and abs(ph[0]["y"] - ph[1]["y"]) < 0.01
+    # J8 Pi 5.1 V (JST-PH): centred with J7 on the +y edge (user 4 Dec), pad 1 at design.FRAME_J8; the scad's two JST-PH
+    # holes (the old J8 spot) are dropped from the outline import and left without copper
+    from design import FRAME_J8
     fp = load_fp("Connector_JST", "JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical")
     fp.SetReference("J8")
     fp.SetValue("Pi 5.1 V: 5V1, GND")
     fp.Reference().SetLayer(pcbnew.F_Fab)
     board.Add(fp)
-    fp.SetPosition(VS(ph[0]["x"], ph[0]["y"]))                 # pad 1 is the footprint origin
-    p2 = [p for p in fp.Pads() if p.GetNumber() == "2"][0].GetPosition()
-    assert abs(p2.x - VS(ph[1]["x"], 0).x) < mm(0.01) and abs(p2.y - VS(0, ph[1]["y"]).y) < mm(0.01), "J8 pads off the DXF holes"
+    fp.SetPosition(VS(*FRAME_J8))                              # pad 1 is the footprint origin
 
     # --- frame circuit parts (FRAME_BOM), first-pass placement for review ---
     place_frame_parts(board)
@@ -1119,7 +1118,7 @@ def build_frame():
     frame_electrical(board)
     # 4 layers: every GND / BAT via reaches its inner plane, so the FC's "dangling GND via" pruning must not run
     c = finish(board, pcb, name, prune_vias=False)
-    print(f"  imported {len(holes)} holes from the DXF; the {len(dropped)} JST-PH holes carry J8 (Pi 5.1 V)")
+    print(f"  imported {len(holes)} holes from the DXF; the {len(dropped)} JST-PH holes dropped (J8 moved, 4 Dec)")
     return c
 
 
