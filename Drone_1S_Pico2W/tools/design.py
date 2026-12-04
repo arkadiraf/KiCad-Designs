@@ -144,23 +144,28 @@ FC = dict(
     # SPI0 pins; C1 moved to the VDD pin side; C2 turned so its 3V3_SENS pad faces the BMP390 supply pins.
     sensors=[
         ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", "BMI088", (0.0, 0.0), 180),
-        ("C1", "Capacitor_SMD", "C_0603_1608Metric", "100n", (0.5, 3.45), 90),
-        ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm", "BMP390", (-6.0, 0.0), 0),   # BMP388 obsolete -> BMP390, same footprint
-        ("C2", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, 2.1), 180),
+        ("C1", "Capacitor_SMD", "C_0603_1608Metric", "100n", (0.5, 4.3), 90),      # VDD pin 3 column, 1 mm off U2 (4 Dec)
+        ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", "BMP581", (-6.0, 0.0), 0),   # BMP390 -> BMP581 (review 32, 4 Dec)
+        ("C2", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, 3.1), 0),    # VDD, 1 mm off U3 (4 Dec)
+        # 4 Dec (review decision 16 + BMP581 Fig. 26): one 100 nF per supply pin; C4 below the BMI088 signal row, past
+        # its escape vias (y -2.6 / -3.7), C5 below the BMP581 at its VDDIO corner (pin 1, -y side), as FC v02
+        ("C4", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-0.5, -5.6), 0),
+        ("C5", "Capacitor_SMD", "C_0603_1608Metric", "100n", (-6.0, -3.1), 0),
     ],
     # Support parts added for routing (user 2026-11-28): [ref, lib, footprint, value, (x, y) scad, rotation, side]
     passives=[
-        ("L1", "Inductor_SMD", "L_0603_1608Metric", "1uH", (-11.8, 4.0), 0, "B"),      # 3V3 -> 3V3_SENS filter (Bolt)
-        ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-8.6, 4.0), 0, "B"),     # 3V3_SENS bulk
-        ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 5.8), 0, "B"),      # I2C SDA pull-up (on the I2C path)
-        ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 7.3), 0, "B"),      # I2C SCL pull-up
+        # 4 Dec (review decisions 29 / 31): spacing for hand assembly; C2 L1 R3-R6 R8 turned by the air-wire check, 2 mm round the BMI088 / BMP581 for other parts
+        ("L1", "Inductor_SMD", "L_0603_1608Metric", "1uH", (-11.5, 5.0), 270, "B"),     # 3V3 -> 3V3_SENS filter (Bolt)
+        ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-8.95, 5.0), 90, "B"),   # 3V3_SENS bulk
+        ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (3.0, 6.0), 90, "B"),      # I2C SDA pull-up (P1 pin 4 column)
+        ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (5.55, 6.0), 90, "B"),     # I2C SCL pull-up
         # header remap (user 4 Dec): each series / pull resistor on the bottom right under its Pico pin
-        ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (14.01, 10.4), 270, "B"),    # PI_INT pull-up (GP19), +y prong
-        ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (11.47, 10.4), 270, "B"),     # PI_INT 1k series GP19 -> J1.6
-        ("R3", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, 10.4), 270, "B"),    # DSHOT1 (J1.3) <- GP16
-        ("R4", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, -10.4), 90, "B"),    # DSHOT2 (J2.3) <- GP15
-        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (-19.01, -10.4), 90, "B"),   # DSHOT3 (J2.10) <- GP2
-        ("R6", "Resistor_SMD", "R_0603_1608Metric", "100", (-12.5, 10.4), 270, "B"),    # DSHOT4 (J1.10) <- GP27 (P1 under GP27)
+        ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (14.85, 10.4), 270, "B"),    # PI_INT pull-up (GP19), +y prong
+        ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (12.3, 10.4), 90, "B"),      # PI_INT 1k series GP19 -> J1.6
+        ("R3", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, 10.4), 90, "B"),    # DSHOT1 (J1.3) <- GP16
+        ("R4", "Resistor_SMD", "R_0603_1608Metric", "100", (21.63, -10.4), 270, "B"),    # DSHOT2 (J2.3) <- GP15
+        ("R5", "Resistor_SMD", "R_0603_1608Metric", "100", (-19.01, -10.4), 270, "B"),   # DSHOT3 (J2.10) <- GP2
+        ("R6", "Resistor_SMD", "R_0603_1608Metric", "100", (-12.5, 10.4), 90, "B"),    # DSHOT4 (J1.10) <- GP27 (P1 under GP27)
     ],
     # J9 SWD, NOT POPULATED: JST-SH 3 (Raspberry Pi 3-pin debug connector style: SWCLK, GND,
     # SWDIO) on the FC bottom at the rear edge, wired from the Pico's SWD pads. Its opening faces

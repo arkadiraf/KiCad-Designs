@@ -67,3 +67,12 @@ the Pico castellations. First power through the frame's J5 / J6 or a bench suppl
 1. **Bottom:** C1 and J3 (Qwiic, opening to the rear edge), stencil + hot plate, or iron.
 2. **Top:** J1 / J2 Sullins sockets by iron (nylon bodies: no hot plate). Plug them onto an FC's untrimmed P1 / P2 while
    soldering so the rows stay aligned.
+
+## Assembly notes (review decisions 21 / 24, recorded 4 Dec 2026)
+
+* **FC P1 / P2 posts: keep them full length** (3.20 mm, fits the Qwiic deck) until a Flow deck is actually used; trimming
+  to ~1.9 mm for the Flow deck cannot be undone.
+* **Frame J8 (Pi 5.1 V):** prefer soldering the Pi's power wires straight to the J8 pads over fitting the JST PH (2 A
+  contact rating vs the boost's 2.44 A limit).
+* **FC v01 revision (4 Dec) and FC v02:** reflow the bottom (sensor) side first, then hand-solder only the Pico 2 W's
+  castellated edge pads; no pad under the module is used.

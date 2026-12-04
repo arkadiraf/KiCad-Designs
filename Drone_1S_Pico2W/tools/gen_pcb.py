@@ -1676,7 +1676,7 @@ def build_fc():
     seg(board, VS(-6, -13), VS(6, -13), top, 0.3)
     seg(board, VS(6, -13), VS(4, -11.5), top, 0.3)
     seg(board, VS(6, -13), VS(4, -14.5), top, 0.3)
-    text(board, FC["silk_name"], VS(0, -12.9), pcbnew.F_SilkS, 0.8, 0.15)  # strip between the Pico and J2 (J1 side: DShot resistors)
+    # top board name: placed by silk_pass after the pin names (FC_SILK late), 4 Dec
     text(board, FC["silk_name"], VS(*FC_NAME_BOTTOM), pcbnew.B_SilkS, 0.8, 0.15, rot=90)
     text(board, "< FRONT", VS(17.5, -10.0), pcbnew.B_SilkS, 0.8, 0.15)    # reads from below: front is to the left
     fc_electrical(board)
@@ -2021,7 +2021,16 @@ def fc_electrical(board):
 
 FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: room for the J9 SWD pinout, 2026-11-29)
 # FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
-FC_SILK = dict(labels={"U1": ""}, dnp=fc_design.DNP)   # J9 / SW1 removed; DShot resistors apart, own values (4 Dec)
+# 4 Dec (review decisions 18 / 19): power pins named at J1 / J2 (new header) and P1 / P2; FRONT arrow on the top too;
+# TOP / BOTTOM side labels. fixed: (text, side, scad x, y, size, bold, angle), moved to the nearest free spot.
+FC_SILK = dict(labels={"U1": ""}, dnp=fc_design.DNP,   # J9 / SW1 removed; DShot resistors apart, own values (4 Dec)
+               pad_labels=[("J1", 1, "GND", "F", 0.8), ("J1", 2, "GND", "F", 0.8), ("J2", 1, "GND", "F", 0.8),
+                           ("J2", 2, "GND", "F", 0.8), ("J2", 5, "VSYS", "F", 0.8),   # J2.5 + J2.6 = VSYS: one name
+                           ("P1", 1, "3V3", "B", 0.8), ("P1", 10, "GND", "B", 0.8), ("P2", 9, "VSYS", "B", 0.8)],
+               late=[("FRONT >", "F", [18.5, 18.5, 22.0, 22.0], [-12.6, 12.6, -13.5, 13.5], 0.8, True, 0),
+                     ("TOP", "F", [-15.0, 15.0, -15.0, 15.0], [12.9, 12.9, -12.9, -12.9], 0.8, True, 0),
+                     ((FC["silk_name"], "PICO FC V01"), "F", [0.0, 0.0, -14.0, 14.0], [12.9, -12.9, 12.9, -12.9], 0.8, False, 0),
+                     ("BOTTOM", "B", [-17.4, 17.5, -17.4], [-9.0, 6.0, 9.0], 0.8, True, 90)])
 
 
 def silk_only(which):
