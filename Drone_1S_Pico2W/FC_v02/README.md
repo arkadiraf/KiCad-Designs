@@ -81,6 +81,16 @@ no series termination at these speeds.
       identical to `../Materials/PMW3901MB-TXQT_PixArt_datasheet.pdf` (v1.00, 20 Mar 2017).
 - [ ] **LN03-ZSZ lens assembly**: the datasheet orders it separately from the COB. **Assumed included** with LCSC
       C43496881 (user, 3 Dec); if not, find a lens source before ordering. Footprint: 28-pin COB + lens outline from the PixArt datasheet (Fig. 7).
+- [ ] **PAW3903E1-TXQT + L214-ZSZ lens** (PixArt, datasheet v1.00 20 Jul 2018 in `../Materials`, checked 4 Dec):
+      low-light successor of the PMW3901 in the same 6 x 6 mm 28-pin package. **SPI mode 3, fSCLK <= 2 MHz** (RP2350
+      1.97 MHz, SPI1 settings unchanged); waits tSWW 10.5 us, tSWR 6 us, tSRW / tSRR 1.5 us, tSRAD 2 us, tBEXIT 500 ns,
+      tNCS-SCLK / tSCLK-NCS 120 ns (PMW3901: 45 / 45 / 20 / 35 us). Product ID 0x49 / inverse 0xB6 = the PMW3901's
+      register map. Supplies VDD 1.8-2.1 V, VDDIO 1.8-3.6 V (VDDIO >= VDD): our 1V8 / 3V3 fit. Pinout = PMW3901 pin for
+      pin (1 / 21 / 29 GND, 2 VDD, 3 VDDIO, 4 VREG, 7 NRESET, 15 MOTION, 16-19 SPI) **except pin 20 = LED_N** (input,
+      active low; NC on the PMW3901; the reference schematic Fig. 7 draws it to GND, Appendix A is not in this brief).
+      Land pattern Fig. 3: 0.65 mm pitch, pads 0.35 x 0.70 (mask 0.45 x 0.75), centre pad 2.40 x 1.90 = our footprint
+      (pads 0.35 x 0.60). Lens 3.08 mm total height, 6 mm frame, 80 mm to infinity, 126 fps (modes 0 / 1), 50 fps
+      (mode 2, 9 lux), 6 mA. Open: pad 20 to GND would make the board fit both sensors.
 - [ ] Future upgrade: PAA3905E1-Q (unavailable on 3 Dec 2026); keep the flow-sensor area and SPI1 / FLOW_CS ready.
       SPI checked 4 Dec (PX4 driver `src/drivers/optical_flow/paa3905`, PixArt_PAA3905_Registers.hpp / paa3905_main.cpp;
       the datasheet host was not reachable from here): **mode 3, 2 MHz** (RP2350: 1.97 MHz), as the PMW3901, so the
