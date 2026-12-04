@@ -154,7 +154,8 @@ FC = dict(
         ("C3", "Capacitor_SMD", "C_0603_1608Metric", "4.7u", (-8.6, 4.0), 0, "B"),     # 3V3_SENS bulk
         ("R1", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 5.8), 0, "B"),      # I2C SDA pull-up (on the I2C path)
         ("R2", "Resistor_SMD", "R_0603_1608Metric", "4.7k", (-2.6, 7.3), 0, "B"),      # I2C SCL pull-up
-        ("R7", "Resistor_SMD", "R_0603_1608Metric", "47k", (-14.0, -7.0), 0, "B"),     # MOTOR_PG pull-up
+        ("R7", "Resistor_SMD", "R_0603_1608Metric", "10k", (-14.0, -7.0), 0, "B"),     # PI_INT pull-up (GP9) (was MOTOR_PG 47k)
+        ("R8", "Resistor_SMD", "R_0603_1608Metric", "1k", (-14.0, -9.55), 0, "B"),     # PI_INT 1k series to J2.7 (user 4 Dec)
         # DShot series resistors on the BOTTOM, one under each Pico pin (GP19 / GP18 / GP17 / GP16 at x 11.47 /
         # 14.01 / 19.09 / 21.63): the pin goes up to a via just outside its land, down to the resistor, and on to J1
         # through the gaps between the Flow deck header pads (routes_fc.py). Under the antenna-notch prongs there is

@@ -1665,46 +1665,7 @@ def build_fc():
         fp.Reference().SetLayer(pcbnew.F_Fab)      # no room for it on the trimmed outline
     text(board, f"FC hangs on 4 M2x20 bolts through {B2B['standoff']:g} mm printed spacers; J1/J2 plug into the frame", VS(0, -19.5), top, 0.6)
 
-    # --- J9 SWD (DNP) on the BOTTOM at the rear edge, opening towards the edge (-x) ---
-    ref, fpn, val, (x, y) = FC["swd"]
-    fp = load_fp("Connector_JST", fpn)
-    fp.SetReference(ref)
-    fp.SetValue(val)
-    fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM)
-    board.Add(fp)
-    fp.Flip(fp.GetPosition(), True)
-    for rot in (0, 90, 180, 270):
-        fp.SetOrientationDegrees(rot)
-        fp.SetPosition(VS(x, y))
-        sig = [p.GetPosition() for p in fp.Pads() if p.GetNumber() != "MP"]
-        mp = [p.GetPosition() for p in fp.Pads() if p.GetNumber() == "MP"]
-        mx = sum(v.x for v in mp) / len(mp)
-        sx = sum(v.x for v in sig) / len(sig)
-        if mx < sx and abs(mp[0].x - mp[1].x) < mm(0.01):     # mounting pads (the opening) nearer the rear edge
-            break
-    else:
-        raise AssertionError("J9: no orientation puts its opening at the rear edge")
-    fp.Reference().SetLayer(pcbnew.B_Fab)
-    fp.Value().SetVisible(False)
-
-    # --- SW1 BOOTSEL button on the BOTTOM next to J9, pressed from below (Pico TP6 -> GND) ---
-    ref, lib, fpn, val, (x, y), rot = FC["bootsel"]
-    fp = load_fp(lib, fpn)
-    fp.SetReference(ref)
-    fp.SetValue(val)
-    board.Add(fp)
-    fp.Flip(fp.GetPosition(), True)
-    fp.SetOrientationDegrees(rot)
-    fp.SetPosition(VS(x, y))
-    fp.Reference().SetLayer(pcbnew.B_Fab)
-    fp.Reference().SetPosition(VS(x, y + 1.9))      # Fab ref above the body, the BOOT silk below it
-    fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.6), mm(0.6)))
-    for g in fp.GraphicalItems():                    # the footprint's own ${REFERENCE} Fab text sits on BOOT
-        if isinstance(g, getattr(pcbnew, "FP_TEXT", pcbnew.PCB_TEXT)) and g.GetText() == "${REFERENCE}":
-            g.SetVisible(False)
-    fp.Value().SetVisible(False)
-    assert all(p.IsOnLayer(pcbnew.B_Cu) for p in fp.Pads())
-    text(board, "BOOT", VS(x, y - 2.5), pcbnew.B_SilkS, 0.8, 0.15)
+    # J9 SWD and SW1 BOOTSEL removed (user 4 Dec: castellated-only hand assembly; the Pico's own button and pads)
 
     # --- guides ---
     poly(board, rect_s(dcx, dcy, *FC["deck_board"]), bot, 0.15)
@@ -2060,9 +2021,8 @@ def fc_electrical(board):
 
 FC_NAME_BOTTOM = (-17.4, 0.0)      # board name on the FC bottom (was -18.5: room for the J9 SWD pinout, 2026-11-29)
 # FC silkscreen: the four DShot resistors (identical 100R, on the antenna-notch prongs) share one label
-FC_SILK = dict(labels={"U1": "", "SW1": "", "J9": "SWD", "R3": "", "R4": "", "R5": "", "R6": ""}, dnp=fc_design.DNP,
-               no_pin1={"SW1"}, fixed=[("4x 100R", "B", 16.5, 12.4, 0.8, False, 0)],
-               pin_rows=[("J9", {1: ("SWCLK", "CLK"), 2: "GND", 3: ("SWDIO", "DIO")}, "B")])   # fc_design: J9 = SWCLK, GND, SWDIO
+FC_SILK = dict(labels={"U1": "", "R3": "", "R4": "", "R5": "", "R6": ""}, dnp=fc_design.DNP,
+               fixed=[("4x 100R", "B", 16.5, 12.4, 0.8, False, 0)])   # J9 / SW1 removed (user 4 Dec)
 
 
 def silk_only(which):
