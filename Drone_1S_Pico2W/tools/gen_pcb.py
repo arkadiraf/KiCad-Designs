@@ -34,7 +34,8 @@ BUILD = os.path.join(ROOT, "build")
 KFP = next(p for p in ("C:/Program Files/KiCad/10.0/share/kicad/footprints", "/usr/share/kicad/footprints")
            if os.path.isdir(p))
 
-KICAD_CLI = "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe"
+KICAD_CLI = next((p for p in ("C:/Program Files/KiCad/10.0/bin/kicad-cli.exe", "/usr/bin/kicad-cli") if os.path.isfile(p)),
+                 "C:/Program Files/KiCad/10.0/bin/kicad-cli.exe")   # Windows install, or the KiCad 10 Linux rootfs
 mm = pcbnew.FromMM
 
 
@@ -1062,7 +1063,7 @@ def build_frame():
         fp.Value().SetVisible(False)
 
     # --- connectors to the Pi Zero 2 W on the frame top ---
-    for ref, lib, fpn, val, (x, y), rot in FRAME_CONN:          # J7 Pi USB, J9 SWD (DNP)
+    for ref, lib, fpn, val, (x, y), rot in FRAME_CONN:          # J7 Pi UART (was USB), J9 SWD (DNP)
         fp = load_fp(lib, fpn)
         fp.SetReference(ref)
         fp.SetValue(val)
@@ -1536,7 +1537,7 @@ def frame_zones(board, zones):
 def frame_silk(board):
     """Hand-assembly silkscreen of the frame (AGENTS.md 5a). Parts are on the bottom except BT1, TH1, J7, J8."""
     import frame_design as fd
-    labels = {"BT1": "", "J10": "", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi USB", "J8": "Pi 5V1",
+    labels = {"BT1": "", "J10": "", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi UART", "J8": "Pi 5V1",
               "SW1": "", "TH1": "NTC", "R10": "(1.27M)", **{f"J{k}": "" for k in range(1, 5)},
               **{u: "" for u, *_ in FRAME_MOTOR_BLOCKS.values()}}
     esc = {n: fd.ESC_PAD_ROLE[n].split()[0] for n in range(1, 5)}   # XSD7A pad at J1-J4 pads 1-4: "+", "S", "-", "-"

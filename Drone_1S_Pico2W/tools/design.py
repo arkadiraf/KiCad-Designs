@@ -264,7 +264,7 @@ assert len(B2B_J1) == len(B2B_J2) == B2B["pins"]
 # Frame-top connectors to the Pi Zero 2 W (design doc: 5.1 V separately, UART + status on
 # a 4-pin JST-SH with 1 k series resistors). [ref, lib, footprint, value, (x, y), rotation]
 FRAME_CONN = [
-    # J7 Pi USB: the Pi Zero 2 W is the USB host for the Pico (programming with picotool,
+    # J7 Pi link (v01 text: USB; since 4 Dec UART0, see below): the Pi Zero 2 W was the USB host for the Pico (programming with picotool,
     # USB serial link, boot/shutdown handshake). No VBUS: the Pico runs from VSYS, and VBUS
     # would back-feed VSYS through the Pico's Schottky. 4 pins (GND, D-, D+, GND) so it cannot be
     # confused with the 3-pin SWD connector J9.
@@ -273,7 +273,10 @@ FRAME_CONN = [
     # x = +8.9, PWR at x = +21.5; J7 sits under the data port, just outside the Pi (edge y = -15, ports to -16),
     # clear of the cover rails (|y| <= 15.45) and of the frame side edge (y = -22).
     ("J7", "Connector_JST", "JST_SH_BM04B-SRSS-TB_1x04-1MP_P1.00mm_Vertical",
-     "Pi USB: GND, D-, D+, GND", (8.9, -18.8), 0),
+     "Pi UART: GND, RX, TX, GND", (-14.5, 18.8), 0),
+    # 2026-12-04 (user): the link is UART0 now (J6.9 / 10), so J7 moves to the Pi's 40-pin header side (+y edge, header
+    # pin 1 at the SD / rear end: TXD pin 8, RXD pin 10 at about x -16.5 / -14), next to J8 (Pi 5.1 V, x -7 .. -5):
+    # courtyard 1.1 mm clear of J8, clear of the cover boss H_CV1 (-24, 17.5) and of the frame edge (y = 22).
 ]
 
 
