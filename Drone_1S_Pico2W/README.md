@@ -54,7 +54,6 @@ summed, no spares) and *Stock* (sample-book values). J5/J6 also appear in the FC
 | 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov), **frame routed** (30 Nov, see "Frame routing" below); frame fab outputs next |
 
 ![frame](docs/frame_stage1.png)
-![fc](docs/fc_stage1.png)
 
 Guides: **Dwgs.User** shows top-side parts (props, cell, Pi Zero, Pico). **Cmts.User** shows
 bottom-side parts (FC module outline on the frame, Crazyflie deck rows on the FC). Edit them freely.
@@ -377,7 +376,14 @@ The documents are in `Materials/`, with text extracts in `Materials/extracted/`.
 
 ## FC routing (stages 2-4, 28 Nov 2026)
 
-![FC top](docs/fc_v01_top.png) ![FC bottom](docs/fc_v01_bottom.png)
+> **4 Dec update:** FC v01 is now a 4-layer board (In1 solid GND, In2 power + signals), fully hand-routed in
+> `tools/routes_fc.py` (no router pass) after the header remap. Finished board: DRC 0 violations, 0 unconnected, no vias
+> under parts. Renders and the layer sheet: `FC/docs/render/`; one picture per routing step (power, decoupling, sensor
+> escapes, DShot, SPI, UART, I2C, PI_INT, ON1-4, BOOST_EN / CHG_PG): `FC/docs/routing/`. The 28 Nov notes below describe
+> the earlier 2-layer routing; the fab outputs in `fabrication/fc/` are from that version and need regenerating.
+
+![FC top](FC/docs/render/fc1_render_top.png) ![FC bottom](FC/docs/render/fc1_render_bottom.png)
+![FC layers](FC/docs/render/fc1_layers.png)
 
 **Result:** 2 layers, 1.6 mm, routed and poured; DRC **0 violations, 0 unconnected** (KiCad 10, kicad-cli),
 `NETLIST OK`, `MATING OK`. Accepted DRC warnings: SW1's boss hole in the Pico courtyard, four one-sided escape vias at
@@ -418,8 +424,8 @@ later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm 
 
 ## Frame routing (stages 2-4, 30 Nov 2026)
 
-![Frame top](docs/frame_v01_top.png) ![Frame bottom](docs/frame_v01_bottom.png)
-![Frame inner layers](docs/frame_inner.png)
+> **4 Dec:** the frame is placement-only again (header remap, J7 / J8 moved); this routing is to be redone, and its
+> renders were removed.
 
 **Result:** 4 layers, routed and poured; all 247 pads have the schematic's net, 0 unconnected (KiCad 10.0.8
 `kicad-cli`, 30 Nov). DRC: **8 errors**, all hole clearance at the USB-C J10: the stock `USB4105-xx-A` footprint
@@ -510,7 +516,7 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
 
 `tools/render.py` (kicad-cli 3D renderer + PDF plots; these frame renders are from before routing, see "Frame routing" for the routed board):
 
-![FC iso](docs/fc_v01_iso.png) ![Qwiic deck iso](docs/qwiic_deck_iso.png)
+![FC iso](FC/docs/render/fc1_render_iso_bottom.png) ![Qwiic deck iso](docs/qwiic_deck_iso.png)
 ![Frame iso](docs/frame_iso.png)
 ![Frame top](docs/frame_place_top.png) ![Frame bottom](docs/frame_place_bottom.png)
 

@@ -58,5 +58,5 @@ for n in sorted(names, key=lambda n: -sum(1 for _ in nets[n])):
     if len(nets[n]) < 2:
         continue
     g.rectangle([tx, ty + 5, tx + 30, ty + 15], fill=col[n]); g.text((tx + 40, ty), f"{n} ({len(nets[n])})", fill=(0, 0, 0), font=F(20)); ty += 26
-out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "FC", "docs", "fc1_airwires.png")
+out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "FC", "docs", "routing", "fc1_airwires.png")
 im.save(out); print(out, im.size, round(total))

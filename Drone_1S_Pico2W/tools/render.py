@@ -2,11 +2,11 @@
 """Render docs/*.png from the boards (run from tools/ with the normal Python; needs kicad-cli, PyMuPDF, Pillow).
 
 3D (kicad-cli pcb render, high quality):
-    docs/fc_v01_top.png, fc_v01_bottom.png, fc_v01_iso.png
+    (FC v01 renders: FC/docs/render/, made with kicad-cli pcb render after the 4-layer re-route, 4 Dec)
     docs/qwiic_deck_top.png, qwiic_deck_bottom.png, qwiic_deck_iso.png
     docs/frame_place_top.png, frame_place_bottom.png, frame_iso.png       (frame: placed, not routed yet)
 2D sheets, copper + silkscreen + outline (kicad-cli pcb export pdf -> PyMuPDF), bottom side mirrored (seen from below):
-    docs/fc_stage1.png, docs/frame_stage1.png
+    docs/frame_stage1.png
 Replaces the cairosvg version (cairosvg isn't installed on the Windows build machine).
 """
 import os
@@ -78,17 +78,14 @@ def sheet(items, out, height):
 
 
 if __name__ == "__main__":
-    for board, name in (("fc", "fc_v01"), ("deck", "qwiic_deck"), ("frame", "frame_place")):
+    for board, name in (("deck", "qwiic_deck"), ("frame", "frame_place")):
         render3d(board, f"{name}_top.png", "top")
         render3d(board, f"{name}_bottom.png", "bottom")
-    render3d("fc", "fc_v01_iso.png", rotate="-40,0,30", zoom=0.9)
     render3d("deck", "qwiic_deck_iso.png", rotate="-40,0,30", zoom=0.6)
     render3d("frame", "frame_iso.png", rotate="-40,0,30", zoom=0.95)
     top = "Edge.Cuts,F.Cu,F.Silkscreen,F.Mask"
     bot = "Edge.Cuts,B.Cu,B.Silkscreen,B.Mask"
-    sheet([(plot2d("fc", top, False), "FC TOP (Pico 2 W, J1 / J2 to the frame)"),
-           (plot2d("fc", bot, True), "FC BOTTOM, seen from below (sensors, deck headers, SWD)")], "fc_stage1.png", 1100)
     sheet([(plot2d("frame", top, False, 200), "FRAME TOP (cell tabs, NTC, Pi connectors)"),
            (plot2d("frame", bot, True, 200), "FRAME BOTTOM, seen from below (charger, switches, boost, ESC seats)")],
           "frame_stage1.png", 1500)
-    print("rendered docs/: fc_v01_*, qwiic_deck_*, frame_place_*, frame_iso, fc_stage1, frame_stage1")
+    print("rendered docs/: qwiic_deck_*, frame_place_*, frame_iso, frame_stage1")
