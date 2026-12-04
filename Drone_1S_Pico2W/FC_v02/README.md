@@ -58,6 +58,22 @@ The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better 
 No GPIO is left for the PMW3901 MOTION / NRESET: NRESET gets a pull-up (as on the Flow deck, where RESET and MOTION
 are not fitted), MOTION stays open and the firmware polls the motion burst over SPI.
 
+## Bus clocks (checked 4 Dec 2026 against the datasheets in `../Materials`)
+
+RP2350 SPI clock = clk_peri / (CPSDVSR x (1 + SCR)), CPSDVSR even; clk_peri = 150 MHz (Pico 2 W default), so the
+clock steps are 75 / n MHz. `spi_set_baudrate()` takes the fastest step at or below the request.
+
+| Sensor | Bus | Datasheet max | SPI mode | Set in firmware | Notes |
+|---|---|---|---|---|---|
+| BMI088 (U2) | SPI0, alone | **10 MHz** (25 pF on SDO; BST-BMI088-DS001 table 12) | 0 or 3 (auto) | 9.375 MHz (150 / 16) | accel reads need the dummy byte |
+| TMF8829 (U4) | SPI1, shared | **20 MHz** (DS001140 fSPI, tSPI_H / L >= 20 ns) | **0** | 18.75 MHz (150 / 8) | first command selects SPI; MISO Hi-Z when CSN high |
+| PMW3901 (U5) | SPI1, shared | **2 MHz** (fSCLK, 50 % duty) | **3** (data out on SCLK falling, in on rising) | 1.97 MHz (150 / 76) | throughput set by the waits (tSRAD 35 us, tSWW / tSWR 45 us, tSRW / tSRR 20 us), not the clock; MISO Hi-Z 500 ns after NCS high |
+| BMP581 (U3) | I2C0 | 3.4 MHz HS; Fm+ 1 MHz (datasheet not in Materials yet) | - | **400 kHz** | 4.7 k pull-ups (R1 / R2) suit 400 kHz; 1 MHz would want ~2.2 k |
+
+SPI1 is shared: the driver sets format **and** speed before each chip-select (TMF8829 mode 0 @ 18.75 MHz, PMW3901
+mode 3 @ 1.97 MHz), with both CS high while it switches (SCLK idle level changes with CPOL). Traces of a few cm need
+no series termination at these speeds.
+
 ## Open items
 
 - [x] **PMW3901MB-TXQT source** (user, 3 Dec): **LCSC C43496881** (PixArt, COB-28). The uploaded datasheet is
