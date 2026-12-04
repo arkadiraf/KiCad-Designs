@@ -1544,6 +1544,9 @@ def frame_silk(board):
     pad_labels = [(f"J{k}", n, txt, s, 1.0) for k in range(1, 5) for n, txt in esc.items() for s in ("F", "B")]
     pad_labels += [("BT1", 1, "+", "F", 2.5), ("BT1", 2, "-", "F", 2.5),          # cell tabs: pad 1 front = +
                    ("SW1", 1, "ON", "B", 0.8), ("SW1", 3, "OFF", "B", 0.8)]       # actuator toward pin 1 (SYS) = ON (Nidec CUS)
+    # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
+    pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
+                   ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
     fixed = [("CHARGER", "B", -35.0, -16.0, 1.2, True, 0), ("PICO SWITCH", "B", -14.8, 4.4, 1.0, True, 0),
              ("BOOST 5V1", "B", 16.3, -1.4, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),

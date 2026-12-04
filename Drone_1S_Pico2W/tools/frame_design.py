@@ -184,8 +184,9 @@ SCH = dict(
         ("Power flags: BAT enters on BT1, VBUS on J10, VSYS leaves through D2", 500.38, 312.42, 1.27),
         ("ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);" + chr(10) +
          "    order checked by the user on the bottom-view render (2026-11-29)." + chr(10) +
-         "J6.7 = PI_INT (was MOTOR_PG). J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), pin 4 PI_INT (Pi output, pulls low; pull-up + 1k on the FC), 3.3 V." + chr(10) +
-         "CHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP27." + chr(10) +
+         "J5 / J6 = FC J1 / J2 (header remap 4 Dec): J5 = GND GND DSHOT1 ON1 BOOST_EN PI_INT UART0_TX UART0_RX ON4 DSHOT4;" + chr(10) +
+         "    J6 = GND GND DSHOT2 ON2 VSYS VSYS (7 spare) CHG_PG ON3 DSHOT3. J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), pin 4 PI_INT (Pi output, pulls low; pull-up + 1k on the FC), 3.3 V." + chr(10) +
+         "CHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP13." + chr(10) +
          "DNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off)." + chr(10) +
          "Design doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf", 340, 330, 1.5),
     ],

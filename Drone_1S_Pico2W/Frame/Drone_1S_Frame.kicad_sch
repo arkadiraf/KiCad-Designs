@@ -8760,7 +8760,7 @@
     (effects (font (size 1.27 1.27)) (justify left top))
     (uuid aaa37520-d134-5946-b44d-8ffdbb0def9e)
   )
-  (text "ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);\n    order checked by the user on the bottom-view render (2026-11-29).\nJ6.7 = PI_INT (was MOTOR_PG). J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), pin 4 PI_INT (Pi output, pulls low; pull-up + 1k on the FC), 3.3 V.\nCHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP27.\nDNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off).\nDesign doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf" (at 340 330 0)
+  (text "ESC pads (J1-J4): 1 = + (switched), 2 = DShot, 3 = signal GND, 4 = power GND, 5-7 = motor phases (no net);\n    order checked by the user on the bottom-view render (2026-11-29).\nJ5 / J6 = FC J1 / J2 (header remap 4 Dec): J5 = GND GND DSHOT1 ON1 BOOST_EN PI_INT UART0_TX UART0_RX ON4 DSHOT4;\n    J6 = GND GND DSHOT2 ON2 VSYS VSYS (7 spare) CHG_PG ON3 DSHOT3. J7 = Pi Zero UART: pin 2 UART0_RX (Pico RX <- Pi GPIO14 TXD), pin 3 UART0_TX (Pico TX -> Pi GPIO15 RXD), pin 4 PI_INT (Pi output, pulls low; pull-up + 1k on the FC), 3.3 V.\nCHG_PG (/PG, open drain) has no pull-up here (no 3V3 on the frame): the Pico's internal pull-up on GP13.\nDNP: R9, R10 (UVLO divider option: R8 150k, R9 100k, R10 1.27M -> 3.22 V on / 2.65 V off).\nDesign doc: docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf" (at 340 330 0)
     (effects (font (size 1.5 1.5)) (justify left top))
     (uuid 3bb07c3f-fb1d-561a-8c65-02b2a86f6ef1)
   )
