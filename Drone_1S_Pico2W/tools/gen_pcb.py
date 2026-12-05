@@ -356,7 +356,8 @@ def _silk_text(board, txt, x, y, side, size, bold=False, ang=0):
 
 
 def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(), no_pin1=(), body_keepouts=(), late=(),
-              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None, ink_box=False, anchor=None):
+              pin_rows=(), prefer=None, horizontal=(), record=None, fixed_sizes=None, ink_box=False, anchor=None,
+              force=()):
     """labels: ref -> silk text ("" = no label); fixed: (text, side, scad x, y, size, bold, angle) placed first, moved
     to the nearest free spot; pad_labels: (ref, pad, text, side, size): a short label next to that pad, outward from
     the part; no_pin1: refs without a pin-1 dot; body_keepouts: (side, ref): that part's F courtyard also blocks
@@ -671,6 +672,16 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                         cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                       "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[sd])
                 pm = 0.1 if anchor and ref in anchor else 0.2   # outside a silk box the box keeps it off the copper
+                if ref in force:                         # user-placed: the rule spot as is, for a visual check
+                    ang0, fx, fy = cands[0]
+                    t.SetTextAngleDegrees(ang0)
+                    t.SetPosition(V(fx, fy))
+                    placed[s].append(tbox(t))
+                    board.Add(t)
+                    n_lab += 1
+                    if record is not None:
+                        record[ref] = t
+                    break
                 # a value placed from its silk box may come 0.1 mm to a neighbour's box (frame columns at 2.45 mm pitch,
                 # 5 Dec); still clear of every pad and label
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0, pad_m=pm, silk_m=0.1 if anchor and ref in anchor else 0.15):
@@ -1908,6 +1919,7 @@ def frame_silk(board):
                      no_pin1={"BT1", "J10", "SW1", *[f"J{k}" for k in range(1, 5)]},
                      body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late, record=record,
                      fixed_sizes=FRAME_SIZES, ink_box=True, anchor=anchor,
+                     force={"C21"},     # user 5 Dec: C21's 22u on its rule spot (above), checked visually
                      horizontal={"U1", "U2", "U7", "J5", "J6", "J7", "J8", "TH1"},
                      prefer={**prefer, "D1": ("left", 0, FRAME_SIZES["value"])},
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
