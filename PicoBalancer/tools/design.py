@@ -621,11 +621,14 @@ _P.update({
     "C12": (12.6, 51.9, 90), "C13": (12.6, 47.6, 90),
     # USB-C CC pull-downs 1 mm clear of J5
     "R13": (-3.0, -88.4, 270), "R14": (1.8, -88.4, 270),
-    # MP6550 drivers (2 mm from the IC): VIN cap on the right, VCC / V3P3 caps and ISET in a row below
-    "U3": (-20.0, 76.0, 0), "C6": (-15.42, 76.0, 90), "C10": (-22.45, 81.1, 270), "C8": (-20.0, 81.1, 270),
-    "R8": (-17.55, 81.1, 270),
-    "U4": (20.0, 76.0, 0), "C7": (24.58, 76.0, 90), "C11": (17.55, 81.1, 270), "C9": (20.0, 81.1, 270),
-    "R9": (22.45, 81.1, 270),
+    # MP6550 drivers (user 5 Dec: clear paths to the motor pads): rotated 90 deg so OUT1 (pin 2) faces the wire pads
+    # and runs straight down to pad 5, and OUT2 (pin 8) faces up and runs round the side to pad 6 (the outer pad of the
+    # pair on its side) without crossing OUT1. VIN cap above-left of VIN (pin 9), ISET resistor and VCC cap on the right
+    # side by the ISET / VCC pins, V3P3 cap below its pin beside OUT1's path; 2 mm from the IC, 1 mm between parts
+    "U3": (-20.0, 76.0, 90), "C6": (-22.0, 71.45, 0), "R8": (-15.68, 74.0, 90), "C8": (-15.68, 77.98, 90),
+    "C10": (-19.25, 81.07, 270),
+    "U4": (20.0, 76.0, 90), "C7": (18.0, 71.45, 0), "R9": (24.32, 74.0, 90), "C9": (24.32, 77.98, 90),
+    "C11": (20.75, 81.07, 270),
     # BNO086 cluster (user 5 Dec): bottom centre, 3 mm higher; datasheet 1000-3927 Fig. 1-7 / 1-20 parts at the 2 mm rule
     # from the IC (user: 2 mm, not closer), each on its pin's line: the 32.768 kHz crystal across XOUT32 / XIN32 (pins
     # 26 / 27) on the left with its 22 pF load caps beside its pins (GND pads outward); the 100 nF caps on VDD (pin 3)
