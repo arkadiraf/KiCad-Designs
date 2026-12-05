@@ -565,6 +565,82 @@ _P = {
     "R1": (4.6, 88.75, 180), "R2": (2.3, 96.9, 0), "R3": (4.6, 92.45, 180), "R4": (-5.0, 66.5, 180), "R7": (4.6, 94.3, 180),
     "R5": (4.6, 84.9, 180), "R6": (4.6, 86.75, 180), "TP1": (5.5, 96.3, 0), "TP2": (8.6, 96.3, 0),
 }
+
+# ---------------------------------------------------------------------------
+# Placement rework (user 5 Dec 2026): the charger, boost and Pico-switch blocks take the drone frame's datasheet layouts
+# (BQ25606 Fig. 12-2, TPS61235P Fig. 39; 2 mm from the IC, 1 mm between parts), mirrored onto this board's top side.
+# FRAME_BLOCKS: frame ref -> (dx, dy, rot) relative to the block IC, top view, y down - read from
+# Drone_1S_Pico2W/Frame/Drone_1S_Frame.kicad_pcb (bottom side), mirrored across a horizontal line and matched pad for
+# pad (every part's mirrored pads equal a top rotation exactly).
+# ---------------------------------------------------------------------------
+FRAME_BLOCKS = {
+    "charger": {"U1": (0.0, -0.0, 0), "L1": (6.5, -6.195, 0), "C7": (0.5, -6.1, 90), "C6": (-1.95, -6.1, 90), "C2": (-4.65, -6.32, 90), "C23": (-7.6, -6.32, 90), "C3": (6.5, -1.45, 0), "C4": (6.5, -10.465, 180), "C5": (6.5, 1.5, 0), "C1": (-5.35, -1.25, 270), "R3": (0.25, 6.1, 270), "R4": (-2.2, 6.1, 270), "R5": (5.15, 6.1, 270), "R6": (2.7, 6.1, 270), "D1": (-6.3, 5.5, 180), "R7": (-6.3, 7.7, 180)},
+    "boost": {"U7": (0.0, -0.0, 0), "L2": (-6.04, 1.0, 90), "C18": (-6.04, 8.3, 0), "C19": (-6.04, 5.3, 0), "C20": (0.0, -4.79, 180), "C21": (0.0, -8.08, 180), "C22": (0.0, -11.37, 180), "C24": (-0.75, 5.3, 270), "R20": (1.7, 5.3, 270), "R19": (4.17, 5.3, 270)},
+    "switch": {"U2": (0.0, -0.0, 0), "D2": (-0.6, -5.09, 0), "C8": (-4.52, -5.09, 90), "C9": (3.32, -5.09, 90), "R8": (-2.45, 5.17, 90), "R9": (0.0, 5.17, 90), "R10": (2.45, 5.17, 90)},
+}
+FRAME_TO_PB = {   # frame ref -> PicoBalancer ref, per block
+    "charger": dict(U1="U6", L1="L1", C7="C27", C6="C26", C2="C21", C23="C22", C3="C23", C4="C24", C5="C25", C1="C20",
+                    R3="R15", R4="R16", R5="R17", R6="R18", D1="D1", R7="R20"),
+    "boost": dict(U7="U5", L2="L2", C18="C14", C19="C15", C20="C16", C21="C17", C22="C18", C24="C19", R20="R12", R19="R11"),
+    "switch": dict(U2="U7", D2="D2", C8="C28", C9="C29", R8="R21", R9="R22", R10="R23"),
+}
+
+
+def _block(name, x0, y0, rot):
+    """Block parts placed round its IC at (x0, y0), the whole block turned by rot (90 deg steps, KiCad sense)."""
+    import math
+    t = math.radians(rot)
+    c, s_ = round(math.cos(t)), round(math.sin(t))
+    out = {}
+    for fref, (dx, dy, r) in FRAME_BLOCKS[name].items():
+        out[FRAME_TO_PB[name][fref]] = (round(x0 + dx * c + dy * s_, 3), round(y0 - dx * s_ + dy * c, 3), (r + rot) % 360)
+    return out
+
+
+# charger: the frame block, tightened for the 17.8 mm channel between the holder courtyards (as the test board did): the
+# second PMID cap C22 above the first (C21), the STAT LED chain in a row under the resistor row
+FRAME_BLOCKS["charger"]["C23"] = (-4.65, -10.75, 90)
+del FRAME_BLOCKS["charger"]["D1"], FRAME_BLOCKS["charger"]["R7"]
+_CHG = (-1.36, -35.0)                              # U6; block centred in the channel
+_P.update(_block("charger", *_CHG, 0))            # in the channel between the holders, below the cover pillar
+_P.update(_block("boost", -20.5, 50.0, 180))      # left column: input at the top (BAT feed), outputs toward the drivers
+_P.update(_block("switch", 20.25, 41.6, 0))       # right column, under the slide switch; D2 toward Pico pin 39 (VSYS)
+_P.update({
+    # charger extras, on the block's rows: R19 (fixed TS 10k) after the TS divider, R36 (STAT -> GP4) under the LED
+    # resistor, TH1 (NTC header, DNP) under the resistor row
+    "R19": (_CHG[0] + 7.6, _CHG[1] + 6.1, 270),
+    "D1": (_CHG[0] - 4.4, _CHG[1] + 9.7, 180), "R20": (_CHG[0] - 0.24, _CHG[1] + 9.7, 180),
+    "R36": (_CHG[0] + 3.72, _CHG[1] + 9.7, 180), "TH1": (_CHG[0] - 1.27, _CHG[1] + 13.45, 0),
+    "R10": (-14.5, 36.0, 0),                       # MOTOR_EN pull-down, above the boost block
+    # Pico-switch extras: R34 (slide-switch leg) beside SW1, R24 (D2 bypass, DNP) beside C29; VBAT sense, power LED and
+    # user LED in rows under the block; the MP6550 VISEN filter caps at the Pico ADC pins
+    "R34": (14.3, 28.3, 90), "R24": (26.2, 36.51, 90),
+    "R26": (15.5, 51.1, 90), "R27": (17.95, 51.1, 90), "C30": (20.4, 51.1, 90),
+    "D3": (23.9, 51.1, 90), "R25": (26.8, 51.1, 90),
+    "R35": (16.0, 56.6, 0), "D4": (20.25, 56.6, 0),
+    "C12": (12.6, 51.9, 90), "C13": (12.6, 47.6, 90),
+    # USB-C CC pull-downs 1 mm clear of J5
+    "R13": (-3.0, -88.4, 270), "R14": (1.8, -88.4, 270),
+    # MP6550 drivers (2 mm from the IC): VIN cap on the right, VCC / V3P3 caps and ISET in a row below
+    "U3": (-20.0, 76.0, 0), "C6": (-15.42, 76.0, 90), "C10": (-22.45, 81.1, 270), "C8": (-20.0, 81.1, 270),
+    "R8": (-17.55, 81.1, 270),
+    "U4": (20.0, 76.0, 0), "C7": (24.58, 76.0, 90), "C11": (17.55, 81.1, 270), "C9": (20.0, 81.1, 270),
+    "R9": (22.45, 81.1, 270),
+    # BNO086 cluster (2 mm from the IC, 1 mm between parts): crystal and load caps on the left, VDD / VDDIO caps and the
+    # H_CSN pull-up in a row below, the CAP cap and pull-ups in a column on the right, BOOTN pull-up and test pads in a
+    # second column
+    "U2": (0.0, 89.0, 180), "Y1": (-5.3, 89.0, 270), "C1": (-8.95, 89.6, 180), "C2": (-8.95, 86.1, 180),
+    "C3": (-0.6, 95.4, 270), "C4": (-3.05, 95.4, 270), "R4": (-5.5, 95.4, 270),
+    "R5": (5.7, 82.9, 180), "R6": (5.7, 85.4, 180), "R1": (5.7, 87.95, 180), "C5": (5.7, 90.5, 0),
+    "R3": (5.7, 93.05, 180), "R7": (5.7, 95.6, 180),
+    "TP2": (9.7, 80.8, 0), "TP1": (9.7, 84.3, 0), "R2": (9.7, 88.6, 90),
+    # per-cell fuse + reverse-polarity FET groups, re-spaced (1 mm): fuse under the holder's - end, P-FET below it, its
+    # gate-source resistor beside it toward the centre, the N-FET gate driver and its resistors below; mirrored pair
+    "F1": (-14.0, -1.35, 270), "Q1": (-14.0, 6.0, 180), "R28": (-9.3, 6.0, 0), "Q3": (-9.5, 10.8, 0),
+    "R30": (-9.5, 14.4, 0), "R32": (-14.5, 11.5, 0),
+    "F2": (14.0, -1.35, 270), "Q2": (14.0, 6.0, 0), "R29": (9.3, 6.0, 180), "Q4": (9.5, 10.8, 0),
+    "R31": (9.5, 14.4, 0), "R33": (14.5, 11.5, 0),
+})
 PLACEMENT = _P
 
 # Pico W antenna keep-out (Pico W datasheet: no copper near the antenna): the module's last ~9 mm (antenna end, away

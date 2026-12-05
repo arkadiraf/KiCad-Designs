@@ -379,7 +379,7 @@ def antenna_keepout(board):
         z.SetDoNotAllowVias(True)
         (z.SetDoNotAllowZoneFills if hasattr(z, "SetDoNotAllowZoneFills") else z.SetDoNotAllowCopperPour)(True)
         z.SetDoNotAllowPads(True)
-        z.SetDoNotAllowFootprints(False)
+        z.SetDoNotAllowFootprints(True)               # 5 Dec: no parts under the antenna either
         z.SetLayer(layer)
         z.SetZoneName("Pico W antenna keep-out")
         ol = z.Outline()
@@ -389,6 +389,8 @@ def antenna_keepout(board):
         board.Add(z)
     rect(board, x0, y0, x1, y1, pcbnew.Cmts_User, 0.1)
     text(board, "ANTENNA KEEP-OUT", (x0 + x1) / 2, (y0 + y1) / 2, pcbnew.Cmts_User, 1.0)
+    rect(board, x0, y0, x1, y1, pcbnew.F_SilkS, 0.1)        # for reference on the board (as the test board, 5 Dec)
+    text(board, "ANTENNA", (x0 + x1) / 2, (y0 + y1) / 2, pcbnew.F_SilkS, 1.2).SetBold(True)
 
 
 def add_routes(board):
@@ -578,7 +580,10 @@ def main():
     t_title.SetBold(True)                                                          # user: bold
     n_parts = place_parts(board)
     antenna_keepout(board)
-    n_tr, n_via = add_routes(board)
+    if "place" in sys.argv:                          # placement review: no copper (routes follow the new placement)
+        n_tr = n_via = 0
+    else:
+        n_tr, n_via = add_routes(board)
     print(f"routes: {n_tr} tracks, {n_via} vias")
     n_lab, n_marks, silk_failed = silk_pass(board)
     print(f"silk: {n_lab} labels, {n_marks} polarity / pin-1 marks; not placed cleanly: {silk_failed or 'none'}")
