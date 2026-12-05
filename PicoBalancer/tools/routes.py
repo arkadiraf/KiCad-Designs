@@ -48,8 +48,19 @@ def gvia(x, y, px=None, py=None, w=0.4):
 #       its paste grid take it to the bottom pour (7). Cap grounds go to the pours by their own vias.
 #    6. Small caps at their pins: C26 (REGN) and C27 (BTST) right above pins 22 / 21; C20 (VBUS) by pin 1.
 #    8. Vias sized for the current: BAT area -> 6 vias (3 A charge, ~0.5 A per via, as the frame).
-#    Signals: D+ / D- / PG / CHG_STAT end at vias for the next blocks (USB, Pico); VBUS leaves as a 1.2 mm lane up the
+#    Signals: D+ / D- / PG / CHG_STAT end at vias for the next blocks (USB, Pico); VBUS leaves as a 1.5 mm lane up the
 #    left of the channel (to J5); VSET (pin 12) stays unconnected (4.208 V).
+#
+#    Up to 3 A charge (user 5 Dec). ICHG = KICHG / R15 = 677 / 240 = 2.82 A (2.66-2.98 A; 1.41 A per cell); input limit
+#    = D+/D- detection (DCP / divider 4: 2.4 A, SDP 0.5 A) or ILIM = 478 / R16 150 = 3.19 A for an unknown adapter
+#    (VINDPM 4.3 V backs off a weaker source). From 5 V at ~90 %, 2.4 A in gives ~2.8 A out at 3.7 V, less near 4.2 V.
+#    Copper (IPC-2221, 1 oz outer: 3 A ~1.4 mm at +10 C, ~0.9 mm at +20 C; short areas may be narrower):
+#      VBUS J5 -> U6   1.5 mm lane (J5 VBUS pins 5 A together, A/B pairs joined at the connector)
+#      SW              frame area, >= 1.2 mm, ~5 mm long (L1 Isat 6.2 A, IR 10 A)
+#      SYS             L1.2 column 1.9 mm, neck at pins 15 / 16 2.4 mm
+#      BAT             pins 13 / 14 -> area -> 6 vias (~0.5 A each) -> bottom area + 2.0 mm trunk to the cells
+#      GND             3 x 3 thermal vias in the exposed pad (~1.3 W in the IC + L1 at 3 A); top and bottom pours,
+#                      the bottom left whole under the IC (only REGN / SYS-LED tracks and the BAT trunk beside it)
 # ===================================================================================================================
 _U6 = (-1.36, -35.0)
 
@@ -77,14 +88,17 @@ def RZP(net, *pts, layer="F"):
 # --- power areas (frame / Fig. 12-2) ---------------------------------------------------------------------------------
 RZP("CHG_SW", (0.6, -2.2), (2.4, -2.2), (2.4, -5.4), (5.0, -5.4), (5.0, -7.0), (2.4, -7.0), (2.4, -7.6), (0.6, -7.6),
     (0.6, -6.2), (1.2, -6.2), (1.2, -2.6), (0.6, -2.6))                       # pins 19 / 20 -> C27.2, L1.1
-RZP("SYS", (2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.2, -3.3), (8.2, -10.6), (7.0, -10.6), (7.0, -3.9), (5.1, -3.9),
-    (5.1, -0.42), (2.05, -0.42))                                              # pins 15 / 16 -> C23, L1.2, C24
+RZP("SYS", (2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.6, -3.3), (8.6, -10.6), (6.7, -10.6), (6.7, -3.9), (5.1, -3.9),
+    (5.1, -2.0), (2.65, -2.0), (2.65, -0.42), (2.05, -0.42))
+#   pins 15 / 16 -> C23, L1.2, C24. 3 A (5 Dec): the neck at the pins grown north over GND pins 17 / 18 (0.84 -> 2.4 mm),
+#   the L1.2 column 1.2 -> 1.9 mm
 RZP("BAT", (2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (6.1, 3.4), (6.1, 0.6))   # pins 13 / 14 -> C25
 RZP("PMID", (-0.55, -2.9), (-0.55, -3.9), (-2.8, -3.9), (-2.8, -10.3), (-5.15, -10.3), (-5.15, -9.3), (-3.95, -9.3),
     (-3.95, -3.9), (-4.15, -3.9), (-4.15, -5.3), (-5.15, -5.3), (-5.15, -2.9))
 #   pin 23 west, up into C21's PMID pad, and up between C21 and C26 into C22's PMID pad (above C21's GND pad)
-RZP("VBUS", (-7.6, -12.5), (-6.4, -12.5), (-6.4, -2.5), (-1.1, -2.5), (-1.1, -1.75), (-7.6, -1.75))
-#   pin 24 (top end) and C20, and the 1.2 mm lane north, left of the PMID caps (under BT1's plastic body)
+RZP("VBUS", (-7.9, -12.5), (-6.4, -12.5), (-6.4, -2.5), (-1.1, -2.5), (-1.1, -1.75), (-7.9, -1.75))
+#   pin 24 (top end) and C20, and the lane north, left of the PMID caps (under BT1's plastic body): 1.5 mm for up to
+#   3.2 A input (ILIM; IPC-2221 1 oz outer ~1.4 mm for 3 A at +10 C)
 # pin escapes into the areas (0.25 mm, the pin width)
 RT("CHG_SW", 0.25, (1.25, -1.96), (1.25, -2.5))
 RT("CHG_SW", 0.25, (0.75, -1.96), (0.75, -2.5))
@@ -95,7 +109,9 @@ RT("SYS", 0.25, (1.96, 0.25), (2.4, 0.25))
 RT("BAT", 0.25, (1.96, 0.75), (2.4, 0.75))
 RT("BAT", 0.25, (1.96, 1.25), (2.4, 1.25))
 for x, y in ((4.0, 1.2), (4.0, 2.1), (4.0, 3.0), (4.8, 1.2), (4.8, 2.1), (4.8, 3.0)):
-    RV("BAT", x, y)                               # BAT area -> bottom (the BAT feed to the cells / loads continues there)
+    RV("BAT", x, y)                               # BAT area -> bottom: 6 vias for 3 A (~0.5 A each)
+RZP("BAT", (3.65, 0.6), (8.2, 0.6), (8.2, 14.0), (6.2, 14.0), (6.2, 3.4), (3.65, 3.4), layer="B")
+#   bottom BAT area under the vias and a 2.0 mm trunk south (3 A charge current; continues to the cells at y ~ +5)
 
 # --- small caps at their pins --------------------------------------------------------------------------------------
 RT("CHG_BTST", 0.25, (0.25, -1.96), (0.25, -4.55), (0.5, -4.85))            # pin 21 -> C27.1
@@ -106,8 +122,9 @@ RV("REGN", 5.15, 4.2)
 RT("REGN", 0.25, (5.15, 4.2), (5.15, 5.28))
 
 # --- ground: exposed pad, GND pins, cap grounds ------------------------------------------------------------------
-for x, y in ((0.0, 0.0), (-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)):
-    RV("GND", x, y)                               # thermal vias in the gaps of the 2 x 2 paste grid
+for x in (-0.95, 0.0, 0.95):
+    for y in (-0.95, 0.0, 0.95):
+        RV("GND", x, y)                           # 3 x 3 thermal vias (Fig. 12-2; 3 A: ~1.3 W in the IC + L1)
 PAD_SOLID += [("U6", n) for n in ("6", "9", "17", "18")]
 RT("GND", 0.2, (-1.96, 1.25), (-1.3, 1.25))       # pin 6
 RT("GND", 0.2, (-0.25, 1.96), (-0.25, 1.3))       # pin 9
@@ -119,12 +136,12 @@ for (px, py), (vx, vy) in (
         ((-4.65, -11.7), (-4.65, -12.8)),         # C22 (PMID)
         ((7.45, -1.45), (8.6, -1.45)),            # C23 (SYS)
         ((5.55, -10.47), (4.4, -10.47)),          # C24 (SYS)
-        ((7.45, 1.5), (8.6, 1.5)),                # C25 (BAT)
+        ((7.45, 1.5), (9.0, 1.5)),                # C25 (BAT), east of the bottom BAT trunk
         ((-1.95, -6.88), (-1.95, -7.95)),         # C26 (REGN)
         ((-2.2, 6.92), (-2.2, 7.8)),              # R16 (ILIM)
         ((0.25, 6.92), (0.25, 7.8)),              # R15 (ICHG)
         ((2.7, 6.92), (1.9, 7.75)),               # R18 (TS)
-        ((7.6, 6.92), (7.6, 7.8))):               # R19 (TS)
+        ((7.6, 6.92), (8.9, 6.92))):              # R19 (TS), east of the bottom BAT trunk
     T("GND", 0.4, R(px, py), R(vx, vy))
     RV("GND", vx, vy)
 
