@@ -1265,18 +1265,25 @@ def frame_switch_layout(board):
     K = lambda x, y: to_kicad(x, y)
     a9, a4, a5, b5 = pd("J10", "A9"), pd("J10", "A4"), pd("J10", "A5"), pd("J10", "B5")
     r1, r2 = pd("R1", "1"), pd("R2", "1")
-    vt = [(a9[0] + 1.8, a9[1] + 0.5), (a9[0] + 2.5, a9[1] + 0.5)]
-    vb = [(a4[0] + 1.8, a4[1] - 0.3), (a4[0] + 2.5, a4[1] - 0.3)]
-    tracks.append(("VBUS", 0.6, [K(*a9), K(a9[0] + 0.9, a9[1]), K(*vt[0]), K(*vt[1])]))
+    # 3 A (user 5 Dec): 1.5 mm on the top layer, 3 vias per J10 pad pair (each pair carries half), 5 into the charger area:
+    # <= ~1 A per 0.3 mm via
+    vt = [(a9[0] + 1.8, a9[1] + 0.5), (a9[0] + 2.5, a9[1] + 0.5), (a9[0] + 3.2, a9[1] + 0.5)]
+    vb = [(a4[0] + 1.8, a4[1] - 0.3), (a4[0] + 2.5, a4[1] - 0.3), (a4[0] + 2.15, a4[1] - 0.9)]
+    tracks.append(("VBUS", 0.6, [K(*a9), K(a9[0] + 0.9, a9[1]), K(*vt[0]), K(*vt[2])]))
     tracks.append(("VBUS", 0.6, [K(*a4), K(a4[0] + 0.9, a4[1]), K(*vb[0]), K(*vb[1])]))
+    tracks.append(("VBUS", 0.6, [K(*vb[0]), K(*vb[2]), K(*vb[1])]))
     u1c = board.FindFootprintByReference("U1").GetPosition()
     cx1, cy1 = pcbnew.ToMM(u1c.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(u1c.y)
-    vc = [(cx1 - 4.0, cy1 - 1.5), (cx1 - 4.0, cy1 - 2.25), (cx1 - 3.35, cy1 - 1.85)]   # in the VBUS area, between C1 and U1
+    vc = [(cx1 - 4.0, cy1 - 1.5), (cx1 - 4.0, cy1 - 2.25), (cx1 - 3.35, cy1 - 1.85),   # in the VBUS area, between C1 and U1
+          (cx1 - 6.4, cy1 - 1.85), (cx1 - 6.4, cy1 - 1.1)]                             # ... and left of C1
     xm = vt[1][0] + 0.6                                              # east of the D+ via
-    tracks.append(("VBUS", 1.2, [K(*vt[0]), K(xm, vt[1][1])], "F"))
-    tracks.append(("VBUS", 1.2, [K(*vb[0]), K(xm, vb[1][1])], "F"))
-    tracks.append(("VBUS", 1.2, [K(xm, vt[0][1]), K(xm, vb[0][1]), K(xm + 1.35, a4[1] + 0.7), K(cx1 - 9.0, a4[1] + 0.7),
-                                 K(cx1 - 4.0, cy1 - 2.0), K(*vc[2])], "F"))
+    tracks.append(("VBUS", 1.5, [K(*vt[0]), K(*vt[2])], "F"))
+    tracks.append(("VBUS", 1.5, [K(*vb[0]), K(xm, vb[1][1])], "F"))
+    tracks.append(("VBUS", 1.0, [K(*vb[0]), K(*vb[2]), K(*vb[1])], "F"))
+    tracks.append(("VBUS", 1.5, [K(xm, vt[0][1]), K(xm, vb[0][1]), K(xm + 1.35, a4[1] + 0.7), K(cx1 - 9.0, a4[1] + 0.7),
+                                 K(*vc[1])], "F"))
+    tracks.append(("VBUS", 0.8, [K(*vc[1]), K(*vc[0]), K(*vc[2]), K(*vc[1])], "F"))   # 0.8: clear of U1's D+ escape via
+    tracks.append(("VBUS", 1.2, [K(*vc[1]), K(*vc[3]), K(*vc[4])], "F"))      # from the lower via: clear of the D+ escape via
     vias += [("VBUS", *K(*v)) for v in vt + vb + vc]
     tracks.append(("CC1", 0.2, [K(*a5), K(r1[0], a5[1]), K(*r1)]))
     tracks.append(("CC2", 0.2, [K(*b5), K(r2[0], b5[1]), K(*r2)]))
