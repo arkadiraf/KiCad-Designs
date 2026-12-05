@@ -1314,9 +1314,7 @@ def frame_switch_layout(board):
     b6, a6 = padk("J10", "B6"), padk("J10", "A6")                      # CHG_DP: B6 / A6 joined east of the pads, via NE
     xe = b6[0] + 0.9
     tracks.append(("CHG_DP", 0.2, [a6, (xe, a6[1]), (xe, b6[1]), b6]))
-    mid = (a6[1] + b6[1]) / 2                                        # 5 Dec: DP via east of the loop (CC2 passes above)
-    tracks.append(("CHG_DP", 0.2, [(xe, mid), (xe + 0.7, mid)]))
-    vias.append(("CHG_DP", xe + 0.7, mid))
+    mid = (a6[1] + b6[1]) / 2
     # USB D+ / D- to the BQ25606 by hand (the router boxes itself in at pins 3 / 4): staggered vias west of U1,
     # F.Cu runs that do not cross (DM north of DP), clear of the J10 GND fan-out vias and the NPTH peg
     u3, u4 = padk("U1", "3"), padk("U1", "4")
@@ -1324,7 +1322,25 @@ def frame_switch_layout(board):
     tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3]))
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4]))
     vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
-    dpv, dmv = (xe + 0.7, mid), (xw - 0.6, a7[1] + 0.5)
+    dmv = (xw - 0.6, a7[1] + 0.5)
+    # USB D+ / D- to the BQ25606 (5 Dec): D- hops the pad row on the top layer to a via east of the D+ loop; then a 0.2 mm
+    # pair on the bottom between CC2 and CC1, under the GND tab's via field, north up the corridor between the tab vias
+    # and the charger, east above D1 and down into U1's D+ / D- escape vias (v3 / v4) from above - no crossings
+    a6d = pd("J10", "A6")
+    v3d = (v3[0] - ORIGIN_X, ORIGIN_Y - v3[1]); v4d = (v4[0] - ORIGIN_X, ORIGIN_Y - v4[1])
+    xdp, xdm = cx1 - 10.4, cx1 - 10.9                          # corridor (east of the tab vias, west of C23 / PMID)
+    ydp, ydm = cy1 + 3.6, cy1 + 4.05
+    xe_d = a6d[0] + 0.905                                      # the D+ loop column
+    vdm = (xe_d + 0.695, a6d[1] + 0.55)                        # D- via east of the D+ loop
+    tracks.append(("CHG_DM", 0.2, [dmv, K(*vdm)], "F"))
+    vias.append(("CHG_DM", *K(*vdm)))
+    tracks.append(("CHG_DP", 0.2, [K(xe_d, a6d[1]), K(xe_d + 0.25, a6d[1] - 0.25), K(xdp, a6d[1] - 0.25), K(xdp, ydp),
+                                   K(v3d[0] - 0.6, ydp), K(v3d[0] - 0.6, v3d[1] + 0.35), K(*v3d)]))
+    tracks.append(("CHG_DM", 0.2, [K(*vdm), K(vdm[0] + 0.3, a6d[1] + 0.3), K(xdm, a6d[1] + 0.3), K(xdm, ydm),
+                                   K(v4d[0], ydm), K(*v4d)]))
+    # GND stitching round the USB-C (5 Dec): clear of VBUS (both layers), CC and the D+ / D- pair
+    vias += [("GND", *K(x, y)) for x, y in ((-41.0, -0.6), (-39.3, -0.6), (-36.6, -1.0), (-36.6, -2.2), (-38.4, -9.0),
+                                             (-38.4, -10.8), (-36.6, -8.6), (-36.6, -10.6), (-41.4, -10.1))]
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has

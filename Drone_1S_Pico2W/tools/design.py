@@ -349,7 +349,7 @@ FRAME_PLACE = {
     "R3": (-20.25, 6.1, 90, "B"),
     "R6": (-17.8, 6.1, 90, "B"),
     "R5": (-15.35, 6.1, 90, "B"),
-    "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # USB-C CC 5.1k, by J10 on the rear tab
+    "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -1.0, 90, "B"),             # USB-C CC 5.1k by J10; R2 above the D+ / D- pair (5 Dec)
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;
     # the printed battery holder gets a pocket for it there (user)
     "TH1": (-28, 11.4, 90, "F"),
