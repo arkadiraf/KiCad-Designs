@@ -143,230 +143,72 @@ def place_parts(board):
     return placed
 
 
+# Silkscreen (5 Dec 2026): the drone frame's silk_pass and rules (AGENTS.md 5a, PLACEMENT_GUIDELINES section 5; the
+# test board loads it the same way): silk boxes round every passive and IC, values 0.7 mm along the part's long side,
+# DNP parts print DNP, IC / connector names 1.0 mm horizontal, block titles 1.2 mm bold following their blocks (from
+# the courtyards), board title 3.0 mm bold, reference designators on Fab at the value spots (two assembly PDFs).
 # ---------------------------------------------------------------------------
-# Silkscreen for hand assembly (user 2026-11-27: stencil + reflow, parts placed with tweezers):
-# * R / C: the VALUE on silk next to the part (reference moved to F.Fab for the assembly drawing);
-#   other parts: the reference. Each label goes to the first free spot (no pad, hole, edge, other label or
-#   foreign silk), 1.0 mm text, falling back to 0.8 mm.
-# * pin-1 dot outside pad 1 of every part with 3+ pads; cathode bar outside pad 1 of every diode / LED.
-# ---------------------------------------------------------------------------
-# Block titles on the silkscreen: (text, centre x, y in board mm, text size mm, bold[, angle]), placed before the part labels.
-BLOCK_TITLES = [
-    # each title above its area (user)
-    ("USB CHARGE", (0.0, -97.6), 1.5, True),          # above the USB-C port
-    ("CHARGER", (0.0, -54.8), 1.2, False),            # just below the cover pillar, above U6
-    ("CELL PROTECTION", (0.0, -8.0), 1.0, False),     # in the channel above the two fuse / FET groups
-    ("BOOST 5V1", (-22.0, 45.5), 1.2, False),
-    ("MOTOR L", (-20.5, 68.3), 1.2, False),
-    ("MOTOR R", (20.5, 68.3), 1.2, False),
-    ("IMU", (-3.2, 84.6), 1.2, False),
-    ("POWER", (20.25, 19.6), 1.2, False),
-    # SW1 direction (NKK Series AS: actuator at the terminal-1 end = LEFT position = 2-1 connected; pin 1 -> BAT = ON):
-    # slide toward pin 1 (up, toward the cells) = ON, toward pin 3 (down) = OFF
-    ("ON", (20.25, 21.8), 1.2, True),
-    ("OFF", (20.25, 34.9), 1.2, True),
-    ("Pico W / Pico 2 W", (0.0, 48.0), 2.0, True, 90),
-    ("BOOT", (5.5, 98.35), 0.8, False),                 # under TP1 (BNO086 BOOTN)
-    ("GND", (8.6, 98.35), 0.8, False),                  # under TP2   # under the module, between the socket rows (user)
-]
-SILK_LABELS = {"TP1": "", "TP2": ""}     # test pads: fixed BOOT / GND titles under them    # custom silk labels (user: mark TP2 as GND)
+DRONE = os.path.normpath(os.path.join(ROOT, "..", "Drone_1S_Pico2W", "tools"))
+SILK_SIZES = {"value": 0.7, "pin": 0.7, "ic": 1.0, "connector": 1.0}
+SILK_BLOCKS = {"CHARGER": "U6 L1 C20 C21 C22 C23 C24 C25 C26 C27 R15 R16 R17 R18 R19 D1 R20 R36 TH1",
+               "BOOST 5V1": "U5 L2 C14 C15 C16 C17 C18 C19 R11 R12",
+               "PICO SWITCH": "SW1 R34 U7 D2 C28 C29 R21 R22 R23 R24",     # with the slide switch: title above it
+               "MOTOR L": "U3 C6 C8 C10 R8", "MOTOR R": "U4 C7 C9 C11 R9",
+               "IMU": "U2 Y1 C1 C2 C3 C4 C5 R1 R2 R3 R4 R5 R6 R7 TP1 TP2",
+               "CELL PROTECTION": "F1 Q1 Q3 R28 R30 R32 F2 Q2 Q4 R29 R31 R33"}
+#   (no BATTERY SENSE title: the right column has no free 1.2 mm spot; its values identify the VBAT / 2 divider)
 
 
-def short_value(ref, val):
-    v = val.split(" ")[0]
-    if ref.startswith("C"):
-        m = re.match(r"([\d.]+)([pnu])F", v)
-        if m:
-            num, unit = float(m.group(1)), m.group(2)
-            if unit == "u" and num < 1:
-                num, unit = num * 1000, "n"
-            return f"{num:g}{unit}"
-    return v
+def _drone():
+    import importlib.util
+    mine = {k: sys.modules.pop(k) for k in ("design", "parts", "gen_libs", "dxf_import", "router") if k in sys.modules}
+    sys.path.insert(0, DRONE)                      # the frame generator's own imports (its design.py, not ours)
+    try:
+        spec = importlib.util.spec_from_file_location("drone_gen_pcb", os.path.join(DRONE, "gen_pcb.py"))
+        dp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dp)
+    finally:
+        sys.path.remove(DRONE)
+        for k in ("design", "parts", "gen_libs", "dxf_import", "router"):
+            sys.modules.pop(k, None)
+        sys.modules.update(mine)
+    return dp
 
 
-def _box(x0, y0, x1, y1):
-    return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
-
-
-def _hit(a, b, m=0.0):
-    return not (a[2] + m <= b[0] or b[2] + m <= a[0] or a[3] + m <= b[1] or b[3] + m <= a[1])
-
-
-def _bb(item):
-    b = item.GetBoundingBox()
-    return _box(pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))
+def sc(x, y):
+    """Board coordinates (centre origin, y down) -> the drone generator's coordinates (its to_kicad: 150 + x, 100 - y)."""
+    kx, ky = to_kicad(x, y)
+    return kx - 150.0, 100.0 - ky
 
 
 def silk_pass(board):
-    ex0, ey0 = to_kicad(-BOARD_W / 2, -BOARD_H / 2)
-    ex1, ey1 = to_kicad(BOARD_W / 2, BOARD_H / 2)
-    pads, silk, marks1 = [], [], []                      # obstacles in sheet mm; marks1 = existing dots / arrows
-    for fp in board.GetFootprints():
-        for pd in fp.Pads():
-            pads.append(_bb(pd))
-        for g in fp.GraphicalItems():
-            if g.GetLayer() == pcbnew.F_SilkS and g.GetClass() != "PCB_TEXT":
-                silk.append((fp.GetReference(), _bb(g)))
-                if g.GetShape() in (pcbnew.SHAPE_T_CIRCLE, pcbnew.SHAPE_T_POLY):
-                    marks1.append((fp.GetReference(), _bb(g)))
-    labels, failed, marks, marked = [], [], 0, []
-
-    def free(box, owner):
-        if box[0] < ex0 + 0.5 or box[1] < ey0 + 0.5 or box[2] > ex1 - 0.5 or box[3] > ey1 - 0.5:
-            return False
-        if any(_hit(box, p, 0.2) for p in pads) or any(_hit(box, l, 0.25) for l in labels):
-            return False
-        return not any(o != owner and _hit(box, b, 0.15) for o, b in silk)
-
-    # board-level silk text (title) is an obstacle too
-    for d in board.Drawings():
-        if d.GetLayer() == pcbnew.F_SilkS and d.GetClass() == "PCB_TEXT":
-            labels.append(_bb(d))
-    # block titles first, at fixed positions (user: name each block; "USB CHARGE" in bold above the port); part labels
-    # then find free spots around them
-    for title, (x, y), size, bold, *ang in BLOCK_TITLES:
-        t = pcbnew.PCB_TEXT(board)
-        t.SetText(title)
-        t.SetLayer(pcbnew.F_SilkS)
-        t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
-        t.SetTextThickness(MM(max(0.15, size * 0.15)))
-        t.SetBold(bold)
-        t.SetTextAngleDegrees(ang[0] if ang else 0)
-        t.SetPosition(pt(x, y))
-        board.Add(t)
-        box = _bb(t)
-        if not free(box, None):
-            failed.append("title " + title)
-        labels.append(box)
-
-    for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
-        ref = fp.GetReference()
-        if ref.startswith("H"):
-            continue
-        passive = re.match(r"[RC]\d", ref) is not None or ref in SILK_LABELS
-        fref = fp.Reference()
-        if ref in SILK_LABELS and not SILK_LABELS[ref]:   # labelled by a fixed title instead (BLOCK_TITLES)
-            fref.SetLayer(pcbnew.F_Fab)
-            fref.SetTextSize(pcbnew.VECTOR2I(MM(0.5), MM(0.5)))
-            fref.SetTextThickness(MM(0.08))
-            fref.SetPosition(fp.GetPosition())
-            continue
-        if passive:
-            fref.SetLayer(pcbnew.F_Fab)
-            fref.SetTextSize(pcbnew.VECTOR2I(MM(0.5), MM(0.5)))
-            fref.SetTextThickness(MM(0.08))
-            fref.SetPosition(fp.GetPosition())
-            t = pcbnew.PCB_TEXT(board)
-            t.SetText(SILK_LABELS.get(ref) or short_value(ref, fp.GetValue()))
-            t.SetLayer(pcbnew.F_SilkS)
-            board.Add(t)
-        else:
-            t = fref
-            t.SetVisible(True)
-        t.SetTextAngleDegrees(0)
-        t.SetKeepUpright(True)
-        b = fp.GetBoundingBox(False, False)
-        cx0, cy0, cx1, cy1 = (pcbnew.ToMM(b.GetX()), pcbnew.ToMM(b.GetY()), pcbnew.ToMM(b.GetRight()), pcbnew.ToMM(b.GetBottom()))
-        mx, my = (cx0 + cx1) / 2, (cy0 + cy1) / 2
-        ok = False
-        for size in (1.0, 0.8):
-            t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size)))
-            t.SetTextThickness(MM(0.15))
-            t.SetTextAngleDegrees(0)
-            t.SetPosition(pcbnew.VECTOR2I(0, 0))
-            tb = _bb(t)
-            w, h = tb[2] - tb[0], tb[3] - tb[1]
-            vertical = round(fp.GetOrientationDegrees()) % 180 == 90
-            cands = []
-            for g in (0.35, 1.2):
-                horiz = [(0, mx, cy0 - g - h / 2), (0, mx, cy1 + g + h / 2), (0, cx0 - g - w / 2, my),
-                         (0, cx1 + g + w / 2, my), (0, cx0 - g - w / 2, cy0 - g - h / 2),
-                         (0, cx1 + g + w / 2, cy0 - g - h / 2), (0, cx0 - g - w / 2, cy1 + g + h / 2),
-                         (0, cx1 + g + w / 2, cy1 + g + h / 2)]
-                rot = [(90, mx, cy0 - g - w / 2), (90, mx, cy1 + g + w / 2), (90, cx0 - g - h / 2, my),
-                       (90, cx1 + g + h / 2, my)]
-                cands += (rot + horiz) if vertical else (horiz + rot)
-            for ang, x, y in cands:
-                t.SetTextAngleDegrees(ang)
-                t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
-                box = _bb(t)
-                if free(box, ref):
-                    labels.append(box)
-                    ok = True
-                    break
-            if ok:
-                break
-        if not ok:
-            failed.append(ref)
-            t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
-            t.SetPosition(pcbnew.VECTOR2I(MM(mx), MM(cy0 - 0.9)))
-        # polarity / pin-1 marks
-        p1 = [pd for pd in fp.Pads() if pd.GetNumber() in ("1", "A1")]
-        if not p1 or len(fp.Pads()) < 2 or ref.startswith(("BT", "J7", "J8")):
-            continue
-        pd = p1[0]
-        pb = _bb(pd)
-        px, py = (pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2
-        fx, fy = pcbnew.ToMM(fp.GetPosition().x), pcbnew.ToMM(fp.GetPosition().y)
-        dx, dy = px - fx, py - fy
-        is_diode = ref.startswith("D")
-        if is_diode:                                     # bar beyond the cathode pad, across the diode axis
-            if abs(dx) >= abs(dy):
-                xb = (pb[0] - 0.35) if dx < 0 else (pb[2] + 0.35)
-                seg = ((xb, pb[1] - 0.2), (xb, pb[3] + 0.2))
-            else:
-                yb = (pb[1] - 0.35) if dy < 0 else (pb[3] + 0.35)
-                seg = ((pb[0] - 0.2, yb), (pb[2] + 0.2, yb))
-            own = [bx for o, bx in silk if o == ref]
-            sb = _box(seg[0][0] - 0.125, seg[0][1] - 0.125, seg[1][0] + 0.125, seg[1][1] + 0.125)
-            if any(_hit(sb, bx) for bx in own):          # the footprint already marks the cathode there: move out
-                if abs(dx) >= abs(dy):
-                    off = -0.4 if dx < 0 else 0.4
-                    seg = ((seg[0][0] + off, seg[0][1]), (seg[1][0] + off, seg[1][1]))
-                else:
-                    off = -0.4 if dy < 0 else 0.4
-                    seg = ((seg[0][0], seg[0][1] + off), (seg[1][0], seg[1][1] + off))
-            sh = pcbnew.PCB_SHAPE(board)
-            sh.SetShape(pcbnew.SHAPE_T_SEGMENT)
-            sh.SetStart(pcbnew.VECTOR2I(MM(seg[0][0]), MM(seg[0][1])))
-            sh.SetEnd(pcbnew.VECTOR2I(MM(seg[1][0]), MM(seg[1][1])))
-            sh.SetWidth(MM(0.25))
-            sh.SetLayer(pcbnew.F_SilkS)
-            board.Add(sh)
-            marks += 1
-            marked.append(ref)
-            continue
-        if len(fp.Pads()) < 3:
-            continue
-        n = max((dx * dx + dy * dy) ** 0.5, 1e-6)
-        ux, uy = dx / n, dy / n
-        hw, hh = (pb[2] - pb[0]) / 2, (pb[3] - pb[1]) / 2
-        placed = False
-        for extra in (0.45, 0.7, 1.0):
-            # outward from the part centre, past the pad edge
-            k = min(hw / abs(ux) if abs(ux) > 1e-6 else 1e9, hh / abs(uy) if abs(uy) > 1e-6 else 1e9)
-            cx, cy = px + ux * (k + extra), py + uy * (k + extra)
-            dot = _box(cx - 0.3, cy - 0.3, cx + 0.3, cy + 0.3)
-            if any(_hit(dot, bx, 0.3) for o, bx in marks1 if o == ref):
-                placed = True                            # footprint already has a pin-1 mark there
-                break
-            if not any(_hit(dot, p, 0.15) for p in pads) and not any(_hit(dot, l, 0.1) for l in labels):
-                c = pcbnew.PCB_SHAPE(board)
-                c.SetShape(pcbnew.SHAPE_T_CIRCLE)
-                c.SetCenter(pcbnew.VECTOR2I(MM(cx), MM(cy)))
-                c.SetEnd(pcbnew.VECTOR2I(MM(cx + 0.15), MM(cy)))
-                c.SetWidth(MM(0.3))
-                c.SetFilled(True)
-                c.SetLayer(pcbnew.F_SilkS)
-                board.Add(c)
-                marks += 1
-                marked.append(ref)
-                placed = True
-                break
-        if not placed:
-            failed.append(ref + " pin1")
-    print("  marks added:", " ".join(marked))
-    return len(labels), marks, failed
+    dp = _drone()
+    ics = ("U2", "U3", "U4", "U5", "U6", "U7")
+    anchor, prefer = dp.silk_boxes(board, ics, SILK_SIZES["value"])
+    labels = {"U1": "", "BT1": "", "BT2": "", "J5": "", "SW1": "", "J7": "", "J8": "",
+              "U2": "U2 BNO086", "U3": "U3 MP6550", "U4": "U4 MP6550", "U5": "U5 TPS61235P", "U6": "U6 BQ25606",
+              "U7": "U7 TPS22810", "TH1": "NTC", "TP1": "BOOT", "TP2": "GND",
+              "D1": "CHG", "D3": "PWR", "D4": "USER"}                     # LEDs named by meaning (rule 34)
+    pin = SILK_SIZES["pin"]
+    # (cell polarity: the Keystone 1042 footprints print their own + / - at the contacts)
+    pad_labels = [("SW1", 1, "ON", "F", pin), ("SW1", 3, "OFF", "F", pin)]   # slide toward pin 1 (BAT) = ON
+    fixed = [("USB-C", "F", *sc(0.0, -98.3), SILK_SIZES["connector"], False, 0)]
+    late = []
+    for title, refs in SILK_BLOCKS.items():
+        xs, ys = dp.block_spots(board, refs, title=title)
+        late.append((title, "F", xs, ys, 1.2, True, 0))
+    late += [((f"{PROJECT.upper()} V{REVISION.replace('.', '')[:2].rjust(2, '0')}", PROJECT.upper()), "F",
+              [sc(0.0, y)[0] for y in (16.5, 18.5, 14.5)], [sc(0.0, y)[1] for y in (16.5, 18.5, 14.5)], 3.0, True, 0)]
+    record = {}
+    w, h = BOARD_W / 2, BOARD_H / 2
+    failed = dp.silk_pass(board, [sc(-w, -h), sc(w, -h), sc(w, h), sc(-w, h)], labels=labels, dnp=DNP, fixed=fixed,
+                          pad_labels=pad_labels, late=late, record=record, fixed_sizes=SILK_SIZES, ink_box=True,
+                          anchor=anchor, prefer=prefer,
+                          horizontal={*ics, "TH1", "TP1", "TP2"},
+                          no_pin1={"BT1", "BT2", "J5", "SW1", "U1", "TH1", "J7", "J8"})
+    # (J7 / J8 wire pads: the footprint prints its own pin names, the Pololu encoder-cable order)
+    dp.silk_designators(board, record)
+    return failed
 
 
 def antenna_keepout(board):
@@ -576,8 +418,7 @@ def main():
     for sx in (-1, 1):
         rect(board, sx * ex0, ey0, sx * ex1, ey1, pcbnew.Dwgs_User, 0.05)
     text(board, "encoder connectors (on motors)", 0, 108, pcbnew.Dwgs_User, 1.2)
-    t_title = text(board, f"{PROJECT} V01", 0, 16.5, pcbnew.F_SilkS, 3.0)        # board name (user: enlarged)
-    t_title.SetBold(True)                                                          # user: bold
+    # (board title: silk_pass, rule-31 size, 5 Dec)
     n_parts = place_parts(board)
     antenna_keepout(board)
     if "place" in sys.argv:                          # placement review: no copper (routes follow the new placement)
@@ -585,8 +426,7 @@ def main():
     else:
         n_tr, n_via = add_routes(board)
     print(f"routes: {n_tr} tracks, {n_via} vias")
-    n_lab, n_marks, silk_failed = silk_pass(board)
-    print(f"silk: {n_lab} labels, {n_marks} polarity / pin-1 marks; not placed cleanly: {silk_failed or 'none'}")
+    silk_pass(board)
     if "geom" in sys.argv:
         export_geom(board)
     if "finish" in sys.argv:
