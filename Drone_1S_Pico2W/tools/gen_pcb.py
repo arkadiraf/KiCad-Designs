@@ -1130,6 +1130,7 @@ def build_frame():
 
     frame_silk(board)
     frame_electrical(board)
+    add_models(board, FRAME_MODELS)
     # 4 layers: every GND / BAT via reaches its inner plane, so the FC's "dangling GND via" pruning must not run
     c = finish(board, pcb, name, prune_vias=False)
     print(f"  imported {len(holes)} holes from the DXF; the {len(dropped)} JST-PH holes dropped (J8 moved, 4 Dec)")
@@ -1145,7 +1146,6 @@ def build_frame():
 # takes the rest, with per-net widths (FRAME_WIDTHS) and the switch zones as keep-outs on B.Cu.
 # ---------------------------------------------------------------------------
 FRAME_GEOM = os.path.join(BUILD, "frame_geometry.json")
-FRAME_ROUTES = os.path.join(HERE, "frame_routes.json")   # frozen router output + hand merges (router is not reproducible)
 FRAME_WIDTHS = {"VBUS": 0.45, "PMID": 0.8, "SW_CHG": 0.8, "SYS": 0.8, "5V1": 0.8, "SW_BST": 0.8,
                 "VSYS": 0.5, "VSYS_SW": 0.5}                 # mm; charger / boost paths carry ~3 A, VSYS 0.5 A
 FRAME_PLANES = ("GND", "BAT")
@@ -1736,8 +1736,6 @@ def frame_electrical(board):
     print(f"  nets {len(nets)}; switch stubs {len(tracks)}, BAT vias {len(bvias)} ({n_b0 - len(bvias)} dropped under parts); "
           f"plane vias {n_f}, "
           f"no via found for {failed or 'none'}")
-    if "inc" in sys.argv:                          # incremental: stored routes become fixed copper (route the misses)
-        import_routes(board, FRAME_ROUTES, drop=set(filter(None, os.environ.get("ROUTER_NETS", "").split(","))))
     if "geom" in sys.argv and "power" in sys.argv:          # 5 Dec: power-stage copper (switch / charger / boost areas)
         for net, pts in zones:
             z = pcbnew.ZONE(board)
@@ -1755,7 +1753,7 @@ def frame_electrical(board):
             board.Add(z)
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     if "geom" in sys.argv:
-        export_geom(board, nets, FRAME_GEOM.replace("frame_", "frame_inc_") if "inc" in sys.argv else FRAME_GEOM, power=set(fd.POWER_NETS),
+        export_geom(board, nets, FRAME_GEOM, power=set(fd.POWER_NETS),
                     areas=[{"net": n, "layer": "B", "pts": pts} for n, pts in zones],
                     extra={n: {"width": w, "via_cost": 8.0} for n, w in FRAME_WIDTHS.items()},
                     planes=FRAME_PLANES, grid=0.05, widths={"signal": 0.2, "power": 0.5, "GND": 0.4}, diag=0.0,
@@ -1849,6 +1847,18 @@ def frame_silk(board):
 # FC module
 # ---------------------------------------------------------------------------
 FC_MODELS = {"U1": "RPi_Pico_2_W", "U2": "BMI088_LGA-16", "U3": "BMP581_LGA-10"}
+FRAME_MODELS = {**{u: "TI_RYZ0010A_WQFN-HR-10" for u in ("U3", "U4", "U5", "U6")}, "U7": "TI_RWL0009A_VQFN-HR-9",
+                "J5": "Sullins_NPPN101BFLD_1x10", "J6": "Sullins_NPPN101BFLD_1x10"}   # render models (gen_3d.py), 5 Dec
+
+
+def add_models(board, table):
+    """Attach the KD render models (Libraries/tools/gen_3d.py) to the parts without a stock KiCad model."""
+    for fp in board.GetFootprints():
+        if fp.GetReference() in table:
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = "${KIPRJMOD}/../../Libraries/3dmodels/KD_3D.3dshapes/" + table[fp.GetReference()] + ".wrl"
+            fp.Models().clear()
+            fp.Models().push_back(m)
 
 
 def build_fc():

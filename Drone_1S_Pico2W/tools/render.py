@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Render docs/*.png from the boards (run from tools/ with the normal Python; needs kicad-cli, PyMuPDF, Pillow).
 
-3D (kicad-cli pcb render, high quality):
-    (FC v01 renders: FC/docs/render/, made with kicad-cli pcb render after the 4-layer re-route, 4 Dec)
+3D (kicad-cli pcb render, high quality), with parts:
     docs/qwiic_deck_top.png, qwiic_deck_bottom.png, qwiic_deck_iso.png
-    docs/frame_place_top.png, frame_place_bottom.png, frame_iso.png       (frame: placed, not routed yet)
-2D sheets, copper + silkscreen + outline (kicad-cli pcb export pdf -> PyMuPDF), bottom side mirrored (seen from below):
-    docs/frame_stage1.png
+    Frame/docs/render/frame_render_{top,bottom,iso_top,iso_bottom}.png   (routed + poured, 5 Dec)
+    FC/docs/render/fc1_render_{top,bottom,iso_top,iso_bottom}.png
+plot2d() / sheet(): 2D copper + silkscreen sheets (kicad-cli pcb export pdf -> PyMuPDF), for ad-hoc use.
 Replaces the cairosvg version (cairosvg isn't installed on the Windows build machine).
 """
 import os
@@ -78,14 +77,17 @@ def sheet(items, out, height):
 
 
 if __name__ == "__main__":
-    for board, name in (("deck", "qwiic_deck"), ("frame", "frame_place")):
-        render3d(board, f"{name}_top.png", "top")
-        render3d(board, f"{name}_bottom.png", "bottom")
+    # 5 Dec: all three boards with parts (stock KiCad models + ../Libraries/tools/gen_3d.py box models)
+    FR, FCR = os.path.join(ROOT, "Frame", "docs", "render"), os.path.join(ROOT, "FC", "docs", "render")
+    for d in (FR, FCR):
+        os.makedirs(d, exist_ok=True)
+    render3d("deck", "qwiic_deck_top.png", "top")
+    render3d("deck", "qwiic_deck_bottom.png", "bottom")
     render3d("deck", "qwiic_deck_iso.png", rotate="-40,0,30", zoom=0.6)
-    render3d("frame", "frame_iso.png", rotate="-40,0,30", zoom=0.95)
-    top = "Edge.Cuts,F.Cu,F.Silkscreen,F.Mask"
-    bot = "Edge.Cuts,B.Cu,B.Silkscreen,B.Mask"
-    sheet([(plot2d("frame", top, False, 200), "FRAME TOP (cell tabs, NTC, Pi connectors)"),
-           (plot2d("frame", bot, True, 200), "FRAME BOTTOM, seen from below (charger, switches, boost, ESC seats)")],
-          "frame_stage1.png", 1500)
-    print("rendered docs/: qwiic_deck_*, frame_place_*, frame_iso, frame_stage1")
+    for board, d, name, size in (("frame", FR, "frame_render", (2400, 2400)), ("fc", FCR, "fc1_render", (2400, 1800))):
+        rel = os.path.relpath(d, DOCS)
+        render3d(board, f"{rel}/{name}_top.png", "top", size=size)
+        render3d(board, f"{rel}/{name}_bottom.png", "bottom", size=size)
+        render3d(board, f"{rel}/{name}_iso_top.png", rotate="-40,0,30", zoom=0.9, size=size)
+        render3d(board, f"{rel}/{name}_iso_bottom.png", rotate="140,0,-30", zoom=0.9, size=size)
+    print("rendered: docs/qwiic_deck_*, Frame/docs/render/frame_render_*, FC/docs/render/fc1_render_*")

@@ -51,9 +51,9 @@ summed, no spares) and *Stock* (sample-book values). J5/J6 also appear in the FC
 | 2 | Pin map and netlist: FC in `tools/fc_design.py`, frame in `tools/frame_design.py`, 2 × 10 header pinout in `design.py` (shared by both boards) | **done** (frame 29 Nov: ESC pad order to confirm) |
 | 3 | Symbols/footprints, schematics | **done**: `FC/Drone_1S_FC.kicad_sch`, `Frame/Drone_1S_Frame.kicad_sch` (NETLIST OK, ERC 0) |
 | 3b | 3D review of components and placement (OpenSCAD) | in review (scad not yet updated for the 7 mm stack) |
-| 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov), **frame routed** (30 Nov, see "Frame routing" below); frame fab outputs next |
+| 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov), **frame hand-routed and poured** (5 Dec, see "Frame routing" below); frame fab outputs next |
 
-![frame](docs/frame_stage1.png)
+![frame](Frame/docs/render/frame_render_bottom.png)
 
 Guides: **Dwgs.User** shows top-side parts (props, cell, Pi Zero, Pico). **Cmts.User** shows
 bottom-side parts (FC module outline on the frame, Crazyflie deck rows on the FC). Edit them freely.
@@ -422,48 +422,46 @@ pours, prunes stitching vias that land in cut-off pockets, refills with kicad-cl
 positions CSV, assembly / copper / schematic PDFs. The same Gerbers suit OSH Park's 0.8 mm "2 layer thin" option
 later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm not confirmed - check their site). Not yet done: renders in the OpenSCAD model.
 
-## Frame routing (stages 2-4, 30 Nov 2026)
+## Frame routing (stages 2-4, hand-routed 5 Dec 2026)
 
-> **4 Dec:** the frame is placement-only again (header remap, J7 / J8 moved); this routing is to be redone, and its
-> renders were removed.
+**Result (5 Dec):** 4 layers, every net hand-routed in `gen_pcb.py` (`frame_switch_layout`) and poured; **0
+unconnected**, no vias under parts (`layout_check_frame.py`), `MATING OK`. DRC: **8 errors**, all hole clearance at
+the USB-C J10 (the stock `USB4105-xx-A` footprint puts its NPTH pegs 0.194 / 0.259 mm from pads, under the board's
+0.26 mm rule; accepted, review decision 2), and 2 warnings (SW1 silk at the board edge, on purpose). The 30 Nov
+router output (`frame_routes.json`) is retired. Step pictures: `Frame/docs/routing/`; all four layers:
 
-**Result:** 4 layers, routed and poured; all 247 pads have the schematic's net, 0 unconnected (KiCad 10.0.8
-`kicad-cli`, 30 Nov). DRC: **8 errors**, all hole clearance at the USB-C J10: the stock `USB4105-xx-A` footprint
-puts its NPTH pegs 0.194 mm (GND pads A1/A12/B1/B12) and 0.259 mm (VBUS pads A4/A9/B4/B9) from pads, under the
-board's 0.26 mm rule (set for OSH Park's 0.254 mm plated-hole-to-inner-copper rule). The land pattern is GCT's,
-so confirm with OSH Park or give J10 a rule exception. Warnings: one dangling DSHOT2 via, SW1 silk clipped at the
-board edge (its knob overhangs the rear edge on purpose). Frozen router output: `tools/frame_routes.json`.
+![Frame layers](Frame/docs/routing/frame_layers_finished.png)
 
 **Decisions (user, 29 Nov)**
 
 | Topic | Decision |
 |---|---|
 | Prototype | OSH Park 4-layer, **1.6 mm**, 1 oz outer / 0.5 oz inner. Production later at 2.0 or 2.5 mm, chosen by a resonance test; same copper |
-| Stackup | L1 (F.Cu) **BAT pour**, L2 (In1) **GND plane**, L3 (In2) **BAT plane**, L4 (B.Cu) parts + GND pour |
+| Stackup | L1 (F.Cu) **GND pour** (5 Dec, was BAT), L2 (In1) **GND plane**, L3 (In2) **BAT plane**, L4 (B.Cu) parts + GND pour + local BAT areas |
 | ESC seats | Kept as designed: pin centres 17.44 mm, copper edges 15.74 mm |
 | ESC pad order | pad 1 (square) = + (ESCk_V), 2 = S (DSHOTk), 3 / 4 = GND |
 | Landing gear | Placement frozen; the rear beam is redesigned around the charger later |
 | Bring-up extras | No test pads, no shunt footprint |
 | OSH Park rules | 5/5 mil, 10 mil drill, 4 mil ring, 15 mil edge; 0.254 mm plated hole to inner copper (rule 0.26 mm); 0.1 mm mask web |
 
-**How the routing is built** (`tools/gen_pcb.py`, "Frame electrical"; run `<kicad python> gen_pcb.py frame geom`,
-`python router.py frame`, `<kicad python> gen_pcb.py frame finish`; `inc` re-routes only the nets in `ROUTER_NETS`):
+**How the routing is built** (`tools/gen_pcb.py`, "Frame electrical"; `<kicad python> gen_pcb.py frame finish`;
+`frame geom power` builds the same copper without the pours, for checking):
 
 1. Nets from `frame_design.build_nets()`.
-2. Motor-switch blocks (`frame_switch_layout`, the same for all four arms): B.Cu zone **ESCk_V** from the VOUT pins to
-   ESC pad 1 (7.5 A); B.Cu zone **BAT** over the VIN pins and C10 with 8 vias to the BAT layers; hand stubs for CT,
-   ON and GND.
-3. Charger and boost (`FRAME_AREAS`): solid zones SW_CHG, SYS, BAT, PMID, VBUS at the BQ25606 and SW_BST, 5V1 at the
-   TPS61235P, with the parts re-placed around the real pinout (`design.FRAME_PLACE` notes). No other-net via may land
-   under the cell's GND tab (x −35.1…−32.1, |y| ≤ 5).
-4. Plane vias (`plane_fanout`): one via beside every GND / BAT SMD pad (more on high-current pads), two-segment escapes
-   for fine-pitch pins, via grids in big pads (cell tabs, exposed pad); paste-only pads (the U1 exposed-pad vias) are
-   skipped. GND stitching vias; J10's shield is solid to the pour.
-5. Router input: zones are areas of their own net, so the router can join them; GND and BAT are planes (not routed).
-   Widths (`FRAME_WIDTHS`): 0.8 mm charger / boost paths, VBUS 0.45 mm, VSYS 0.5 mm, signals 0.2 mm; 0.05 mm grid.
-6. Hand routes: USB D+/D− breakouts and runs, PMID / GND / REGN stubs.
-7. Finish (`frame_zones`): BAT pour F.Cu, GND plane In1, BAT plane In2, GND pour B.Cu (priority 0); switch, charger and
-   boost zones on B.Cu (priority 2, solid pad connection).
+2. Motor-switch blocks (`frame_switch_layout`, the same for all four arms, 90 deg rotations): B.Cu zone **ESCk_V**
+   from the VOUT pins to ESC pad 1; B.Cu zone **BAT** over the VIN pins and C10 with **15 vias** to the BAT plane,
+   packed up to the VIN pins; CT, ON and GND stubs.
+3. Charger and boost (`FRAME_AREAS`): solid zones SW_CHG, SYS, BAT (6 vias to the BAT plane, for 3 A charging),
+   PMID, VBUS at the BQ25606 and SW_BST, 5V1 and the boost-input BAT area at the TPS61235P; parts placed after the
+   datasheet layouts (BQ25606 Fig. 12-2, TPS61235P Fig. 39).
+4. Hand routes: USB-C VBUS (3 A, top layer, 3 vias per pad pair, 5 into the charger), CC to R1 / R2 (mirrored about
+   the connector), D+ / D- pair, charger signals (ILIM, ICHG, TS to the NTC, REGN, STAT LED, CHG_PG), U2 Pico switch
+   (SYS, UVLO, VSYS_SW, VSYS to J6, SW1 enable loop), boost 5V1 to J8 (top) and BOOST_EN, DShot (top, 45 deg lines to
+   J1-J4) and ON (bottom) from J5 / J6, UART / PI_INT from J5 to J7.
+5. Plane vias (`plane_fanout`) beside every GND / BAT pad, via grids in the cell tabs and the U1 exposed pad; no via
+   under any part (courtyard keep-out) or too close to a mounting hole; GND stitching vias.
+6. Finish (`frame_zones`): GND pours on F.Cu and B.Cu, GND plane In1, BAT plane In2 (priority 0); the local
+   power-stage zones on B.Cu (priority 2, solid pad connection).
 
 **Lessons**
 
@@ -476,9 +474,8 @@ board edge (its knob overhangs the rear edge on purpose). Frozen router output: 
 * Keep about 2.8 mm from a 4 mm QFN centre to a 0603 centre, or the courtyards collide.
 * Router output is not reproducible run to run: add non-copper changes without re-routing (`gen_pcb.py fc|deck silk`).
 
-**Still to do:** frame fab outputs for OSH Park 4-layer (`.G2L` / `.G3L` inner layers, stencil for the bottom), a
-render check of the high-current paths (cell tabs, BAT to the four switches, ESCk_V, charger SW / SYS, boost SW / 5V1),
-the J10 hole-clearance decision, and removing the dangling DSHOT2 via.
+**Still to do:** frame fab outputs for OSH Park 4-layer (`.G2L` / `.G3L` inner layers, stencil for the bottom) and
+the J10 hole-clearance confirmation with OSH Park.
 
 ## Design review (30 Nov 2026)
 
@@ -512,13 +509,17 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
 * **Clean-up:** FC: four dangling vias at the BMI088 escapes (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a
   1.24 mm I2C_SCL stub (accepted warnings, see "FC routing").
 
-## Renders (29 Nov 2026)
+## Renders (5 Dec 2026)
 
-`tools/render.py` (kicad-cli 3D renderer + PDF plots; these frame renders are from before routing, see "Frame routing" for the routed board):
+`kicad-cli pcb render` (high quality) with the stock KiCad 3D models and simple box models for the parts without one
+(TPS22998, TPS61235P, Sullins sockets, sensors, Pico 2 W: `../Libraries/tools/gen_3d.py`). The cell, ESCs and
+motors are not modelled; TH1 (NTC) shows as a 2-pin header. Regenerate: `python3 render.py`.
 
-![FC iso](FC/docs/render/fc1_render_iso_bottom.png) ![Qwiic deck iso](docs/qwiic_deck_iso.png)
-![Frame iso](docs/frame_iso.png)
-![Frame top](docs/frame_place_top.png) ![Frame bottom](docs/frame_place_bottom.png)
+![Frame bottom iso](Frame/docs/render/frame_render_iso_bottom.png)
+![Frame top iso](Frame/docs/render/frame_render_iso_top.png)
+![Frame bottom](Frame/docs/render/frame_render_bottom.png) ![Frame top](Frame/docs/render/frame_render_top.png)
+![FC iso](FC/docs/render/fc1_render_iso_top.png) ![FC iso bottom](FC/docs/render/fc1_render_iso_bottom.png)
+![Qwiic deck iso](docs/qwiic_deck_iso.png)
 
 ## Silkscreen for hand assembly (29 Nov 2026)
 
@@ -707,6 +708,8 @@ python3 gen_schematic.py frame && kicad-cli sch export netlist -o ../build/frame
 python3 gen_schematic.py && kicad-cli sch export netlist -o ../build/fc_net.net ../FC/Drone_1S_FC.kicad_sch && python3 check_netlist.py ../build/fc_net.net
 <kicad python> gen_pcb.py fc geom && python3 router.py && <kicad python> gen_pcb.py fc finish
 bash export_fab_fc.sh
+# Frame (stage 4): hand-routed copper + pours, then the checks
+<kicad python> gen_pcb.py frame finish && <kicad python> layout_check_frame.py ../Frame/Drone_1S_Frame.kicad_pcb
 ```
 
 When the OpenSCAD frame changes, export `part="pcb_outline"` to DXF, copy it to

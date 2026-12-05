@@ -48,6 +48,15 @@ MODELS = {
                      cbox(0, -6.0, 7.0, 7.0, 1.0, 1.9, "black"), cbox(0, -14.5, 3.0, 2.0, 1.0, 1.8, "black"),
                      cbox(-5.0, -13.0, 3.5, 4.5, 1.0, 2.4, "white"), cbox(0, 9.5, 11.0, 10.0, 1.0, 2.6, "metal"),
                      cbox(5.5, -1.0, 2.5, 2.5, 1.0, 2.2, "grey")],
+    # TI TPS22998 / TPS22997 RYZ0010A WQFN-HR-10, 1.5 (x) x 2.0 (y) x 0.75 mm, pin 1 at -x / -y
+    "TI_RYZ0010A_WQFN-HR-10": [cbox(0, 0, 1.5, 2.0, 0, 0.75, "black"), cbox(-0.45, -0.7, 0.2, 0.2, 0.75, 0.76, "white")],
+    # TI TPS61235P RWL0009A VQFN-HR-9, 2.5 x 2.5 x 0.9 mm, pin 1 at -x / -y
+    "TI_RWL0009A_VQFN-HR-9": [cbox(0, 0, 2.5, 2.5, 0, 0.9, "black"), cbox(-0.9, -0.9, 0.3, 0.3, 0.9, 0.91, "white")],
+    # Sullins NPPN101BFLD-RC 1x10 2.00 mm SMD female socket: body 20.5 x 2.4 x 4.4 mm (drawing 10489), contact openings
+    # on top, gull-wing tails at the alternating pads (+-1.6 mm)
+    "Sullins_NPPN101BFLD_1x10": [cbox(0, 0, 20.5, 2.4, 0, 4.4, "black")] +
+        [cbox(-9 + 2 * i, 0, 0.8, 0.8, 4.4, 4.41, "grey") for i in range(10)] +
+        [cbox(-9 + 2 * i, 1.6 if i % 2 == 0 else -1.6, 0.6, 1.6, 0, 0.15, "gold") for i in range(10)],
 }
 
 if __name__ == "__main__":
