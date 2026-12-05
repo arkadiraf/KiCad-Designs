@@ -626,13 +626,13 @@ _P.update({
     # to pad 5, so the two never cross. Caps per the MP6550 pin table (no layout page in the datasheet), pin-net pad
     # toward its pin: VIN 10u above-right of VIN (pin 9), clear of OUT2; one row under the IC: V3P3 0.47u (pin 4,
     # bottom-left), VCC 1u straight under VCC (pin 6), ISET resistor at the ISET corner (pin 7). 2 mm from the IC,
-    # 1 mm between parts. Groups pushed out toward the board edges (user): U3 3.5 mm, U4 1.5 mm with its VIN cap
-    # upright (parallel to the edge, 5V1 pad down toward pin 9, above OUT2's exit) about 3 mm from the edge (part-to-edge
-    # rule 20a: parts >= 2.5 mm, MLCCs >= 3 mm); U3's OUT2 drops to pad 6 at x -11, just outside the crystal guard (XTAL_GUARD)
-    "U3": (-23.5, 76.0, 0), "C6": (-18.21, 74.3, 0), "R8": (-20.8, 81.07, 270), "C8": (-23.25, 81.07, 270),
-    "C10": (-25.7, 81.07, 270),
-    "U4": (21.44, 76.0, 0), "C7": (26.0, 73.9, 90), "R9": (24.14, 81.07, 270), "C9": (21.69, 81.07, 270),
-    "C11": (19.24, 81.07, 270),
+    # 1 mm between parts. Groups pushed out toward the board edges, then 2 mm back in (user: too close to the
+    # edge): U3 1.5 mm, U4 -0.5 mm from the first spot, U4's VIN cap upright (parallel to the edge, 5V1 pad down toward
+    # pin 9, above OUT2's exit), 5 mm from the edge (part-to-edge rule 20a: parts >= 2.5 mm, MLCCs >= 3 mm); U3's OUT2 drops to pad 6 at x -11, just outside the crystal guard (XTAL_GUARD)
+    "U3": (-21.5, 76.0, 0), "C6": (-16.21, 74.3, 0), "R8": (-18.8, 81.07, 270), "C8": (-21.25, 81.07, 270),
+    "C10": (-23.7, 81.07, 270),
+    "U4": (19.44, 76.0, 0), "C7": (24.0, 73.9, 90), "R9": (22.14, 81.07, 270), "C9": (19.69, 81.07, 270),
+    "C11": (17.24, 81.07, 270),
     # BNO086 cluster (user 5 Dec): bottom centre, 3 mm higher; datasheet 1000-3927 Fig. 1-7 / 1-20 parts at the 2 mm rule
     # from the IC (user: 2 mm, not closer), each on its pin's line: the 32.768 kHz crystal across XOUT32 / XIN32 (pins
     # 26 / 27) on the left with its 22 pF load caps beside its pins (GND pads outward); the 100 nF caps on VDD (pin 3)
