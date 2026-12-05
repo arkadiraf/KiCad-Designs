@@ -409,7 +409,7 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
 
     dbg = os.environ.get("SILK_DEBUG", "").split(",")
 
-    def free(box, owner, s, use_crt=True, pad_m=0.2, lab_m=0.25):
+    def free(box, owner, s, use_crt=True, pad_m=0.2, lab_m=0.25, silk_m=0.15):
         why = None
         if not _box_inside(poly, box, 0.5):
             why = "edge"
@@ -417,8 +417,8 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             why = "pad"
         elif any(_hit(box, l, lab_m) for l in placed[s] if l not in own_marks.get(owner, ())):
             why = "label " + str([tuple(round(v, 1) for v in l) for l in placed[s] if _hit(box, l, lab_m)][:2])
-        elif any(o != owner and _hit(box, b, 0.15) for o, b in silk[s]):
-            why = "silk " + ",".join(sorted({o for o, b in silk[s] if o != owner and _hit(box, b, 0.15)}))
+        elif any(o != owner and _hit(box, b, silk_m) for o, b in silk[s]):
+            why = "silk " + ",".join(sorted({o for o, b in silk[s] if o != owner and _hit(box, b, silk_m)}))
         elif use_crt and any(o != owner and _hit(box, b) for o, b in crt[s]):
             why = "crtyd " + ",".join(sorted({o for o, b in crt[s] if o != owner and _hit(box, b)}))
         if owner in dbg or (owner is None and "None" in dbg):
@@ -435,12 +435,12 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
             return (cx - h, b[1], cx + h, b[3])
         return (b[0], cy - h, b[2], cy + h)
 
-    def put(t, s, cands, owner, use_crt=True, pad_m=0.2, lab_m=0.25):
+    def put(t, s, cands, owner, use_crt=True, pad_m=0.2, lab_m=0.25, silk_m=0.15):
         for ang, x, y in cands:
             t.SetTextAngleDegrees(ang)
             t.SetPosition(V(x, y))
             box = tbox(t)
-            if free(box, owner, s, use_crt, pad_m, lab_m):
+            if free(box, owner, s, use_crt, pad_m, lab_m, silk_m):
                 placed[s].append(box)
                 return True
         return False
@@ -665,12 +665,15 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 cands = []
                 gaps = (0.1, 0.2, 0.3, 0.45) if anchor and ref in anchor else \
                     ((0.2, 0.3, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7))   # ink from the anchor / part box
-                for sd in [side] + (["down"] if side == "up" else []):     # above first, then below (rule 27)
+                alt = {"up": "down", "left": "right", "right": "left"}.get(side)
+                for sd in [side] + ([alt] if alt else []):      # the part's top side, then its other long side
                     for g in gaps:
                         cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
                                       "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[sd])
                 pm = 0.1 if anchor and ref in anchor else 0.2   # outside a silk box the box keeps it off the copper
-                if put(t, s, cands, ref, use_crt=False, lab_m=0.0, pad_m=pm):   # aligned labels may touch
+                # a value placed from its silk box may come 0.1 mm to a neighbour's box (frame columns at 2.45 mm pitch,
+                # 5 Dec); still clear of every pad and label
+                if put(t, s, cands, ref, use_crt=False, lab_m=0.0, pad_m=pm, silk_m=0.1 if anchor and ref in anchor else 0.15):
                     board.Add(t)
                     n_lab += 1
                     if record is not None:
@@ -1900,14 +1903,42 @@ def frame_silk(board):
              # top (cell side): board title clear of the cell (|y| < 9) and the J7 / J8 pinouts
              (("1S PICO2W FRAME V%s" % rev, "FRAME V%s" % rev), "F", [0.0, -3.0, 3.0], [-12.5, -12.5, -12.5], 3.0, True, 0),
              ("FRONT >", "F", [30.0, 30.0, 26.0], [-12.0, 12.0, -12.5], 1.2, True, 0)]
-    return silk_pass(board, frame_outline_pts(), labels=labels, dnp=fd.DNP, fixed=fixed, pad_labels=pad_labels,
+    record = {}
+    failed = silk_pass(board, frame_outline_pts(), labels=labels, dnp=fd.DNP, fixed=fixed, pad_labels=pad_labels,
                      no_pin1={"BT1", "J10", "SW1", *[f"J{k}" for k in range(1, 5)]},
-                     body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late,
+                     body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late, record=record,
                      fixed_sizes=FRAME_SIZES, ink_box=True, anchor=anchor,
                      horizontal={"U1", "U2", "U7", "J5", "J6", "J7", "J8", "TH1"},
                      prefer={**prefer, "D1": ("left", 0, FRAME_SIZES["value"])},
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
                                ("J7", {1: "GND", 2: "RX", 3: "TX", 4: "INT"}, "F")])    # J7 = GND, UART0_RX, UART0_TX, PI_INT (Pico side names)
+    silk_designators(board, record)
+    return failed
+
+
+def silk_designators(board, record, machine=os.environ.get("FRAME_ASSEMBLY", "hand") == "machine"):
+    """Rule 32 (as the test board's designators()): each part's reference designator at the spot of its value / name
+    label, same size and angle, on the other layer - hand assembly: values on the silkscreen, designators on Fab;
+    machine assembly (FRAME_ASSEMBLY=machine): swapped. So both assembly PDFs come from one set of positions."""
+    for ref, t in record.items():
+        fp = board.FindFootprintByReference(ref)
+        if fp is None:
+            continue
+        silk, fab = (pcbnew.B_SilkS, pcbnew.B_Fab) if fp.IsFlipped() else (pcbnew.F_SilkS, pcbnew.F_Fab)
+        f = fp.Reference()
+        f.SetVisible(True)
+        f.SetTextSize(t.GetTextSize())
+        f.SetTextThickness(t.GetTextThickness())
+        f.SetTextAngleDegrees(t.GetTextAngleDegrees())
+        f.SetMirrored(t.IsMirrored())
+        f.SetPosition(t.GetPosition())
+        f.SetLayer(silk if machine else fab)
+        t.SetLayer(fab if machine else silk)
+    for fp in board.GetFootprints():                   # one designator per part: drop the in-body "${REFERENCE}" copy
+        for it in [it for it in fp.GraphicalItems() if it.GetClass() == "PCB_TEXT" and
+                   it.GetText() in ("${REFERENCE}", "%R") and it.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab)]:
+            fp.Remove(it)
+    print(f"  designators: {len(record)} at their value / name spots ({'machine' if machine else 'hand'} assembly)")
 
 
 # ---------------------------------------------------------------------------
@@ -2413,8 +2444,9 @@ FC_TITLE_SIZES = {"block": (1.2, 0.2), "board": (3.0, 0.5)}
 def silk_boxes(board, ics, value_size, off=0.05, w=0.1):
     """Rule 27: a silk box `off` outside the pads of every passive and of the given ICs, on the part's own side, along the
     part's own axes (45 deg parts too), replacing the stock body marks. Returns (anchor, prefer) for the 0 / 90 deg
-    passives: value placed from the box, 0.1 mm out, on top of the part (above it as viewed; vertical part: vertical
-    text above its upper end), never at its side. Parts at other angles get their value from the normal placer."""
+    passives: value placed from the box, 0.1 mm out, along the part's long side - horizontal part -> above, vertical part
+    -> on its left as read (bottom side, read from below: +x) - never off its ends. Parts at other angles get their
+    value from the normal placer."""
     anchor, prefer = {}, {}
     for fp in board.GetFootprints():
         ref = fp.GetReference()
@@ -2439,7 +2471,8 @@ def silk_boxes(board, ics, value_size, off=0.05, w=0.1):
             if passive:
                 anchor[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
                 vert = round(ang) % 180 == 90
-                prefer[ref] = ("up", 90 if vert else 0, value_size)    # on top of the part, not beside (5 Dec)
+                prefer[ref] = ((("right" if fp.IsFlipped() else "left"), 90, value_size) if vert
+                               else ("up", 0, value_size))     # along the long side, never off the ends (5 Dec)
         else:                                                    # rotated part: box along its axes, from the pad outlines
             t = math.radians(ang)
             u, v = (math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t))
