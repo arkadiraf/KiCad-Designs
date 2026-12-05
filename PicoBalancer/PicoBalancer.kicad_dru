@@ -1,0 +1,6 @@
+(version 1)
+# BNO086 crystal guard (tools/gen_pcb.py xtal_guard): only the crystal nets and GND inside on top;
+# the bottom has a no-tracks rule area
+(rule "xtal guard"
+  (condition "A.Type == 'Track' && A.intersectsArea('XTAL guard') && A.NetName != 'IMU_XIN' && A.NetName != 'IMU_XOUT' && A.NetName != 'GND'")
+  (constraint disallow track))

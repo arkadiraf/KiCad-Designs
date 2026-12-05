@@ -15,7 +15,7 @@ import pcbnew
 
 from design import (BOARD_H, BOARD_W, BT_POS, ENCODER_ZONE, HOLDER, HOLDER_CHANNEL, HOLE_D, HOLE_KEEPOUT,
                     HOLES, PROJECT, REVISION, DATE, SHARED_LIBS, ZONES, BOLT_KEEPOUT_R, HOLDER_HOLES, CLAMP_HOLES, COVER_PILLAR, to_kicad,
-                    BOM, DNP, PLACEMENT, VALUES, build_nets, ANTENNA_KEEPOUT)
+                    BOM, DNP, PLACEMENT, VALUES, build_nets, ANTENNA_KEEPOUT, XTAL_GUARD, XTAL_NETS)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PCB = os.path.join(ROOT, f"{PROJECT}.kicad_pcb")
@@ -235,6 +235,92 @@ def antenna_keepout(board):
     text(board, "ANTENNA", (x0 + x1) / 2, (y0 + y1) / 2, pcbnew.F_SilkS, 1.2).SetBold(True)
 
 
+def xtal_guard(board):
+    """BNO086 crystal guard (design.XTAL_GUARD): top GND pour (priority over the board pour), bottom rule area with no
+    tracks (pour and vias allowed), GND via fence on its edge clear of other pads and parts, DRC rule file keeping
+    other nets' tracks out on top."""
+    x0, y0, x1, y1 = XTAL_GUARD
+    gnd = board.FindNet("GND")
+    corners = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+
+    def zone(layer, rule):
+        z = pcbnew.ZONE(board)
+        z.SetLayer(layer)
+        z.SetZoneName("XTAL guard")
+        if rule:
+            z.SetIsRuleArea(True)
+            z.SetDoNotAllowTracks(True)
+            z.SetDoNotAllowVias(False)
+            (z.SetDoNotAllowZoneFills if hasattr(z, "SetDoNotAllowZoneFills") else z.SetDoNotAllowCopperPour)(False)
+            z.SetDoNotAllowPads(False)
+            z.SetDoNotAllowFootprints(False)
+        else:
+            z.SetNet(gnd)
+            z.SetAssignedPriority(1)
+            z.SetLocalClearance(MM(0.25))
+            z.SetMinThickness(MM(0.25))
+            z.SetThermalReliefGap(MM(0.3))
+            z.SetThermalReliefSpokeWidth(MM(0.4))
+            z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)       # solid GND to the crystal caps
+            z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for x, y in corners:
+            ol.Append(pt(x, y))
+        board.Add(z)
+    zone(pcbnew.F_Cu, False)
+    zone(pcbnew.B_Cu, True)
+    rect(board, x0, y0, x1, y1, pcbnew.Cmts_User, 0.1)
+    text(board, "XTAL GUARD", (x0 + x1) / 2, y0 - 0.8, pcbnew.Cmts_User, 0.8)
+    # fence: 0.6 / 0.3 GND vias every ~1 mm, 0.45 mm inside the edge; skip spots near other copper or inside parts
+    pads, crt = [], []
+    for fp in board.GetFootprints():
+        for pd in fp.Pads():
+            bb = pd.GetBoundingBox()
+            pads.append((pd.GetNetname(), pcbnew.ToMM(bb.GetX()) - 150, pcbnew.ToMM(bb.GetY()) - 105,
+                         pcbnew.ToMM(bb.GetRight()) - 150, pcbnew.ToMM(bb.GetBottom()) - 105))
+        if fp.GetReference().startswith("H"):
+            continue
+        fp.BuildCourtyardCaches()
+        c = fp.GetCourtyard(pcbnew.F_CrtYd)
+        if c.OutlineCount():
+            b = c.BBox()
+            crt.append((pcbnew.ToMM(b.GetX()) - 150, pcbnew.ToMM(b.GetY()) - 105, pcbnew.ToMM(b.GetRight()) - 150,
+                        pcbnew.ToMM(b.GetBottom()) - 105))
+    i = 0.45
+    ex0, ey0, ex1, ey1 = x0 + i, y0 + i, x1 - i, y1 - i
+    spots = []
+    for (ax, ay), (bx, by) in (((ex0, ey0), (ex1, ey0)), ((ex1, ey0), (ex1, ey1)), ((ex1, ey1), (ex0, ey1)),
+                               ((ex0, ey1), (ex0, ey0))):
+        n = max(1, round(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 / 1.0))
+        spots += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n)]
+    placed = []
+    for x, y in spots:
+        if any(px0 - 0.6 < x < px1 + 0.6 and py0 - 0.6 < y < py1 + 0.6 for net, px0, py0, px1, py1 in pads):
+            continue                                   # 0.3 radius + 0.25 clearance (+ a little)
+        if any(cx0 - 0.1 < x < cx1 + 0.1 and cy0 - 0.1 < y < cy1 + 0.1 for cx0, cy0, cx1, cy1 in crt):
+            continue
+        if any((x - u) ** 2 + (y - v) ** 2 < 0.95 ** 2 for u, v in placed):
+            continue
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(pt(x, y))
+        v.SetWidth(MM(0.6))
+        v.SetDrill(MM(0.3))
+        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+        v.SetNet(gnd)
+        board.Add(v)
+        placed.append((x, y))
+    nets = " && ".join(f"A.NetName != '{n}'" for n in XTAL_NETS)
+    with open(os.path.join(os.path.dirname(PCB), f"{PROJECT}.kicad_dru"), "w") as f:
+        f.write("(version 1)\n"
+                "# BNO086 crystal guard (tools/gen_pcb.py xtal_guard): only the crystal nets and GND inside on top;\n"
+                "# the bottom has a no-tracks rule area\n"
+                f"(rule \"xtal guard\"\n  (condition \"A.Type == 'Track' && A.intersectsArea('XTAL guard') && {nets}\")\n"
+                "  (constraint disallow track))\n")
+    print(f"crystal guard: {len(placed)} fence vias")
+    return placed
+
+
 def add_routes(board):
     """Tracks and vias from routes.py (hand routing, board coordinates)."""
     import importlib
@@ -421,6 +507,7 @@ def main():
     # (board title: silk_pass, rule-31 size, 5 Dec)
     n_parts = place_parts(board)
     antenna_keepout(board)
+    xtal_guard(board)
     if "place" in sys.argv:                          # placement review: no copper (routes follow the new placement)
         n_tr = n_via = 0
     else:
