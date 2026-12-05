@@ -1394,6 +1394,15 @@ def frame_switch_layout(board):
                                 K(-43.4, sw1[1]), K(*sw1)]))
     tracks.append(("SYS", 0.3, [K(r71[0], 9.4), K(*r71)]))
     tracks.append(("PWR_SW", 0.3, [K(*r81), K(r81[0], 9.9), K(-44.0, 9.9), K(-44.0, sw2[1]), K(*sw2)]))
+    # Boost (U7) outputs (5 Dec): 5V1 from the output-cap area up the top layer to the Pi supply connector J8.1 - three
+    # vias in the area (between the caps), 0.8 mm east of U7 / R19, then diagonally past the J8 GND pin; BOOST_EN from
+    # R19 round the east of the block on the bottom and west below the J5 pad row to J5.5 (FC GPIO)
+    v5 = [(9.1, -0.8), (9.1, -4.635), (9.1, -7.925)]
+    vias += [("5V1", *K(*v)) for v in v5[1:]]
+    j81, j55 = pd("J8", "1"), pd("J5", "5")
+    tracks.append(("5V1", 0.8, [K(*v5[2]), K(*v5[0]), K(11.2, 1.3), K(11.2, 11.1), K(*j81)], "F"))
+    tracks.append(("BOOST_EN", 0.2, [K(12.1, 5.3), K(13.2, 5.3), K(13.2, 10.4), K(6.0, 10.4), K(6.0, 11.6),
+                                     K(j55[0], 11.6), K(*j55)]))
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
