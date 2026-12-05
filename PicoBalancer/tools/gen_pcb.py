@@ -203,6 +203,7 @@ def silk_pass(board):
     failed = dp.silk_pass(board, [sc(-w, -h), sc(w, -h), sc(w, h), sc(-w, h)], labels=labels, dnp=DNP, fixed=fixed,
                           pad_labels=pad_labels, late=late, record=record, fixed_sizes=SILK_SIZES, ink_box=True,
                           anchor=anchor, prefer=prefer,
+                          force={"C17", "C18"},   # boost output caps: every value above its cap (user 5 Dec), checked visually
                           horizontal={*ics, "TH1", "TP1", "TP2"},
                           no_pin1={"BT1", "BT2", "J5", "SW1", "U1", "TH1", "J7", "J8"})
     # (J7 / J8 wire pads: the footprint prints its own pin names, the Pololu encoder-cable order)
