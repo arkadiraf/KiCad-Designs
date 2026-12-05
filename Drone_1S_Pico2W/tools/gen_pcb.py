@@ -1341,6 +1341,33 @@ def frame_switch_layout(board):
     # GND stitching round the USB-C (5 Dec): clear of VBUS (both layers), CC and the D+ / D- pair
     vias += [("GND", *K(x, y)) for x, y in ((-41.0, -0.6), (-39.3, -0.6), (-36.6, -1.0), (-36.6, -2.2), (-38.4, -9.0),
                                              (-38.4, -10.8), (-36.6, -8.6), (-36.6, -10.6), (-41.4, -10.1))]
+    # Charger signal pins (5 Dec), bottom layer unless noted:
+    u1p = lambda n: pd("U1", n)
+    p5, p7, p8, p10, p11 = u1p("5"), u1p("7"), u1p("8"), u1p("10"), u1p("11")
+    # STAT: west off pin 5, north in the gap between pin 6 and the D- lane, over the D- lane's corner, west to D1
+    d11, d12, r71, r72 = pd("D1", "1"), pd("D1", "2"), pd("R7", "1"), pd("R7", "2")
+    tracks.append(("CHG_STAT", 0.2, [K(*p5), K(-23.05, p5[1]), K(-23.33, p5[1] + 0.28), K(-23.33, 4.5),
+                                     K(d11[0], 4.5), K(*d11)]))
+    tracks.append(("STAT_LED", 0.25, [K(*d12), K(d12[0], r72[1] - 0.3), K(r72[0], r72[1] - 0.3), K(*r72)]))
+    # ILIM / ICHG straight up into R4 / R3
+    r41, r31 = pd("R4", "1"), pd("R3", "1")
+    tracks.append(("ILIM", 0.2, [K(*p8), K(p8[0], 3.9), K(r41[0] + 0.45, 4.9), K(*r41)]))
+    tracks.append(("ICHG", 0.2, [K(*p10), K(*r31)]))
+    # CHG_PG: stub + via north-west of pin 7 (joins the J6 signal routing later)
+    vpg = (-22.35, 2.9)
+    tracks.append(("CHG_PG", 0.2, [K(*p7), K(p7[0], 2.6), K(*vpg)])); vias.append(("CHG_PG", *K(*vpg)))
+    # TS: pin 11 up over the BAT area, east to R6.1 and up past R6 to R5.2; on north and west to the thermistor TH1
+    r61, r52, th1 = pd("R6", "1"), pd("R5", "2"), pd("TH1", "1")
+    tracks.append(("TS", 0.2, [K(*p11), K(p11[0], 3.75), K(-16.6, 3.75), K(-16.6, r52[1]), K(*r52)]))
+    tracks.append(("TS", 0.2, [K(r61[0], 3.75), K(*r61)]))
+    tracks.append(("TS", 0.25, [K(-16.6, r52[1]), K(-16.6, 9.0), K(th1[0], 9.0), K(*th1)]))
+    # REGN to R5.1 (TS divider top): via on the C6 REGN run, over the top layer past the IC, via east of R5
+    r51 = pd("R5", "1")
+    vra, vrb = (-21.22, -5.1), (r51[0] + 1.15, r51[1])            # vra in the gap between C6 and C7
+    vias += [("REGN", *K(*vra)), ("REGN", *K(*vrb))]
+    tracks.append(("REGN", 0.25, [K(vra[0], -4.425), K(*vra)]))
+    tracks.append(("REGN", 0.25, [K(*vra), K(-18.6, -2.48), K(-18.6, 4.6), K(vrb[0] - 0.675, 4.6), K(*vrb)], "F"))
+    tracks.append(("REGN", 0.25, [K(*vrb), K(*r51)]))
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
