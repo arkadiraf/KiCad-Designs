@@ -25,7 +25,7 @@ import pcbnew
 import dxf_import
 from gen_libs import gen_lib                      # shared library generator (Libraries/tools)
 PICO_TP, PICO_SWD = gen_lib.PICO_TP, gen_lib.PICO_SWD
-from design import (FRAME_BOM, FRAME_PLACE, FRAME_MOTOR_BLOCKS, FRAME_USB_TAB, FC, FRAME, SHARED_LIBS, DECK_LEFT, DECK_RIGHT, B2B, B2B_PIN_X, FRAME_CONN, MOTORS, MOTOR_NAMES, SCAD, ESC_PAD, TAB_PAD_SIZE, TAB_PAD_X,
+from design import (FRAME_BOM, FRAME_PLACE, FRAME_MOTOR_BLOCKS, FRAME_USB_TAB, FC, FRAME, SHARED_LIBS, DECK_LEFT, DECK_RIGHT, B2B, B2B_PIN_X, FRAME_CONN, MOTORS, MOTOR_NAMES, MOTOR_SPIN, SCAD, ESC_PAD, TAB_PAD_SIZE, TAB_PAD_X,
                     REVISION, DATE, to_kicad, uid, ORIGIN_X, ORIGIN_Y)
 import fc_design
 
@@ -142,8 +142,9 @@ def rect_s(cx, cy, l, w, ang=0.0):
             for u, v in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2))]
 
 
-def text(board, txt, p, layer, size=1.0, thick=0.15, rot=0):
+def text(board, txt, p, layer, size=1.0, thick=0.15, rot=0, bold=False):
     t = pcbnew.PCB_TEXT(board)
+    t.SetBold(bold)
     t.SetText(txt)
     t.SetPosition(p)
     t.SetLayer(layer)
@@ -303,7 +304,7 @@ def short_value(ref, val, dnp=False):
             v = f"{num:g}{unit}"
     elif ref[:1] == "R" and re.fullmatch(r"[\d.]+", v):
         v += "R"
-    return f"({v})" if dnp else v
+    return "DNP" if dnp else v                    # rule 30: a DNP part prints DNP, no value
 
 
 def _bbm(item):
@@ -1123,10 +1124,9 @@ def build_frame():
     text(board, "FRONT (camera, +x)", VS(18, 0), top, 1.2)
 
     # --- silkscreen ---
-    text(board, f"1S Pico2W drone frame V{REVISION.replace('.', '')}", VS(0, -12.0), pcbnew.F_SilkS, 1.2, 0.18)   # -12: room for the J7 pinout
-    text(board, "FRONT >", VS(30, -12.0), pcbnew.F_SilkS, 1.2, 0.18)
+    # (board title and FRONT arrow: frame_silk, rule-31 sizes, 5 Dec)
     for i, (mx, my) in enumerate(MOTORS):
-        text(board, MOTOR_NAMES[i], VS(mx * 0.62, my * 0.62), pcbnew.F_SilkS, 1.0, 0.15,
+        text(board, MOTOR_NAMES[i], VS(mx * 0.62, my * 0.62), pcbnew.F_SilkS, 1.2, 0.2, bold=True,
              rot=-math.degrees(math.atan2(my, mx)) + (180 if mx < 0 else 0))
 
     frame_silk(board)
@@ -1804,43 +1804,107 @@ def frame_zones(board, zones):
         zone(net, pcbnew.B_Cu, pts, 2, solid=True)
 
 
+FRAME_SIZES = {"value": 0.7, "pin": 0.7, "ic": 1.0, "connector": 1.0}   # PLACEMENT_GUIDELINES rule 31 (never shrunk)
+FRAME_BLOCKS = {"CHARGER": "U1 L1 C1 C2 C3 C4 C5 C6 C7 C23 R3 R4 R5 R6 R7 D1",
+                "PICO SWITCH": "U2 D2 C8 C9 R8 R9 R10",
+                "BOOST 5V1": "U7 L2 C18 C19 C20 C21 C22 C24 R19 R20"}
+
+
+def block_spots(board, refs, size=1.2, title=""):
+    """Rule 29: a block title follows its parts - candidate spots (scad mm) from the union of the block's courtyards:
+    centred above the block first, then below, then beside it."""
+    bx = []
+    for r in refs.split():
+        fp = board.FindFootprintByReference(r)
+        c = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd).BBox()
+        bx.append((pcbnew.ToMM(c.GetX()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(c.GetBottom()),
+                   pcbnew.ToMM(c.GetRight()) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(c.GetY())))
+    x0, y0 = min(b[0] for b in bx), min(b[1] for b in bx)
+    x1, y1 = max(b[2] for b in bx), max(b[3] for b in bx)
+    cx, cy, g = (x0 + x1) / 2, (y0 + y1) / 2, 0.3 + size / 2
+    spots = [(cx, y1 + g), (cx, y0 - g), (x0 + (x1 - x0) * 0.25, y1 + g), (x0 + (x1 - x0) * 0.75, y1 + g),
+             (x0 + (x1 - x0) * 0.25, y0 - g), (x0 + (x1 - x0) * 0.75, y0 - g)]
+    hw = 0.45 * size * len(title) + 0.3                  # ~half the title's width: beside the block when it is boxed in
+    spots += [(x1 + hw, cy), (x0 - hw, cy), (x1 + hw, cy + 4), (x1 + hw, cy - 4), (x0 - hw, cy + 4), (x0 - hw, cy - 4)]
+    return [q[0] for q in spots], [q[1] for q in spots]
+
+
+def motor_spin_marks(board, d=20.0, r=3.5, w=0.4, gap=60.0, size=1.5):
+    """Prop spin direction on the frame TOP silk (seen from above), Crazyflie style but larger: a circular arrow on each
+    arm, `d` mm inboard of the motor centre - between the ESC header's two pin rows, over the ESC (bottom side) - with
+    CW / CCW inside (1.5 mm bold: larger than the rule-31 note size on purpose, user 5 Dec: "larger, more visible"). Drawn before the label pass, so labels keep clear of it."""
+    for (mx, my), spin in zip(MOTORS, MOTOR_SPIN):
+        n = math.hypot(mx, my)
+        cx, cy = mx - d * mx / n, my - d * my / n                     # scad mm (x forward, y left; top view)
+        a_out = math.atan2(my, mx)                                    # the gap faces the motor
+        sgn = -1 if spin == "CW" else 1                               # CW = decreasing angle in the top view
+        a0 = a_out - sgn * math.radians(gap / 2)                      # arc start (tail) ... end (head), 360 - gap long
+        steps = 40
+        pts = [(cx + r * math.cos(a0 + sgn * math.radians((360 - gap) * k / steps)),
+                cy + r * math.sin(a0 + sgn * math.radians((360 - gap) * k / steps))) for k in range(steps + 1)]
+        for p0, p1 in zip(pts, pts[1:]):
+            seg(board, VS(*p0), VS(*p1), pcbnew.F_SilkS, w)
+        ex, ey = pts[-1]                                              # arrow head along the arc tangent at the end
+        ae = a0 + sgn * math.radians(360 - gap)
+        tx, ty = -math.sin(ae) * sgn, math.cos(ae) * sgn
+        for side in (1, -1):
+            hx = ex - 1.3 * tx + side * 0.9 * math.cos(ae)
+            hy = ey - 1.3 * ty + side * 0.9 * math.sin(ae)
+            seg(board, VS(ex, ey), VS(hx, hy), pcbnew.F_SilkS, w)
+        text(board, spin, VS(cx, cy), pcbnew.F_SilkS, size, 0.25, bold=True)
+
+
 def frame_silk(board):
-    """Hand-assembly silkscreen of the frame (AGENTS.md 5a). Parts are on the bottom except BT1, TH1, J7, J8."""
+    """Hand-assembly silkscreen of the frame (AGENTS.md 5a, PLACEMENT_GUIDELINES section 5; reworked 5 Dec). Parts are on
+    the bottom except BT1, TH1, J7, J8. Silk boxes round every passive and IC (rule 27), values 0.7 mm on the part's top
+    side, DNP parts print DNP (rule 30), IC / connector names 1.0 mm horizontal, block titles 1.2 mm bold following
+    their blocks, board title 3.0 mm bold (rule 31)."""
     import frame_design as fd
-    labels = {"BT1": "", "J10": "", "D1": "RED", "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi UART", "J8": "Pi 5V1",
-              "SW1": "", "TH1": "NTC", "R10": "(1.27M)", **{f"J{k}": "" for k in range(1, 5)},
-              **{u: "" for u, *_ in FRAME_MOTOR_BLOCKS.values()}}
+    motor_spin_marks(board)
+    motors = [u for u, *_ in FRAME_MOTOR_BLOCKS.values()]
+    anchor, prefer = silk_boxes(board, ("U1", "U2", "U7", *motors), FRAME_SIZES["value"])
+    labels = {"BT1": "", "J10": "", "SW1": "", "D1": "CHG",                        # rule 34: the LED named by its meaning
+              "U1": "U1 BQ25606", "U2": "U2 TPS22810", "U7": "U7 TPS61235P",
+              "J5": "J5 FC", "J6": "J6 FC", "J7": "Pi UART", "J8": "Pi 5V1", "TH1": "NTC",
+              **{f"J{k}": "" for k in range(1, 5)}, **{u: "" for u in motors}}
+    pin = FRAME_SIZES["pin"]
     esc = {n: fd.ESC_PAD_ROLE[n].split()[0] for n in range(1, 5)}   # XSD7A pad at J1-J4 pads 1-4: "+", "S", "-", "-"
-    pad_labels = [(f"J{k}", n, txt, s, 1.0) for k in range(1, 5) for n, txt in esc.items() for s in ("F", "B")]
+    pad_labels = [(f"J{k}", n, txt, s, pin) for k in range(1, 5) for n, txt in esc.items() for s in ("F", "B")]
+    # agreed exception: the cell-tab polarity stays 2.5 mm - read at a glance when the cell goes in (user, 29 Nov)
     pad_labels += [("BT1", 1, "+", "F", 2.5), ("BT1", 2, "-", "F", 2.5),          # cell tabs: pad 1 front = +
-                   ("SW1", 1, "ON", "B", 0.8), ("SW1", 3, "OFF", "B", 0.8)]       # actuator toward pin 1 (SYS) = ON (Nidec CUS)
+                   ("SW1", 1, "ON", "B", pin), ("SW1", 3, "OFF", "B", pin)]       # actuator toward pin 1 (SYS) = ON (Nidec CUS)
     # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
-    pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
-                   ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
-    fixed = [("CHARGER", "B", -24.5, -10.0, 1.2, True, 0), ("PICO SWITCH", "B", -5.45, 8.4, 1.0, True, 0),
-             ("BOOST 5V1", "B", 18.5, -9.0, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
-             ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
-             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", -20.0, 10.6, 1.2, True, 0), ("< FRONT", "B", -5.0, -9.0, 1.2, False, 0)]
-    #   (4 Dec: title and arrow in the free area left of centre - the U2 block sits mid-board now)
+    pad_labels += [("J5", 1, "GND", "B", pin), ("J6", 1, "GND", "B", pin),
+                   ("J6", 2, "GND", "B", pin), ("J6", 5, "VSYS", "B", pin)]
+    # connector names that are not a footprint label: USB-C on the top of the rear tab (the bottom over J10 is full),
+    # the power switch
+    fixed = [("USB-C", "F", -46.0, -4.9, FRAME_SIZES["connector"], False, 0),
+             ("PWR", "B", -46.5, 9.2, FRAME_SIZES["connector"], False, 0)]
     late = []
-    for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre
+    for u in motors:                                    # TPS22998 blocks at the arm roots: name toward the board centre
         p = board.FindFootprintByReference(u).GetPosition()
         ux, uy = pcbnew.ToMM(p.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(p.y)
         r = math.hypot(ux, uy)
         ex, ey, vx, vy = ux / r, uy / r, -uy / r, ux / r      # along / across the arm
-        spots = [(ux - 4.2 * ex, uy - 4.2 * ey), (ux + 5.5 * vx, uy + 5.5 * vy), (ux - 5.5 * vx, uy - 5.5 * vy)]
-        late.append(((f"{u} TPS22998", u), "B", [q[0] for q in spots], [q[1] for q in spots], 0.8, False, 0))
+        spots = [(ux - 4.2 * ex, uy - 4.2 * ey), (ux + 5.5 * vx, uy + 5.5 * vy), (ux - 5.5 * vx, uy - 5.5 * vy),
+                 (ux - 5.2 * ex, uy - 5.2 * ey)]
+        late.append(((f"{u} TPS22998", u), "B", [q[0] for q in spots], [q[1] for q in spots], FRAME_SIZES["ic"], False, 0))
+    for title, refs in FRAME_BLOCKS.items():            # block titles follow their blocks (rule 29)
+        xs, ys = block_spots(board, refs, title=title)
+        late.append((title, "B", xs, ys, 1.2, True, 0))
+    rev = REVISION.replace(".", "")
+    late += [(("FRAME V%s BOTTOM" % rev, "BOTTOM"), "B", [22.0, 22.0, 22.0, -36.0, -30.0], [-11.0, 11.0, 0.0, 11.0, -12.0],
+              1.2, True, 0),
+             ("< FRONT", "B", [-5.0, 22.0, 22.0, -30.0], [-9.0, -6.0, 6.0, 12.0], 1.2, True, 0),
+             # top (cell side): board title clear of the cell (|y| < 9) and the J7 / J8 pinouts
+             (("1S PICO2W FRAME V%s" % rev, "FRAME V%s" % rev), "F", [0.0, -3.0, 3.0], [-12.5, -12.5, -12.5], 3.0, True, 0),
+             ("FRONT >", "F", [30.0, 30.0, 26.0], [-12.0, 12.0, -12.5], 1.2, True, 0)]
     return silk_pass(board, frame_outline_pts(), labels=labels, dnp=fd.DNP, fixed=fixed, pad_labels=pad_labels,
                      no_pin1={"BT1", "J10", "SW1", *[f"J{k}" for k in range(1, 5)]},
                      body_keepouts=[("B", f"J{k}") for k in range(1, 5)], late=late,
-                     # charger signal block (user 2026-11-30): resistor values vertical right above their resistors, one
-                     # size; 2.2k beside R7; RED beside the LED. Sides in board coordinates ("up" = toward the frame
-                     # front-left in the bottom view = scad +y here).
-                     prefer={"R3": ("up", 90, 0.8), "R4": ("up", 90, 0.8), "R6": ("up", 90, 0.8), "R5": ("up", 90, 0.8),
-                             "R7": ("left", 0, 0.8), "D1": ("left", 0, 0.8),
-                             "R1": ("down", 90, 0.8), "R2": ("down", 90, 0.8),                 # CC 5.1k by the USB-C
-                             "R8": ("left", 0, 0.8), "R9": ("up", 90, 0.8), "R10": ("right", 0, 0.8), "C8": ("left", 0, 0.8),   # UVLO row above U2 (4 Dec)
-                             "C20": ("down", 90, 0.8), "C21": ("down", 90, 0.8), "C22": ("down", 90, 0.8)},   # boost out
+                     fixed_sizes=FRAME_SIZES, ink_box=True, anchor=anchor,
+                     horizontal={"U1", "U2", "U7", "J5", "J6", "J7", "J8", "TH1"},
+                     prefer={**prefer, "D1": ("left", 0, FRAME_SIZES["value"])},
                      pin_rows=[("J8", {1: "5V1", 2: "GND"}, "F"),                       # frame_design: J8 = 5V1, GND
                                ("J7", {1: "GND", 2: "RX", 3: "TX", 4: "INT"}, "F")])    # J7 = GND, UART0_RX, UART0_TX, PI_INT (Pico side names)
 
@@ -2345,37 +2409,61 @@ def fc_electrical(board):
 FC_TITLE_SIZES = {"block": (1.2, 0.2), "board": (3.0, 0.5)}
 
 
-def fc_silk_boxes(board, off=0.05, w=0.1):
-    """Silk box `off` outside the pads of every passive and of the sensor ICs (U2, U3), on the part's own side, replacing
-    the stock body marks (rule 27). Returns (anchor, prefer): each passive's value is placed from its box, 0.1 mm out,
-    along the part: horizontal -> above, vertical -> on its left as read (bottom side, read from below: +x)."""
+def silk_boxes(board, ics, value_size, off=0.05, w=0.1):
+    """Rule 27: a silk box `off` outside the pads of every passive and of the given ICs, on the part's own side, along the
+    part's own axes (45 deg parts too), replacing the stock body marks. Returns (anchor, prefer) for the 0 / 90 deg
+    passives: value placed from the box, 0.1 mm out - horizontal part -> above, vertical part -> on its left as read
+    (bottom side, read from below: +x). Parts at other angles get their value from the normal placer."""
     anchor, prefer = {}, {}
     for fp in board.GetFootprints():
         ref = fp.GetReference()
         passive = re.match(r"[RCL]\d+$", ref) is not None
-        if not (passive or ref in ("U2", "U3")):
+        if not (passive or ref in ics):
             continue
         lay = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
+        cu = pcbnew.B_Cu if fp.IsFlipped() else pcbnew.F_Cu
         for it in [it for it in fp.GraphicalItems() if it.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS)
                    and it.GetClass() != "PCB_TEXT"]:
             fp.Remove(it)
-        bs = [p.GetBoundingBox() for p in fp.Pads()]
-        x0 = pcbnew.ToMM(min(b.GetLeft() for b in bs)) - off - w / 2
-        y0 = pcbnew.ToMM(min(b.GetTop() for b in bs)) - off - w / 2
-        x1 = pcbnew.ToMM(max(b.GetRight() for b in bs)) + off + w / 2
-        y1 = pcbnew.ToMM(max(b.GetBottom() for b in bs)) + off + w / 2
-        sh = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
-        sh.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
-        sh.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        ang = fp.GetOrientationDegrees()
+        if abs(ang / 90 - round(ang / 90)) < 1e-6:              # 0 / 90 deg: axis-aligned box (as before)
+            bs = [p.GetBoundingBox() for p in fp.Pads()]
+            x0 = pcbnew.ToMM(min(b.GetLeft() for b in bs)) - off - w / 2
+            y0 = pcbnew.ToMM(min(b.GetTop() for b in bs)) - off - w / 2
+            x1 = pcbnew.ToMM(max(b.GetRight() for b in bs)) + off + w / 2
+            y1 = pcbnew.ToMM(max(b.GetBottom() for b in bs)) + off + w / 2
+            sh = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+            sh.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0)))
+            sh.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+            if passive:
+                anchor[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
+                vert = round(ang) % 180 == 90
+                prefer[ref] = ((("right" if fp.IsFlipped() else "left"), 90, value_size) if vert
+                               else ("up", 0, value_size))
+        else:                                                    # rotated part: box along its axes, from the pad outlines
+            t = math.radians(ang)
+            u, v = (math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t))
+            pts = []
+            for p in fp.Pads():
+                o = p.GetEffectivePolygon(cu, pcbnew.ERROR_INSIDE).Outline(0)
+                pts += [(pcbnew.ToMM(o.CPoint(k).x), pcbnew.ToMM(o.CPoint(k).y)) for k in range(o.PointCount())]
+            a = [x * u[0] + y * u[1] for x, y in pts]
+            b = [x * v[0] + y * v[1] for x, y in pts]
+            e = off + w / 2
+            a0, a1, b0, b1 = min(a) - e, max(a) + e, min(b) - e, max(b) + e
+            sh = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_POLY)
+            sh.SetPolyPoints([pcbnew.VECTOR2I(mm(aa * u[0] + bb * v[0]), mm(aa * u[1] + bb * v[1]))
+                              for aa, bb in ((a0, b0), (a1, b0), (a1, b1), (a0, b1))])
+            sh.SetFilled(False)
         sh.SetLayer(lay)
         sh.SetWidth(mm(w))
         fp.Add(sh)
-        if passive:
-            anchor[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
-            vert = round(fp.GetOrientationDegrees()) % 180 == 90
-            prefer[ref] = ((("right" if fp.IsFlipped() else "left"), 90, FC_SIZES["value"]) if vert
-                           else ("up", 0, FC_SIZES["value"]))
     return anchor, prefer
+
+
+def fc_silk_boxes(board, off=0.05, w=0.1):
+    """FC: silk boxes round the passives and the sensor ICs (U2, U3); see silk_boxes."""
+    return silk_boxes(board, ("U2", "U3"), FC_SIZES["value"], off, w)
 
 
 def fc_title_strokes(board):

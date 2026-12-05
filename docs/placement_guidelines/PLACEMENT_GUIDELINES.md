@@ -165,6 +165,11 @@ needs; we keep our hand-assembly values (rule 27) and add their user-facing labe
     silkscreen colour), as SparkFun's "Ordering Instructions" box.
 38. **Machine-assembly boards** (`TB_ASSEMBLY=machine`, rule 32): no values on the silkscreen, designators only where
     they help (or on Fab only, SparkFun style); the user-facing labels of rules 33-37 stay.
+39. **Motor spin direction on drone frames** (Crazyflie 2.x style, larger; 5 Dec 2026): a circular arrow on each arm on
+    the prop side (seen from above), with `CW` / `CCW` inside, in free silk between the motor and the ESC / arm parts,
+    clear of pads; spins from the design (`MOTOR_SPIN` in `design.py`; default Betaflight "props in": FL CW, FR CCW,
+    RR CW, RL CCW). Larger than the note size on purpose (3.5 mm radius, 0.4 mm line, 1.5 mm bold text): it is read
+    while fitting props.
 
 ## 6. Checks before routing
 

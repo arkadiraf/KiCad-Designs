@@ -67,6 +67,9 @@ SCAD = dict(
 L = SCAD["wheelbase"] / (2 * 2 ** 0.5)
 MOTORS = [(L, L), (L, -L), (-L, -L), (-L, L)]     # scad order (x forward, y left)
 MOTOR_NAMES = ["FL", "FR", "RR", "RL"]            # front-left, front-right, rear-right, rear-left
+# prop spin seen from the TOP (props above the cell side), Betaflight default "props in" = Crazyflie 2.x:
+# FL CW, FR CCW, RR CW, RL CCW (5 Dec; drawn on the frame top silk by gen_pcb.frame_silk)
+MOTOR_SPIN = ["CW", "CCW", "CW", "CCW"]
 
 # ---------------------------------------------------------------------------
 # Frame board

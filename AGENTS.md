@@ -229,6 +229,7 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    `BAT+`), signal names (`GND D- D+ GND`, `- - S +` on ESC seats), switch positions (`ON` / `OFF`),
    cell tab polarity.
 5. **Board identity**: board name and revision (`V01`), and a `FRONT` / orientation arrow where it matters.
+   Drone frames also carry each motor's spin direction (circular arrow + `CW` / `CCW`, PLACEMENT_GUIDELINES rule 39).
 5b. **User-facing labels (SparkFun study, 2 Dec; PLACEMENT_GUIDELINES 5.1, rules 33-38)**: header pin names in filled
    tags (knocked-out text), connector names on their outer side; buttons, LEDs and test points named by function
    (`RESET`, `BOOT`, `CHG`, `STAT`, `MEAS`); input limits and polarity (`6-15V`, `11V MAX!`, + -o- -); assembly-direction
