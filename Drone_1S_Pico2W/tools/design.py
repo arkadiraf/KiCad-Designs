@@ -92,8 +92,9 @@ HOLE_CLASSES = {
 }
 
 ESC_PAD = 1.7               # annular pad for the 1.0 mm ESC header holes
-TAB_PAD_SIZE = (SCAD["tab_pad"], 10.0)   # battery tab pads, from pcb() in the scad
-TAB_PAD_X = SCAD["bat_len"] / 2 + SCAD["tab_pad"] / 2 - 0.5
+TAB_PAD_W = SCAD["tab_pad"] + 1.2          # 5 Dec (user): 1.2 mm wider outward -> a third column of in-pad vias
+TAB_PAD_SIZE = (TAB_PAD_W, 10.0)            # battery tab pads (scad pcb(): 3.0 x 10, inner edge 0.5 under the cell end)
+TAB_PAD_X = SCAD["bat_len"] / 2 + TAB_PAD_W / 2 - 0.5   # inner edge kept; the pad grows away from the cell
 
 # ---------------------------------------------------------------------------
 # FC module board - a new design (not the Bolt). The frame will be rewired to
