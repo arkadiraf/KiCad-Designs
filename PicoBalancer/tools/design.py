@@ -627,9 +627,9 @@ _P.update({
     # toward its pin: VIN 10u above-right of VIN (pin 9), clear of OUT2; one row under the IC: V3P3 0.47u (pin 4,
     # bottom-left), VCC 1u straight under VCC (pin 6), ISET resistor at the ISET corner (pin 7). 2 mm from the IC,
     # 1 mm between parts. Groups pushed out toward the board edges, then 2 mm back in (user: too close to the
-    # edge): U3 1.5 mm, U4 -0.5 mm from the first spot, U4's VIN cap upright (parallel to the edge, 5V1 pad down toward
+    # edge): U3 1.5 mm, U4 -0.5 mm from the first spot, both VIN caps upright (as U4's, user) (parallel to the edge, 5V1 pad down toward
     # pin 9, above OUT2's exit), 5 mm from the edge (part-to-edge rule 20a: parts >= 2.5 mm, MLCCs >= 3 mm); U3's OUT2 drops to pad 6 at x -11, just outside the crystal guard (XTAL_GUARD)
-    "U3": (-21.5, 76.0, 0), "C6": (-16.21, 74.3, 0), "R8": (-18.8, 81.07, 270), "C8": (-21.25, 81.07, 270),
+    "U3": (-21.5, 76.0, 0), "C6": (-16.94, 73.9, 90), "R8": (-18.8, 81.07, 270), "C8": (-21.25, 81.07, 270),
     "C10": (-23.7, 81.07, 270),
     "U4": (19.44, 76.0, 0), "C7": (24.0, 73.9, 90), "R9": (22.14, 81.07, 270), "C9": (19.69, 81.07, 270),
     "C11": (17.24, 81.07, 270),
@@ -681,3 +681,4 @@ ANTENNA_KEEPOUT = (_ux - 7.0, _uy + 16.5, _ux + 7.0, _uy + 26.5)     # x0, y0, x
 _c1, _c2, _y1 = PLACEMENT["C1"], PLACEMENT["C2"], PLACEMENT["Y1"]
 XTAL_GUARD = (round(_c1[0] - 1.65, 2), round(_c2[1] - 2.5, 2), round(_y1[0] + 1.14 + 0.8, 2), round(_c1[1] + 2.5, 2))
 XTAL_NETS = ("IMU_XIN", "IMU_XOUT", "GND")
+XTAL_CAPS = ("C1", "C2")                             # the 22 pF load caps (GND via column on their left)

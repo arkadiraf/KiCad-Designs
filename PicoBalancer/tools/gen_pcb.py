@@ -15,7 +15,7 @@ import pcbnew
 
 from design import (BOARD_H, BOARD_W, BT_POS, ENCODER_ZONE, HOLDER, HOLDER_CHANNEL, HOLE_D, HOLE_KEEPOUT,
                     HOLES, PROJECT, REVISION, DATE, SHARED_LIBS, ZONES, BOLT_KEEPOUT_R, HOLDER_HOLES, CLAMP_HOLES, COVER_PILLAR, to_kicad,
-                    BOM, DNP, PLACEMENT, VALUES, build_nets, ANTENNA_KEEPOUT, XTAL_GUARD, XTAL_NETS)
+                    BOM, DNP, PLACEMENT, VALUES, build_nets, ANTENNA_KEEPOUT, XTAL_GUARD, XTAL_NETS, XTAL_CAPS)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PCB = os.path.join(ROOT, f"{PROJECT}.kicad_pcb")
@@ -285,21 +285,26 @@ def xtal_guard(board):
         c = fp.GetCourtyard(pcbnew.F_CrtYd)
         if c.OutlineCount():
             b = c.BBox()
-            crt.append((pcbnew.ToMM(b.GetX()) - 150, pcbnew.ToMM(b.GetY()) - 105, pcbnew.ToMM(b.GetRight()) - 150,
+            crt.append((fp.GetReference(), pcbnew.ToMM(b.GetX()) - 150, pcbnew.ToMM(b.GetY()) - 105, pcbnew.ToMM(b.GetRight()) - 150,
                         pcbnew.ToMM(b.GetBottom()) - 105))
     i = 0.45
     ex0, ey0, ex1, ey1 = x0 + i, y0 + i, x1 - i, y1 - i
+    # left column (user 5 Dec: a vertical row of GND vias on the left of the 22 pF caps): 0.1 mm inside the edge, past
+    # the caps' GND pads (same net, so only kept off the pads), clear of U3's OUT2 drop outside the guard
+    lx = x0 + 0.1
     spots = []
-    for (ax, ay), (bx, by) in (((ex0, ey1), (ex0, ey0)), ((ex0, ey0), (ex1, ey0)), ((ex0, ey1), (ex1, ey1))):
+    for (ax, ay), (bx, by) in (((lx, ey1), (lx, ey0)), ((ex0, ey0), (ex1, ey0)), ((ex0, ey1), (ex1, ey1))):
         # left, top and bottom only: the right side faces the BNO086, where XIN / XOUT leave for U2 pins 27 / 26
         n = max(1, round(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 / 1.0))
         spots += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n + 1)]
     placed = []
     for x, y in spots:
-        if any(px0 - 0.6 < x < px1 + 0.6 and py0 - 0.6 < y < py1 + 0.6 for net, px0, py0, px1, py1 in pads):
-            continue                                   # 0.3 radius + 0.25 clearance (+ a little)
-        if any(cx0 - 0.1 < x < cx1 + 0.1 and cy0 - 0.1 < y < cy1 + 0.1 for cx0, cy0, cx1, cy1 in crt):
-            continue
+        if any(px0 - m < x < px1 + m and py0 - m < y < py1 + m
+               for net, px0, py0, px1, py1 in pads for m in [0.32 if net == "GND" else 0.6]):
+            continue                                   # 0.3 radius + 0.25 clearance (+ a little); GND pads: no overlap
+        if any(cx0 - 0.1 < x < cx1 + 0.1 and cy0 - 0.1 < y < cy1 + 0.1
+               for ref, cx0, cy0, cx1, cy1 in crt if not (x == lx and ref in XTAL_CAPS)):
+            continue                                   # the left column may touch the crystal caps' courtyard margin
         if any((x - u) ** 2 + (y - v) ** 2 < 0.95 ** 2 for u, v in placed):
             continue
         v = pcbnew.PCB_VIA(board)
