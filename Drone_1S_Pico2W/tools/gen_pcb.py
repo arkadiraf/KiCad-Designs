@@ -1443,6 +1443,15 @@ def frame_switch_layout(board):
     tracks.append(("DSHOT3", 0.2, [K(-11.5, -14.4), K(-16.2, -14.4), K(*pd("J3", "2"))], "F"))
     r13 = pd("R13", "1")
     tracks.append(("ON3", 0.2, [K(*pd("J6", "9")), K(-7.0, -15.25), K(-17.0, -15.25), K(r13[0], r13[1] + 0.58), K(*r13)]))
+    # UART0 RX / TX and PI_INT (5 Dec): J7 (Pi UART JST, top side) pins run south on the top over the J5 socket to vias
+    # just below its courtyard (no via under either connector), then up on the bottom into J5 - TX straight into the
+    # inner row, RX / PI_INT between the inner-row pads to the outer row
+    for net, jp, j5, xm, ybend in (("UART0_RX", "2", "8", -5.0, 16.0), ("UART0_TX", "3", "7", -3.0, 15.0),
+                                   ("PI_INT", "4", "6", -1.0, 15.5)):
+        p7, p5, vy = pd("J7", jp), pd("J5", j5), 11.7
+        tracks.append((net, 0.2, [K(*p7), K(p7[0], ybend), K(xm, ybend - abs(xm - p7[0])), K(xm, vy)], "F"))
+        vias.append((net, *K(xm, vy)))
+        tracks.append((net, 0.2, [K(xm, vy), K(*p5)]))
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
