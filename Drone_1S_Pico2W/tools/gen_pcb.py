@@ -1256,6 +1256,30 @@ def frame_switch_layout(board):
         return pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
     r22, c6 = padk("U1", "22"), padk("C6", "1")
     tracks.append(("REGN", 0.2, [r22, (r22[0], c6[1] - 0.9), (c6[0], c6[1] - 0.9), c6]))   # down, left to C6 (Fig. 12-2 order)
+    # USB-C supply (5 Dec): both VBUS pad pairs (A4/B9, A9/B4) -> short bottom stubs -> 2 vias each; VBUS on the top layer
+    # (free there, under the cell) joins them and runs below the cell's GND tab to 3 vias into the charger's VBUS area by
+    # C1; CC1 / CC2 straight on the bottom to R1 / R2 (5.1k pull-downs) - nothing to cross with VBUS on top
+    def pd(ref, n):
+        k = padk(ref, n)
+        return k[0] - ORIGIN_X, ORIGIN_Y - k[1]
+    K = lambda x, y: to_kicad(x, y)
+    a9, a4, a5, b5 = pd("J10", "A9"), pd("J10", "A4"), pd("J10", "A5"), pd("J10", "B5")
+    r1, r2 = pd("R1", "1"), pd("R2", "1")
+    vt = [(a9[0] + 1.8, a9[1] + 0.5), (a9[0] + 2.5, a9[1] + 0.5)]
+    vb = [(a4[0] + 1.8, a4[1] - 0.3), (a4[0] + 2.5, a4[1] - 0.3)]
+    tracks.append(("VBUS", 0.6, [K(*a9), K(a9[0] + 0.9, a9[1]), K(*vt[0]), K(*vt[1])]))
+    tracks.append(("VBUS", 0.6, [K(*a4), K(a4[0] + 0.9, a4[1]), K(*vb[0]), K(*vb[1])]))
+    u1c = board.FindFootprintByReference("U1").GetPosition()
+    cx1, cy1 = pcbnew.ToMM(u1c.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(u1c.y)
+    vc = [(cx1 - 4.0, cy1 - 1.5), (cx1 - 4.0, cy1 - 2.25), (cx1 - 3.35, cy1 - 1.85)]   # in the VBUS area, between C1 and U1
+    xm = vt[1][0] + 0.6                                              # east of the D+ via
+    tracks.append(("VBUS", 1.2, [K(*vt[0]), K(xm, vt[1][1])], "F"))
+    tracks.append(("VBUS", 1.2, [K(*vb[0]), K(xm, vb[1][1])], "F"))
+    tracks.append(("VBUS", 1.2, [K(xm, vt[0][1]), K(xm, vb[0][1]), K(xm + 1.35, a4[1] + 0.7), K(cx1 - 9.0, a4[1] + 0.7),
+                                 K(cx1 - 4.0, cy1 - 2.0), K(*vc[2])], "F"))
+    vias += [("VBUS", *K(*v)) for v in vt + vb + vc]
+    tracks.append(("CC1", 0.2, [K(*a5), K(r1[0], a5[1]), K(*r1)]))
+    tracks.append(("CC2", 0.2, [K(*b5), K(r2[0], b5[1]), K(*r2)]))
     r21, c7 = padk("U1", "21"), padk("C7", "1")
     tracks.append(("BTST", 0.2, [r21, (r21[0], c7[1]), c7]))          # BTST pin 21 straight down to C7.1 (5 Dec)
     # boost CC / EN (5 Dec, Fig. 39): pin 4 -> C24.1 -> R20.1 and pin 7 -> R19.1, round the FB / AGND escape vias above
@@ -1283,8 +1307,9 @@ def frame_switch_layout(board):
     b6, a6 = padk("J10", "B6"), padk("J10", "A6")                      # CHG_DP: B6 / A6 joined east of the pads, via NE
     xe = b6[0] + 0.9
     tracks.append(("CHG_DP", 0.2, [a6, (xe, a6[1]), (xe, b6[1]), b6]))
-    tracks.append(("CHG_DP", 0.2, [(xe, b6[1]), (xe + 0.2, b6[1] - 0.75)]))
-    vias.append(("CHG_DP", xe + 0.2, b6[1] - 0.75))
+    mid = (a6[1] + b6[1]) / 2                                        # 5 Dec: DP via east of the loop (CC2 passes above)
+    tracks.append(("CHG_DP", 0.2, [(xe, mid), (xe + 0.7, mid)]))
+    vias.append(("CHG_DP", xe + 0.7, mid))
     # USB D+ / D- to the BQ25606 by hand (the router boxes itself in at pins 3 / 4): staggered vias west of U1,
     # F.Cu runs that do not cross (DM north of DP), clear of the J10 GND fan-out vias and the NPTH peg
     u3, u4 = padk("U1", "3"), padk("U1", "4")
@@ -1292,7 +1317,7 @@ def frame_switch_layout(board):
     tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3]))
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4]))
     vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
-    dpv, dmv = (xe + 0.2, b6[1] - 0.75), (xw - 0.6, a7[1] + 0.5)
+    dpv, dmv = (xe + 0.7, mid), (xw - 0.6, a7[1] + 0.5)
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
