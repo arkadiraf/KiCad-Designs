@@ -1361,7 +1361,9 @@ def frame_switch_layout(board):
     r61, r52, th1 = pd("R6", "1"), pd("R5", "2"), pd("TH1", "1")
     tracks.append(("TS", 0.2, [K(*p11), K(p11[0], 3.75), K(-16.6, 3.75), K(-16.6, r52[1]), K(*r52)]))
     tracks.append(("TS", 0.2, [K(r61[0], 3.75), K(*r61)]))
-    tracks.append(("TS", 0.25, [K(-16.6, r52[1]), K(-16.6, 9.0), K(th1[0], 9.0), K(*th1)]))
+    vts = (-16.6, 8.4)                                                 # TS over the top to TH1 (the SYS / PWR_SW run to SW1 passes below)
+    tracks.append(("TS", 0.25, [K(-16.6, r52[1]), K(*vts)])); vias.append(("TS", *K(*vts)))
+    tracks.append(("TS", 0.25, [K(*vts), K(-17.1, 8.9), K(th1[0] + 0.5, 8.9), K(th1[0], 9.4), K(*th1)], "F"))
     # REGN to R5.1 (TS divider top): via on the C6 REGN run, over the top layer past the IC, via east of R5
     r51 = pd("R5", "1")
     vra, vrb = (-21.22, -5.1), (r51[0] + 1.15, r51[1])            # vra in the gap between C6 and C7
@@ -1369,6 +1371,29 @@ def frame_switch_layout(board):
     tracks.append(("REGN", 0.25, [K(vra[0], -4.425), K(*vra)]))
     tracks.append(("REGN", 0.25, [K(*vra), K(-18.6, -2.48), K(-18.6, 4.6), K(vrb[0] - 0.675, 4.6), K(*vrb)], "F"))
     tracks.append(("REGN", 0.25, [K(*vrb), K(*r51)]))
+    # U2 (TPS22810 Pico supply switch, 5 Dec): SYS from the charger area into C8 / pin 1; UVLO divider R8 / R9 / R10;
+    # VSYS_SW (pins 5 / 6) to C9, D2 and R10; VSYS (D2 cathode) down to J6.6 / J6.5 for the FC
+    u2p = lambda n: pd("U2", n)
+    c81, c91, d21, d22 = pd("C8", "1"), pd("C9", "1"), pd("D2", "1"), pd("D2", "2")
+    r81, r82, r91, r101, r102 = pd("R8", "1"), pd("R8", "2"), pd("R9", "1"), pd("R10", "1"), pd("R10", "2")
+    tracks.append(("SYS", 0.8, [K(-12.6, c81[1]), K(*c81)]))
+    tracks.append(("SYS", 0.8, [K(*c81), K(c81[0], -2.2), K(c81[0] + 1.25, u2p("1")[1]), K(*u2p("1"))]))
+    tracks.append(("VSYS_SW", 0.8, [K(*u2p("5")), K(*u2p("6")), K(u2p("6")[0], -3.0), K(d22[0], -3.34), K(*d22)]))
+    tracks.append(("VSYS_SW", 0.8, [K(u2p("6")[0], -3.0), K(c91[0], -3.0), K(*c91)]))
+    tracks.append(("VSYS_SW", 0.3, [K(*u2p("5")), K(-3.35, 0.0), K(r102[0], 0.35), K(*r102)]))
+    tracks.append(("UVLO", 0.25, [K(*u2p("3")), K(u2p("3")[0], 2.5), K(r82[0], 3.8), K(*r82)]))
+    tracks.append(("UVLO", 0.25, [K(*r82), K(-6.6, r82[1]), K(-6.6, 5.6), K(-6.205, r91[1]), K(*r91)]))
+    tracks.append(("UVLO", 0.25, [K(*r91), K(*r101)]))
+    j65, j66 = pd("J6", "5"), pd("J6", "6")
+    tracks.append(("VSYS", 0.8, [K(*d21), K(d21[0], -7.6), K(d21[0] + 0.7, -8.3), K(j66[0], -8.3), K(*j66),
+                                 K(j65[0], j66[1] - 2.0), K(*j65)]))
+    # SW1 (power slide switch) enable loop: SYS out and PWR_SW back, 0.3 mm side by side north of the charger to the
+    # switch by the USB-C; SYS taps R7 (STAT LED) on the way
+    sw1, sw2 = pd("SW1", "1"), pd("SW1", "2")
+    tracks.append(("SYS", 0.3, [K(-9.2, -1.42), K(-9.2, 9.4), K(-43.4, 9.4),
+                                K(-43.4, sw1[1]), K(*sw1)]))
+    tracks.append(("SYS", 0.3, [K(r71[0], 9.4), K(*r71)]))
+    tracks.append(("PWR_SW", 0.3, [K(*r81), K(r81[0], 9.9), K(-44.0, 9.9), K(-44.0, sw2[1]), K(*sw2)]))
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
