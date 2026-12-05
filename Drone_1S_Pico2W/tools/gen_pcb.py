@@ -1339,8 +1339,9 @@ def frame_switch_layout(board):
     tracks.append(("CHG_DM", 0.2, [K(*vdm), K(vdm[0] + 0.3, a6d[1] + 0.3), K(xdm, a6d[1] + 0.3), K(xdm, ydm),
                                    K(v4d[0], ydm), K(*v4d)]))
     # GND stitching round the USB-C (5 Dec): clear of VBUS (both layers), CC and the D+ / D- pair
-    vias += [("GND", *K(x, y)) for x, y in ((-41.0, -0.6), (-39.3, -0.6), (-36.6, -1.0), (-36.6, -2.2), (-38.4, -9.0),
-                                             (-38.4, -10.8), (-36.6, -8.6), (-36.6, -10.6), (-41.4, -10.1))]
+    gtop = ((-41.0, -0.6), (-39.3, -0.6), (-36.6, -1.0), (-36.6, -2.2))   # mirrored about J10's centre line (y -4.9)
+    gbot = tuple((x, -9.8 - y - (0.5 if x > -37 else 0)) for x, y in gtop)   # the east pair 0.5 lower: the top VBUS run is at y -6.6
+    vias += [("GND", *K(x, y)) for x, y in gtop + gbot]
     # Charger signal pins (5 Dec), bottom layer unless noted:
     u1p = lambda n: pd("U1", n)
     p5, p7, p8, p10, p11 = u1p("5"), u1p("7"), u1p("8"), u1p("10"), u1p("11")
