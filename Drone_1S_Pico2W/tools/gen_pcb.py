@@ -1403,11 +1403,43 @@ def frame_switch_layout(board):
     tracks.append(("5V1", 0.8, [K(*v5[2]), K(*v5[0]), K(11.2, 1.3), K(11.2, 11.1), K(*j81)], "F"))
     tracks.append(("BOOST_EN", 0.2, [K(12.1, 5.3), K(13.2, 5.3), K(13.2, 10.4), K(6.0, 10.4), K(6.0, 11.6),
                                      K(j55[0], 11.6), K(*j55)]))
+    # DShot / ON from the FC sockets to the four ESC switch blocks (5 Dec). Each pair leaves its J5 / J6 pins in the
+    # 1.2 mm channel between the two pad rows (lanes 0.25 mm off the channel centre, 0.2 mm tracks), out past the
+    # socket end. ON stays on the bottom to the 100k pull-down (R11-R14) pad 1. DShot hops to the top just outside the
+    # socket courtyard and runs the 45 deg line through the ESC connector's pin 2 (between the cell's BAT via field and
+    # the block's GND vias) - the blocks are 90 deg rotations of each other, so the same offsets serve all four
+    # NE: DSHOT1 (J5.3, inner row) / ON1 (J5.4, outer row)
+    tracks.append(("DSHOT1", 0.2, [K(*pd("J5", "3")), K(5.0, 14.75), K(11.15, 14.75), K(11.6, 14.3)]))
+    vias.append(("DSHOT1", *K(11.6, 14.3)))
+    tracks.append(("DSHOT1", 0.2, [K(11.6, 14.3), K(16.1, 14.3), K(*pd("J1", "2"))], "F"))
+    r11 = pd("R11", "1")
+    tracks.append(("ON1", 0.2, [K(*pd("J5", "4")), K(3.0, 15.25), K(17.0, 15.25), K(r11[0], r11[1] - 0.58), K(*r11)]))
+    # NW: DSHOT4 (J5.10, outer) / ON4 (J5.9, inner)
+    tracks.append(("DSHOT4", 0.2, [K(*pd("J5", "10")), K(-9.0, 15.25), K(-11.15, 15.25), K(-11.5, 15.6)]))
+    vias.append(("DSHOT4", *K(-11.5, 15.6)))
+    tracks.append(("DSHOT4", 0.2, [K(-11.5, 15.6), K(-13.8, 15.6), K(*pd("J4", "2"))], "F"))
+    r14 = pd("R14", "1")
+    tracks.append(("ON4", 0.2, [K(*pd("J5", "9")), K(-7.0, 14.75), K(-16.5, 14.75), K(-16.5, r14[1] - 1.71), K(*r14)]))
+    # SE: DSHOT2 (J6.3, outer) / ON2 (J6.4, inner)
+    tracks.append(("DSHOT2", 0.2, [K(*pd("J6", "3")), K(5.0, -15.25), K(11.15, -15.25), K(11.5, -15.6)]))
+    vias.append(("DSHOT2", *K(11.5, -15.6)))
+    tracks.append(("DSHOT2", 0.2, [K(11.5, -15.6), K(13.8, -15.6), K(*pd("J2", "2"))], "F"))
+    r12 = pd("R12", "1")
+    tracks.append(("ON2", 0.2, [K(*pd("J6", "4")), K(3.0, -14.75), K(16.5, -14.75), K(16.5, r12[1] + 1.71), K(*r12)]))
+    # SW: DSHOT3 (J6.10, inner) / ON3 (J6.9, outer)
+    tracks.append(("DSHOT3", 0.2, [K(*pd("J6", "10")), K(-9.0, -14.75), K(-11.15, -14.75), K(-11.5, -14.4)]))
+    vias.append(("DSHOT3", *K(-11.5, -14.4)))
+    tracks.append(("DSHOT3", 0.2, [K(-11.5, -14.4), K(-16.2, -14.4), K(*pd("J3", "2"))], "F"))
+    r13 = pd("R13", "1")
+    tracks.append(("ON3", 0.2, [K(*pd("J6", "9")), K(-7.0, -15.25), K(-17.0, -15.25), K(r13[0], r13[1] + 0.58), K(*r13)]))
     # (4 Dec: the F.Cu runs J10 vias -> U1 vias dropped with the charger move - they would cross the cell's GND tab on
     #  the top; the router joins dpv / dmv to v3 / v4)
     # J5.2 is GND since the header remap (4 Dec; the old DSHOT2 stub + via here went with it): tie it to J5.1 (GND, has
     # the plane via) across the socket's two rows - room for its own via would be under J7 / J8 on the top
-    tracks.append(("GND", 0.4, [padk("J5", "2"), padk("J5", "1")]))
+    # (5 Dec: the tie now goes north to J8.2 - a GND through-hole pad, so on every layer - leaving the channel between
+    #  the rows free for the DShot / ON lanes)
+    j52 = pd("J5", "2")
+    tracks.append(("GND", 0.4, [K(*j52), K(j52[0], 17.9), K(pd("J8", "2")[0] + 0.3, 18.9), K(*pd("J8", "2"))]))
     fb = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "6"][0].GetPosition()
     fx, fy = pcbnew.ToMM(fb.x), pcbnew.ToMM(fb.y)
     fsx, fsy = fx - ORIGIN_X, ORIGIN_Y - fy
