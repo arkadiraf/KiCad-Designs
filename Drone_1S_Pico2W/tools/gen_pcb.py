@@ -1262,7 +1262,13 @@ def frame_switch_layout(board):
     # the top row (scad offsets from each pin; KiCad y runs down)
     p4, p7 = padk("U7", "4"), padk("U7", "7")
     c24, r20, r19 = padk("C24", "1"), padk("R20", "1"), padk("R19", "1")
-    tracks.append(("BOOST_CC", 0.2, [p4, (p4[0], p4[1] - 0.35), (p4[0] - 0.55, p4[1] - 0.35), (p4[0] - 0.55, c24[1]), c24]))
+    tracks.append(("BOOST_CC", 0.2, [p4, (p4[0], p4[1] - 0.35), (p4[0] - 0.33, p4[1] - 0.35), (p4[0] - 0.33, c24[1]), c24]))
+    # L2 input (BAT pad) -> VIN (pin 3) on the bottom layer (user 5 Dec, Fig. 39: L from the VIN copper), above the SW_BST
+    # area and left of the CC stub; C19 (input cap) straight down into L2's BAT pad
+    p3, l21, c19 = padk("U7", "3"), padk("L2", "1"), padk("C19", "1")
+    tracks.append(("BAT", 0.5, [(l21[0] + 1.6, l21[1]), (p3[0] - 1.58, p3[1] - 0.78), (p3[0] - 0.58, p3[1] - 0.78)]))
+    tracks.append(("BAT", 0.3, [(p3[0] - 0.58, p3[1] - 0.78), (p3[0], p3[1] - 0.13), p3]))
+    tracks.append(("BAT", 0.5, [c19, (c19[0], l21[1])]))
     tracks.append(("BOOST_CC", 0.2, [c24, r20]))
     tracks.append(("BOOST_EN", 0.2, [p7, (p7[0], p7[1] - 0.35), (p7[0] + 0.65, p7[1] - 1.0), (p7[0] + 0.65, p7[1] - 2.35),
                                      (r19[0], p7[1] - 2.35), r19]))
