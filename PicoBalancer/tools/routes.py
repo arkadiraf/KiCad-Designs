@@ -1,12 +1,15 @@
-"""Hand routing (stage 3), board coordinates in mm (centre origin, y down, top view) - imported by gen_pcb.py.
+"""Hand routing, board coordinates in mm (centre origin, y down, top view) - imported by gen_pcb.py.
 
 T(net, width, points..., layer="F")   track through the points (F = top, B = bottom copper)
 V(net, x, y, d=0.6, drill=0.3)        via (power vias 0.8 / 0.4)
+Z(net, points..., layer="F")          solid local copper area (priority 2 over the GND pour)
 
-Order follows the routing plan (user 2026-11-27): 1. power, section by section, for short, wide current paths and tight
-switching loops; 2. the IMU SPI; 3. the remaining signals (router). Every section is checked with KiCad DRC.
+Re-routed block by block after the 5 Dec 2026 placement rework (the routes of the earlier placement are in git history,
+before this file's 5 Dec rewrite). Each block follows its datasheet layout; nets that leave a block end in a stub or a
+via at the block's edge and are carried on with the next block.
 """
-TRACKS, VIAS = [], []
+TRACKS, VIAS, ZONES = [], [], []
+PAD_SOLID = []                                    # (ref, pad): solid to the GND pour (pins also tied to an exposed pad)
 
 
 def T(net, w, *pts, layer="F"):
@@ -17,6 +20,10 @@ def V(net, x, y, d=0.6, drill=0.3):
     VIAS.append((net, x, y, d, drill))
 
 
+def Z(net, *pts, layer="F"):
+    ZONES.append((net, layer, pts))
+
+
 def gvia(x, y, px=None, py=None, w=0.4):
     """GND via at (x, y), with a short track from the pad centre (px, py) when given."""
     if px is not None:
@@ -25,295 +32,121 @@ def gvia(x, y, px=None, py=None, w=0.4):
 
 
 # ===================================================================================================================
-# 1a. USB-C J5 (GCT USB4235, pad rows at y -93.86 (A) / -92.14 (B), 0.5 mm pitch)
-#   * A / B pads of the same signal tied in the row gap (VBUS x +-1.25, GND x +-2.75).
-#   * VBUS: both pairs joined by a loop over the top of the connector, then the 1.2 mm lane down the right side of the
-#     channel (x 7.5, outside the cover pillar) to U6.
-#   * D+ : A6 -> B6 diagonal in the row gap (0.15 mm, 0.22 mm clearance to A7 / B7).
-#   * D- : A7 -> via above the rows -> bottom -> via below the rows <- B7 (the reversible pairs cross).
-#   * CC1 (A5, enclosed by the VBUS loop) -> via -> bottom -> R13; CC2 (B5) -> R14 on top.
-#   * D+ / D- run on the bottom down the channel to vias beside U6 pins 3 / 4 (BC1.2 detection only, low speed).
+# 1. Charger U6 BQ25606 (RGE VQFN-24, rotation 0, centre (-1.36, -35.0)); everything below is relative to U6 (R()).
+#    Pins: left x -1.96: 1 VBUS, 2 NC, 3 D+, 4 D-, 5 STAT, 6 GND (y -1.25 .. 1.25); bottom y 1.96: 7 PG, 8 ILIM, 9 GND,
+#    10 ICHG, 11 TS, 12 VSET (x -1.25 .. 1.25); right x 1.96: 13 BAT, 14 BAT, 15 SYS, 16 SYS, 17 GND, 18 GND (y 1.25 ..
+#    -1.25); top y -1.96: 19 SW, 20 SW, 21 BTST, 22 REGN, 23 PMID, 24 VBUS (x 1.25 .. -1.25); exposed pad 2.7 mm GND.
+#
+#    Datasheet 12.1 / Fig. 12-2, in its order, with the frame's tuned charger copper (FRAME_CHG_AREAS_REL in
+#    Drone_1S_Pico2W/tools/gen_pcb.py: the same block, mirrored, so its offsets apply here 1:1):
+#    1. Input caps at PMID: C21 / C22 straight up from pin 23 in one local area, between C26 and the VBUS lane; their
+#       GND pads with vias to the bottom GND pour.
+#    2. SW: pins 19 / 20 -> L1 pad 1 and C27 in one small area (the frame's shape), top layer only, nothing under it
+#       but the GND pour (REGN crosses it once, at right angles, on the bottom).
+#    3. Output caps near L1 and the IC: SYS area pins 15 / 16 -> C23 -> L1 pad 2 -> C24; BAT area pins 13 / 14 -> C25.
+#    4.-5. One ground point: the exposed pad. GND pins 6, 9, 17, 18 tie into it on top; 5 thermal vias in the gaps of
+#       its paste grid take it to the bottom pour (7). Cap grounds go to the pours by their own vias.
+#    6. Small caps at their pins: C26 (REGN) and C27 (BTST) right above pins 22 / 21; C20 (VBUS) by pin 1.
+#    8. Vias sized for the current: BAT area -> 6 vias (3 A charge, ~0.5 A per via, as the frame).
+#    Signals: D+ / D- / PG / CHG_STAT end at vias for the next blocks (USB, Pico); VBUS leaves as a 1.2 mm lane up the
+#    left of the channel (to J5); VSET (pin 12) stays unconnected (4.208 V).
 # ===================================================================================================================
-for x in (-2.75, 2.75):                                          # GND A1-B12, A12-B1
-    T("GND", 0.3, (x, -93.86), (x, -92.14))
-T("GND", 0.3, (-2.75, -92.14), (-3.4, -91.5), (-4.6, -91.5), (-5.0, -91.9), (-5.0, -93.0))   # to the shell, under peg
-T("GND", 0.3, (2.75, -92.14), (3.4, -91.5), (4.6, -91.5), (5.0, -91.9), (5.0, -93.0))
-gvia(-5.0, -90.5, -5.0, -91.9)
-gvia(5.0, -90.5, 5.0, -91.9)
-for x in (-1.25, 1.25):                                          # VBUS A4-B9, A9-B4
-    T("VBUS", 0.3, (x, -93.86), (x, -92.14))
-    T("VBUS", 0.3, (x, -93.86), (x, -94.8))
-T("VBUS", 0.5, (-1.25, -94.8), (-1.25, -96.6), (1.25, -96.6), (1.25, -94.8))
-T("VBUS", 0.8, (1.25, -96.6), (6.0, -96.6))
-T("VBUS", 1.2, (6.0, -96.6), (7.5, -95.1), (7.5, -46.5), (6.75, -45.75))
-T("USB_DP", 0.2, (-0.25, -93.6), (-0.25, -93.2), (0.25, -92.8), (0.25, -92.4))   # A6 -> B6, step in the row gap
-T("USB_DP", 0.2, (0.25, -92.14), (0.25, -90.7))
-V("USB_DP", 0.25, -90.7)
-T("USB_DM", 0.2, (0.25, -93.86), (0.25, -95.2))                  # A7 up
-V("USB_DM", 0.25, -95.2)
-T("USB_DM", 0.2, (0.25, -95.2), (-0.85, -94.1), (-0.85, -90.5), layer="B")
-T("USB_DM", 0.2, (-0.25, -92.14), (-0.25, -91.1), (-0.85, -90.5))  # B7 down
-V("USB_DM", -0.85, -90.5)
-T("USB_CC1", 0.2, (-0.75, -93.86), (-0.75, -94.4), (-0.45, -94.7), (-0.45, -95.6))
-V("USB_CC1", -0.45, -95.6)
-T("USB_CC1", 0.2, (-0.45, -95.6), (-1.6, -95.6), (-2.9, -94.3), (-2.9, -90.9), layer="B")
-V("USB_CC1", -2.9, -90.9)
-T("USB_CC1", 0.25, (-2.9, -90.9), (-3.0, -90.5), (-3.0, -90.12))
-T("USB_CC2", 0.2, (0.75, -92.14), (0.75, -91.3), (1.8, -90.25), (1.8, -90.12))
-gvia(-3.0, -87.4, -3.0, -88.47)                                  # R13 / R14 GND
-gvia(2.7, -88.47, 1.8, -88.47)
-T("USB_DP", 0.2, (0.25, -90.7), (0.25, -86.0), (4.6, -81.65), (4.6, -48.05), (3.9, -47.35), (3.3, -46.75), layer="B")
-T("USB_DM", 0.2, (-0.85, -90.5), (-0.85, -85.85), (3.8, -81.2), (3.8, -48.25), (3.3, -47.75), layer="B")
+_U6 = (-1.36, -35.0)
 
-# ===================================================================================================================
-# 1b. Charger U6 BQ25606 (rotated 180: bottom row y -45.04 = SW SW BTST REGN PMID VBUS, x -1.25 .. 1.25; left column
-#     x -1.96 = GND GND SYS SYS BAT BAT (y -45.75 .. -48.25); right column x 1.96 = VAC NC D+ D- STAT GND; top row
-#     y -48.96 = VSET TS ICHG GND ILIM PG; exposed pad 2.7 mm = GND)
-#   * SW pins -> L1 pad 1 straight down (0.5 -> 0.8 mm); BTST cap C27 right under pin 21; REGN cap C26 below it;
-#     PMID -> C21 / C22 (0.6 mm); VBUS / VAC joined round the corner -> C20 -> the lane.
-#   * SYS: L1 pad 2 -> C23 / C24 -> pins 15 / 16 (1.0 mm); BAT: pins 13 / 14 -> C25 -> 1.2 mm trunk down the left side
-#     of the channel (x -8) to the cells.
-#   * Signals escape to vias (router continues): PG, ILIM, ICHG, TS up; STAT, D+, D- right. VSET stays unconnected:
-#     no copper on pin 12 (4.208 V).
-# ===================================================================================================================
-T("CHG_SW", 0.25, (-0.75, -45.04), (-0.75, -44.55), (-1.6, -44.55))
-T("CHG_SW", 0.25, (-1.25, -45.04), (-1.25, -44.55))
-T("CHG_SW", 0.5, (-1.6, -44.55), (-1.6, -43.0))
-T("CHG_SW", 0.8, (-1.6, -43.0), (-1.6, -40.0))
-T("CHG_SW", 0.4, (-0.55, -42.025), (-1.6, -42.025))             # C27 pad 2
-T("CHG_BTST", 0.25, (-0.25, -45.04), (-0.25, -44.4), (-0.55, -44.1), (-0.55, -43.575))
-T("REGN", 0.25, (0.25, -45.04), (0.25, -41.3), (0.6, -40.95), (0.6, -40.575))
-T("PMID", 0.25, (0.75, -45.04), (0.75, -42.6), (1.6, -42.6))
-T("PMID", 0.6, (1.6, -42.6), (5.0, -42.6))
-T("VBUS", 0.25, (1.25, -45.04), (1.25, -44.8), (2.0, -44.8), (2.2, -45.0), (2.2, -45.75))
-T("VBUS", 0.25, (2.2, -45.75), (3.6, -45.75))
-T("VBUS", 0.4, (3.6, -45.75), (4.3, -45.75))
-T("VBUS", 0.8, (4.3, -45.75), (6.75, -45.75))
-T("SYS", 1.0, (-3.97, -40.0), (-3.97, -47.0))
-T("SYS", 0.5, (-3.97, -47.0), (-2.0, -47.0))
-T("BAT", 0.25, (-1.96, -47.75), (-2.4, -47.75), (-2.4, -49.0))
-T("BAT", 0.25, (-1.96, -48.25), (-2.4, -48.25))
-T("BAT", 1.0, (-2.4, -49.0), (-7.6, -49.0))
-T("BAT", 0.8, (-4.95, -50.8), (-4.95, -49.0))                   # C25 pad 1
-T("BAT", 1.2, (-7.6, -49.0), (-8.0, -48.6), (-8.0, -12.0))
-T("GND", 0.25, (-1.96, -46.25), (-1.3, -46.25))                 # GND pin 17 -> exposed pad
-T("GND", 0.25, (-1.96, -45.75), (-1.96, -46.25))                # pin 18 -> pin 17
-T("GND", 0.2, (1.96, -48.25), (1.2, -48.25))                     # GND pin 6
-T("GND", 0.25, (0.25, -48.96), (0.25, -48.2))                    # GND pin 9
-for dx in (-0.6, 0.6):                                           # exposed-pad thermal vias, 0.3 mm (the stock
-    for dy in (-0.6, 0.6):                                       # _ThermalVias footprint uses 0.2 mm drills)
-        V("GND", dx, -47.0 + dy)
-gvia(5.3, -43.6, 4.3, -43.825)                                   # C20
-gvia(3.0, -38.9, 3.0, -39.95)                                    # C21, C22
-gvia(5.6, -38.9, 5.0, -39.95)
-gvia(0.6, -38.1, 0.6, -39.025)                                   # C26
-gvia(-6.55, -45.3)                                               # C23 + C24 (between their GND pads)
-T("GND", 0.4, (-6.55, -44.0), (-6.55, -46.6))
-gvia(-3.05, -52.0, -3.05, -50.8)                                 # C25
-T("USB_DP", 0.2, (1.96, -46.75), (3.3, -46.75))                  # signal escapes
-V("USB_DP", 3.3, -46.75)
-T("USB_DM", 0.2, (1.96, -47.25), (2.8, -47.25), (3.3, -47.75))
-V("USB_DM", 3.3, -47.75)
-T("CHG_STAT_OD", 0.2, (1.96, -47.75), (2.5, -47.75), (2.75, -48.0), (2.75, -49.3))
-V("CHG_STAT_OD", 2.75, -49.3)
-T("CHG_PG", 0.2, (1.25, -48.96), (1.25, -49.75), (2.4, -50.9))
-V("CHG_PG", 2.4, -50.9)
-T("CHG_ILIM", 0.2, (0.75, -48.96), (0.75, -50.2), (1.2, -50.65), (1.2, -51.9))
-T("CHG_ICHG", 0.2, (-0.25, -48.96), (-0.25, -50.2), (-0.6, -50.55), (-0.6, -51.9))
-V("CHG_ICHG", -0.6, -51.9)
-T("CHG_TS", 0.2, (-0.75, -48.96), (-0.75, -49.9), (-1.85, -51.0))
-V("CHG_TS", -1.85, -51.0)
 
-# ===================================================================================================================
-# 2. Cells -> BAT (holders rotated: + pad 1 at the top end y -89.6, - pad 2 at the centre end y -10.3)
-#   * CELL+ 2.0 mm on BOTH layers (vias 0.8 / 0.4 along it), from the + pad down beside the holder at |x| 15 (>= 0.4 mm
-#     from the 3.45 mm locating hole and the - pad) to the fuse pad 1; up to ~2.2 A per cell.
-#   * fuse pad 2 -> FET drain pad (1.5 mm); FET sources joined by a bar -> one 1.2 mm BAT bus across the board
-#     (y 6.4 left, 5.6 right: clear of each FET's gate pin), joined by the charger's BAT trunk (x -8).
-#   * holder - pads: GND vias in front of each pad (+ the pours).
-#   * gate / sense parts (Q3 Q4, R28-R33) by the router, except the short gate stubs at the FET pins.
-# ===================================================================================================================
-for sx, c in ((-1, "CELL1"), (1, "CELL2")):
-    path = ((sx * 17.5, -88.0), (sx * 17.5, -85.0), (sx * 15.0, -82.5), (sx * 15.0, -7.5), (sx * 14.0, -6.5),
-            (sx * 14.0, -4.11))
-    T(c, 2.0, *path)
-    T(c, 2.0, (sx * 17.0, -84.5), (sx * 15.0, -82.5), (sx * 15.0, -9.0), layer="B")   # bottom copy, via to via
-    for y in (-84.5, -70.0, -55.0, -40.0, -25.0, -9.0):
-        V(c, sx * (17.5 if y < -85 + 0.6 else 15.0) if y > -84 else sx * 17.0, y, 0.8, 0.4)
-    T(c + "_F", 1.5, (sx * 14.0, 1.11), (sx * 14.3, 4.9))                    # fuse pad 2 -> FET drain
-    for dx in (-1.85, 0.0, 1.85):                                           # holder - pad -> GND vias
-        gvia(sx * 19.68 + dx, -5.5, sx * 19.68 + dx, -7.0)
-T("BAT", 0.4, (-12.4, 5.67), (-12.4, 6.97))                             # Q1 sources (rotated 180)
-T("BAT", 0.4, (12.4, 5.03), (12.4, 6.33))                               # Q2 sources
-T("BAT", 1.2, (-12.4, 6.4), (-3.0, 6.4), (-2.2, 5.6), (12.4, 5.6))       # BAT bus
-T("BAT", 1.2, (-8.0, -12.0), (-8.0, 5.8))                               # charger BAT trunk -> bus
-T("Q1P_G", 0.25, (-12.5, 5.03), (-11.42, 3.95), (-11.42, 2.8))           # Q1 gate -> R28
-T("BAT", 0.4, (-9.78, 2.8), (-9.78, 5.8))                             # R28 -> bus
-T("Q2P_G", 0.25, (12.5, 6.97), (11.82, 7.65), (11.82, 8.75))              # Q2 gate -> R29 (below the bus)
-T("BAT", 0.4, (10.18, 8.75), (10.18, 6.0))                               # R29 -> bus
+def R(x, y):
+    return (round(_U6[0] + x, 3), round(_U6[1] + y, 3))
 
-# ===================================================================================================================
-# 3. Boost U5 TPS61235P (rotated 180: VIN (-20.35, 55.53) and SW bar right end face L2; VOUT (-22.22) / PGND (-20.6)
-#    on the y 56.77 edge; CC AGND FB EN on the y 54.85 edge)
-#   * output loop: VOUT -> C16-C18 pad 1 / PGND -> pad 2, straight down (C16 right under the two pins); 5V1 bar 1.2 mm.
-#   * SW bar -> L2 pad 2 (0.5 mm); VIN -> L2 BAT pad; BAT trunk (1.2 mm) from the cell bus down the left column into
-#     C14 / C15 and the L2 BAT pad.
-#   * FB tied to 5V1 through a via (bottom); AGND and INACT to GND vias; CC -> R12 / C19; EN escapes to the router.
-# ===================================================================================================================
-T("BAT", 1.2, (-12.4, 6.4), (-12.2, 7.2), (-12.2, 20.0), (-16.9, 24.7), (-16.9, 54.9))
-T("BAT", 0.3, (-20.35, 55.53), (-18.0, 55.53))
-T("BOOST_SW", 0.5, (-20.2, 56.17), (-19.3, 56.17), (-18.6, 56.87), (-18.0, 57.3))
-T("GND", 0.3, (-20.6, 56.77), (-20.6, 57.4))
-T("GND", 0.8, (-20.6, 57.4), (-20.1, 58.3))
-T("5V1", 0.3, (-22.3, 56.77), (-22.3, 57.4))
-T("5V1", 0.8, (-22.3, 57.4), (-22.88, 58.3))
-T("5V1", 1.2, (-22.88, 58.3), (-22.88, 64.6))
-T("GND", 1.0, (-19.93, 58.3), (-19.93, 64.6))
-gvia(-18.9, 60.2, -19.93, 60.2)
-gvia(-18.9, 62.6, -19.93, 62.6)
-T("BOOST_CC", 0.2, (-20.75, 54.85), (-20.75, 54.2), (-20.25, 53.7), (-19.93, 53.38), (-19.93, 52.9))
-T("BOOST_CC", 0.25, (-19.93, 52.9), (-19.88, 51.3))
-T("GND", 0.2, (-21.25, 54.85), (-21.25, 53.9))
-V("GND", -21.25, 53.6)
-T("5V1", 0.2, (-21.75, 54.85), (-21.75, 54.2), (-22.35, 53.6), (-22.35, 53.3))     # FB -> via -> 5V1
-V("5V1", -22.35, 53.3)
-T("5V1", 0.25, (-22.35, 53.3), (-22.9, 52.75), (-24.6, 52.75), (-24.6, 59.0), layer="B")
-V("5V1", -24.6, 59.0)
-T("5V1", 0.4, (-24.6, 59.0), (-22.88, 59.0))
-T("BOOST_EN", 0.2, (-22.25, 54.85), (-22.25, 54.45), (-22.85, 53.85), (-23.3, 53.4), (-23.3, 51.5))
-T("GND", 0.25, (-22.65, 55.53), (-23.6, 55.4))                                   # INACT
-V("GND", -23.6, 55.4)
-T("GND", 0.4, (-14.75, 50.2), (-14.75, 52.6))                                   # C14 / C15 GND
-gvia(-14.75, 51.4)
-T("GND", 0.3, (-18.3, 51.3), (-18.3, 52.9))                                     # R12 / C19 GND
-gvia(-18.3, 52.1)
 
-# ===================================================================================================================
-# 4. Motor drivers U3 (left) / U4 (right) MP6550 (left column IN1 OUT1 GND V3P3, right column IN2 VIN OUT2 ISET,
-#    top nSLEEP_HB VISEN, bottom nSLEEP_LDO (GND) VCC)
-#   * 5V1: boost -> 1.0 mm feed over the top to U3's VIN line + C6; U4 fed on the BOTTOM along the board's bottom edge
-#     (y 98.4, keeps the bottom free between the Pico and the IMU) up to its VIN line + C7.
-#   * OUT1 -> M2 pad, OUT2 -> M1 pad (user 2026-11-28): OUT2 right and down at x -11 / +23, OUT1 left, round the parts
-#     under the driver and down at x -13 / +16.4; 0.8 / 0.6 mm (<= 1.2 A).
-#   * GND pin 3 tied to pin 5 under the package; VCC / V3P3 / ISET caps and resistor right at their pins; logic pins
-#     (IN1 IN2 nSLEEP_HB) escape upward to the router.
-# ===================================================================================================================
-T("5V1", 1.0, (-22.88, 64.6), (-22.88, 66.0), (-17.87, 66.0), (-14.6, 69.27), (-14.6, 75.75))
-V("5V1", -14.6, 71.0, 0.8, 0.4)
-T("5V1", 1.0, (-14.6, 71.0), (-14.6, 98.4), (21.5, 98.4), (21.5, 92.0), (24.6, 88.9), (24.6, 76.95), (25.8, 75.75),
-  layer="B")                                    # along the bottom edge, clear of the bolt keep-outs (IMU area free)
-V("5V1", 25.8, 75.75, 0.8, 0.4)
-# --- U3 (left) ---
-T("5V1", 0.3, (-19.0, 75.75), (-14.6, 75.75))
-T("5V1", 0.4, (-16.4, 74.75), (-16.4, 75.65))
-T("M1_IN2", 0.2, (-19.0, 75.25), (-18.4, 75.25), (-18.4, 72.0))
-T("M1_OUT2", 0.3, (-19.0, 76.25), (-16.0, 76.25), (-15.2, 77.05))
-T("M1_OUT2", 0.8, (-15.2, 77.05), (-11.8, 77.05), (-11.0, 77.85), (-11.0, 94.6))
-T("M1_OUT1", 0.3, (-21.0, 75.75), (-22.4, 75.75))
-T("M1_OUT1", 0.6, (-22.4, 75.75), (-23.6, 76.95), (-23.6, 81.0), (-22.8, 81.8), (-13.8, 81.8), (-13.0, 82.6),
-  (-13.0, 94.6))
-T("M1_IN1", 0.2, (-21.0, 75.25), (-21.8, 75.25), (-22.2, 74.85), (-22.2, 72.0))
-T("MOTOR_EN", 0.2, (-20.25, 75.0), (-20.25, 74.5), (-20.85, 73.9), (-20.85, 72.0))
-T("M1_ISENSE", 0.2, (-19.75, 75.0), (-19.75, 72.0))
-T("GND", 0.2, (-20.65, 76.25), (-20.4, 76.25), (-20.25, 76.4), (-20.25, 77.0))
-T("GND", 0.25, (-20.25, 77.3), (-20.6, 77.65), (-20.6, 79.925), (-19.75, 79.925))
-gvia(-20.6, 80.7, -20.6, 79.925)
-T("M1_VCC", 0.25, (-19.75, 77.0), (-19.75, 78.375))
-T("M1_ISET", 0.25, (-19.0, 76.75), (-18.65, 76.75), (-18.2, 77.2), (-18.2, 78.375))
-T("M1_V3P3", 0.25, (-21.0, 76.75), (-21.6, 76.75), (-22.2, 77.35), (-22.45, 77.6))
-gvia(-16.4, 71.8, -16.4, 72.85)                                                 # C6
-gvia(-17.3, 80.1, -18.2, 80.025)                                                # R8
-gvia(-22.45, 80.2, -22.45, 79.275)                                              # C10
-# --- U4 (right) ---
-T("5V1", 0.3, (21.0, 75.75), (25.8, 75.75))
-T("5V1", 0.4, (24.6, 74.75), (24.6, 75.65))
-T("M2_IN2", 0.2, (21.0, 75.25), (21.6, 75.25), (21.6, 72.0))
-T("M2_OUT2", 0.3, (21.0, 76.25), (22.2, 76.25), (23.0, 77.05))
-T("M2_OUT2", 0.8, (23.0, 77.05), (23.0, 93.0), (21.6, 94.4), (21.0, 94.8))
-T("M2_OUT1", 0.3, (19.0, 75.75), (17.6, 75.75))
-T("M2_OUT1", 0.6, (17.6, 75.75), (16.4, 76.95), (16.4, 92.0), (18.6, 94.2), (18.9, 94.8))
-T("M2_IN1", 0.2, (19.0, 75.25), (18.2, 75.25), (17.8, 74.85), (17.8, 72.0))
-T("MOTOR_EN", 0.2, (19.75, 75.0), (19.75, 74.5), (19.15, 73.9))
-T("M2_ISENSE", 0.2, (20.25, 75.0), (20.25, 72.0))
-T("GND", 0.2, (19.35, 76.25), (19.6, 76.25), (19.75, 76.4), (19.75, 77.0))
-T("GND", 0.25, (19.75, 77.3), (19.35, 77.7), (19.35, 79.925), (20.25, 79.925))
-gvia(19.35, 80.7, 19.35, 79.925)
-T("M2_VCC", 0.25, (20.25, 77.0), (20.25, 78.375))
-T("M2_ISET", 0.25, (21.0, 76.75), (21.35, 76.75), (21.8, 77.2), (21.8, 78.375))
-T("M2_V3P3", 0.25, (19.0, 76.75), (18.4, 76.75), (17.8, 77.35), (17.55, 77.6))
-gvia(24.6, 71.8, 24.6, 72.85)                                                   # C7
-gvia(21.0, 80.9, 21.8, 80.025)                                                  # R9
-gvia(17.55, 80.2, 17.55, 79.275)                                                # C11
+def RT(net, w, *pts, layer="F"):
+    T(net, w, *[R(*p) for p in pts], layer=layer)
 
-# ===================================================================================================================
-# 5. Pico power path (right column): BAT -> SW1 leg (R34) / TPS22810 U7 VIN + C28; U7 VOUT (VSW) -> C29, D2 anode,
-#    R24 (DNP bypass); D2 cathode (VSYS) -> Pico VSYS pin 39 on the BOTTOM (crosses BAT and the Pico's 3V3 / VBAT_SENSE
-#    escapes without a conflict). UVLO divider, LEDs, VBAT sense and EN by the router (signal currents).
-# ===================================================================================================================
-T("BAT", 0.6, (6.5, 6.0), (6.5, 14.8), (7.1, 15.4), (12.9, 15.4), (13.5, 16.0), (13.5, 37.6), (18.6, 37.6),
-  (18.9, 38.25), (18.9, 38.55))
-T("BAT", 0.4, (13.5, 27.82), (15.2, 27.82))                                     # R34 (switch BAT leg)
-T("BAT", 0.4, (15.5, 37.6), (15.5, 38.72))                                      # C28 pad 1
-T("VSW", 0.4, (21.39, 38.55), (21.39, 39.5))                                    # U7 VOUT pins 5 / 6
-T("VSW", 0.6, (21.39, 39.5), (22.6, 39.5), (22.6, 44.5), (21.65, 44.5))          # -> D2 anode
-T("VSW", 0.4, (22.6, 40.28), (25.0, 40.28))                                     # C29
-T("VSW", 0.4, (21.65, 44.5), (21.07, 47.0))                                     # R24 (rotated: VSW pad right)
-T("VSYS", 0.6, (18.85, 44.5), (17.4, 44.5))
-T("VSYS", 0.4, (18.85, 44.5), (19.43, 47.0))                                    # R24 VSYS pad
-V("VSYS", 17.4, 44.5, 0.8, 0.4)
-T("VSYS", 0.6, (17.4, 44.5), (11.5, 38.6), (11.5, 32.0), (8.89, 30.91), layer="B")
-gvia(17.4, 39.5, 19.11, 39.5)                                                   # U7 GND
-gvia(15.5, 41.3, 15.5, 40.28)                                                   # C28
-gvia(25.0, 37.7, 25.0, 38.72)                                                   # C29
-gvia(25.5, 25.2, 25.5, 26.18)                                                   # R22
-gvia(24.5, 52.0, 24.5, 50.94)                                                   # D3
 
-# ===================================================================================================================
-# 6. IMU U2 BNO086 (rotated 180: SPI pins on the top edge facing the Pico; pin map 2026-11-28 MOSI = GP11, INT = GP15)
-#   * SPI on the top layer, no crossings, no vias, outside the Pico W antenna keep-out (x +-7, y 69-79):
-#     SCK and CS up from the top row, along y 79.75 / 79.25 under the keep-out's bottom edge, up the 1 mm gap at its
-#     left side (x -7.65 / -7.25) into Pico pins 19 / 17 (CS on to its pull-up R4); MOSI up the right gap (x 7.5) and
-#     across above the keep-out (y 64.5) into pin 15; MISO along y 86.75 and up outside the left socket row (x -10.17)
-#     into pin 16. Solid GND below (bottom layer) except where the router has to cross.
-#   * crystal Y1 + load caps C1 / C2 on the left; VDD / VDDIO caps C3 / C4 under their pins; GNDIO + GND pins tied
-#     under the package with a via; pull-ups R1 R3 R5 R6 R7 in a column on the right on a 3V3 bus; BOOTN / INT to vias.
-# ===================================================================================================================
-T("SPI1_MISO", 0.2, (-1.56, 86.75), (-9.4, 86.75), (-10.17, 85.98), (-10.17, 67.24), (-9.4, 66.47))
-T("SPI1_SCK", 0.2, (-0.75, 86.69), (-0.75, 80.25), (-1.25, 79.75), (-7.4, 79.75), (-7.65, 79.5), (-7.65, 74.6),
-  (-8.15, 74.1))
-T("SPI1_CS", 0.2, (-0.25, 86.69), (-0.25, 79.5), (-0.5, 79.25), (-7.0, 79.25), (-7.25, 79.0), (-7.25, 69.6),
-  (-7.6, 69.25), (-8.15, 69.25))
-T("SPI1_CS", 0.2, (-7.25, 69.6), (-7.25, 67.3), (-6.5, 66.55), (-5.82, 66.5))     # -> pull-up R4
-T("SPI1_MOSI", 0.2, (0.25, 86.69), (0.25, 84.0), (0.65, 83.6), (7.1, 83.6), (7.5, 83.2), (7.5, 65.0), (7.0, 64.5),
-  (-8.3, 64.5), (-8.89, 63.93))
-T("IMU_ENV_SDA", 0.2, (0.75, 86.69), (0.75, 86.0), (1.85, 84.9), (3.78, 84.9))
-T("IMU_ENV_SCL", 0.2, (1.56, 86.75), (3.78, 86.75))
-T("IMU_INT", 0.2, (1.56, 87.25), (2.1, 87.25), (2.75, 87.9), (2.75, 87.95))
-V("IMU_INT", 2.75, 87.95)
-T("IMU_RST", 0.2, (1.56, 88.75), (3.78, 88.75))
-T("IMU_CAP", 0.25, (1.56, 89.75), (2.5, 89.75), (3.0, 90.25), (3.325, 90.6))
-T("IMU_WAKE", 0.2, (1.56, 91.25), (2.6, 91.25), (3.4, 92.05), (3.78, 92.45))
-T("IMU_PS1", 0.2, (0.75, 91.31), (0.75, 92.0), (2.0, 93.25), (2.6, 93.85), (3.4, 94.3), (3.78, 94.3))
-T("IMU_BOOTN", 0.2, (0.25, 91.31), (0.25, 92.9), (0.65, 93.3), (0.65, 93.5))
-T("3V3", 0.25, (-0.25, 91.31), (-0.25, 92.6))                                    # VDD -> C3
-T("3V3", 0.25, (-1.56, 90.75), (-2.1, 90.75), (-2.4, 91.05), (-2.4, 92.6))       # VDDIO -> C4 (clear of NC pin 1)
-T("3V3", 0.3, (-2.15, 92.675), (-0.6, 92.675))
-T("3V3", 0.3, (-2.15, 92.675), (-3.1, 92.9))
-T("IMU_XIN", 0.25, (-1.56, 90.25), (-2.9, 90.25), (-3.4, 90.75), (-3.4, 90.95))
-T("IMU_XIN", 0.25, (-5.0, 91.3), (-6.32, 91.6))
-T("IMU_XOUT", 0.25, (-1.56, 89.75), (-2.9, 89.75), (-3.4, 89.25), (-3.4, 89.05))
-T("IMU_XOUT", 0.25, (-5.0, 88.7), (-6.32, 88.4))
-T("GND", 0.25, (-1.56, 89.25), (1.56, 89.25))                                    # GNDIO 25 + GND 10, under the IMU
-T("GND", 0.25, (-0.75, 91.31), (-0.75, 89.25))                                   # GND 2
-V("GND", 0.0, 89.25)
-T("GND", 0.3, (-7.88, 88.4), (-7.88, 91.6))                                      # C1 / C2
-gvia(-7.88, 90.0)
-gvia(-0.6, 95.2, -0.6, 94.22)                                                    # C3, C4
-gvia(-2.15, 95.2, -2.15, 94.22)
-gvia(5.85, 90.6, 4.875, 90.6)                                                    # C5
-T("3V3", 0.3, (6.7, 84.9), (6.7, 94.3))                                          # pull-up 3V3 bus
-for y in (84.9, 86.75, 88.75, 92.45, 94.3):
-    T("3V3", 0.3, (5.42, y), (6.7, y))
+def RV(net, x, y, d=0.6, drill=0.3):
+    V(net, *R(x, y), d, drill)
 
-gvia(11.0, 93.3, 11.0, 94.6)                                                    # J8 pad 1 GND (the pour does not reach it)
-gvia(10.7, 71.55, 8.89, 71.55)                                                  # Pico pin 23 GND (thermal relief starved)
+
+def RZ(net, x0, y0, x1, y1, layer="F"):
+    Z(net, R(x0, y0), R(x1, y0), R(x1, y1), R(x0, y1), layer=layer)
+
+
+def RZP(net, *pts, layer="F"):
+    Z(net, *[R(*p) for p in pts], layer=layer)
+
+
+# --- power areas (frame / Fig. 12-2) ---------------------------------------------------------------------------------
+RZP("CHG_SW", (0.6, -2.2), (2.4, -2.2), (2.4, -5.4), (5.0, -5.4), (5.0, -7.0), (2.4, -7.0), (2.4, -7.6), (0.6, -7.6),
+    (0.6, -6.2), (1.2, -6.2), (1.2, -2.6), (0.6, -2.6))                       # pins 19 / 20 -> C27.2, L1.1
+RZP("SYS", (2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.2, -3.3), (8.2, -10.6), (7.0, -10.6), (7.0, -3.9), (5.1, -3.9),
+    (5.1, -0.42), (2.05, -0.42))                                              # pins 15 / 16 -> C23, L1.2, C24
+RZP("BAT", (2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (6.1, 3.4), (6.1, 0.6))   # pins 13 / 14 -> C25
+RZP("PMID", (-0.55, -2.9), (-0.55, -3.9), (-2.8, -3.9), (-2.8, -10.3), (-5.15, -10.3), (-5.15, -9.3), (-3.95, -9.3),
+    (-3.95, -3.9), (-4.15, -3.9), (-4.15, -5.3), (-5.15, -5.3), (-5.15, -2.9))
+#   pin 23 west, up into C21's PMID pad, and up between C21 and C26 into C22's PMID pad (above C21's GND pad)
+RZP("VBUS", (-7.6, -12.5), (-6.4, -12.5), (-6.4, -2.5), (-1.1, -2.5), (-1.1, -1.75), (-7.6, -1.75))
+#   pin 24 (top end) and C20, and the 1.2 mm lane north, left of the PMID caps (under BT1's plastic body)
+# pin escapes into the areas (0.25 mm, the pin width)
+RT("CHG_SW", 0.25, (1.25, -1.96), (1.25, -2.5))
+RT("CHG_SW", 0.25, (0.75, -1.96), (0.75, -2.5))
+RT("PMID", 0.3, (-0.75, -1.96), (-0.75, -3.4))
+RT("VBUS", 0.25, (-1.96, -1.25), (-2.55, -1.25), (-2.55, -2.0))            # pin 1 up into the VBUS area
+RT("SYS", 0.25, (1.96, -0.25), (2.4, -0.25))
+RT("SYS", 0.25, (1.96, 0.25), (2.4, 0.25))
+RT("BAT", 0.25, (1.96, 0.75), (2.4, 0.75))
+RT("BAT", 0.25, (1.96, 1.25), (2.4, 1.25))
+for x, y in ((4.0, 1.2), (4.0, 2.1), (4.0, 3.0), (4.8, 1.2), (4.8, 2.1), (4.8, 3.0)):
+    RV("BAT", x, y)                               # BAT area -> bottom (the BAT feed to the cells / loads continues there)
+
+# --- small caps at their pins --------------------------------------------------------------------------------------
+RT("CHG_BTST", 0.25, (0.25, -1.96), (0.25, -4.55), (0.5, -4.85))            # pin 21 -> C27.1
+RT("REGN", 0.25, (-0.25, -1.96), (-0.25, -4.4), (-1.95, -4.4), (-1.95, -5.33))   # pin 22 -> C26.1
+RV("REGN", -1.2, -4.4)                            # REGN -> R17 (TS bias) on the bottom, round the IC's east side
+RT("REGN", 0.25, (-1.2, -4.4), (3.3, -4.4), (3.3, 3.8), (5.15, 4.2), layer="B")
+RV("REGN", 5.15, 4.2)
+RT("REGN", 0.25, (5.15, 4.2), (5.15, 5.28))
+
+# --- ground: exposed pad, GND pins, cap grounds ------------------------------------------------------------------
+for x, y in ((0.0, 0.0), (-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)):
+    RV("GND", x, y)                               # thermal vias in the gaps of the 2 x 2 paste grid
+PAD_SOLID += [("U6", n) for n in ("6", "9", "17", "18")]
+RT("GND", 0.2, (-1.96, 1.25), (-1.3, 1.25))       # pin 6
+RT("GND", 0.2, (-0.25, 1.96), (-0.25, 1.3))       # pin 9
+RT("GND", 0.2, (1.96, -0.75), (1.3, -0.75))       # pin 17
+RT("GND", 0.2, (1.96, -1.25), (1.3, -1.25))       # pin 18
+for (px, py), (vx, vy) in (
+        ((-5.35, -0.47), (-6.25, -0.45)),         # C20 (VBUS cap)
+        ((-4.65, -7.27), (-5.85, -7.27)),         # C21 (PMID)
+        ((-4.65, -11.7), (-4.65, -12.8)),         # C22 (PMID)
+        ((7.45, -1.45), (8.6, -1.45)),            # C23 (SYS)
+        ((5.55, -10.47), (4.4, -10.47)),          # C24 (SYS)
+        ((7.45, 1.5), (8.6, 1.5)),                # C25 (BAT)
+        ((-1.95, -6.88), (-1.95, -7.95)),         # C26 (REGN)
+        ((-2.2, 6.92), (-2.2, 7.8)),              # R16 (ILIM)
+        ((0.25, 6.92), (0.25, 7.8)),              # R15 (ICHG)
+        ((2.7, 6.92), (1.9, 7.75)),               # R18 (TS)
+        ((7.6, 6.92), (7.6, 7.8))):               # R19 (TS)
+    T("GND", 0.4, R(px, py), R(vx, vy))
+    RV("GND", vx, vy)
+
+# --- signals -------------------------------------------------------------------------------------------------------
+RT("USB_DP", 0.2, (-1.96, -0.25), (-2.6, -0.25), (-3.3, -0.45))
+RV("USB_DP", -3.3, -0.45)                         # -> J5 on the bottom
+RT("USB_DM", 0.2, (-1.96, 0.25), (-2.6, 0.25), (-3.3, 0.45))
+RV("USB_DM", -3.3, 0.45)
+RT("CHG_ILIM", 0.2, (-0.75, 1.96), (-0.75, 3.9), (-2.2, 4.6), (-2.2, 5.28))         # pin 8 -> R16
+RT("CHG_ICHG", 0.2, (0.25, 1.96), (0.25, 5.28))                                       # pin 10 -> R15
+RT("CHG_TS", 0.2, (0.75, 1.96), (0.75, 3.8), (2.7, 4.6), (2.7, 5.28))               # pin 11 -> R18.1
+RT("CHG_TS", 0.2, (2.7, 5.28), (3.9, 5.28), (3.9, 6.92), (5.15, 6.92))              # -> R17.2 between the rows
+RT("CHG_TS", 0.2, (5.15, 6.92), (6.4, 6.92), (6.4, 5.28), (7.6, 5.28))              # -> R19.1
+RT("CHG_TS", 0.2, (6.4, 6.92), (6.4, 12.0), (-1.27, 12.0), (-1.27, 13.45))          # -> TH1.1 under the LED row
+RT("CHG_PG", 0.2, (-1.25, 1.96), (-1.25, 2.8), (-1.6, 3.3))
+RV("CHG_PG", -1.6, 3.3)                           # -> Pico GP (CHG_PG) on the bottom
+RT("CHG_STAT_OD", 0.2, (-1.96, 0.75), (-2.6, 0.75), (-3.4, 1.55), (-3.4, 8.5), (-3.46, 9.7))   # pin 5 -> D1.1
+RT("CHG_STAT_OD", 0.2, (-3.4, 8.5), (4.55, 8.5), (4.55, 9.7))                       # -> R36.1 above the row
+RT("CHG_LED", 0.25, (-5.34, 9.7), (-5.34, 11.0), (-1.07, 11.0), (-1.07, 9.7))       # D1.2 -> R20.2 under the row
+RV("SYS", 2.6, 0.0)                               # SYS area -> R20.1 (LED supply) on the bottom
+RT("SYS", 0.3, (2.6, 0.0), (2.6, 11.0), (0.58, 11.0), layer="B")
+RV("SYS", 0.58, 11.0)
+RT("SYS", 0.3, (0.58, 11.0), (0.58, 9.7))
+RT("CHG_STAT", 0.2, (2.89, 9.7), (2.89, 10.5), (3.3, 11.2))
+RV("CHG_STAT", 3.3, 11.2)                         # -> Pico GP4 on the bottom (east of the SYS run)

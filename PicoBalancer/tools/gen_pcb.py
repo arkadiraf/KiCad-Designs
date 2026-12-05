@@ -358,6 +358,28 @@ def add_routes(board):
         v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
         v.SetNet(ni)
         board.Add(v)
+    for net, layer, pts in getattr(routes, "ZONES", []):     # local copper areas: solid, over the GND pour
+        ni = board.FindNet(net)
+        if ni is None:
+            missing.add(net)
+            continue
+        z = pcbnew.ZONE(board)
+        z.SetLayer(lay[layer])
+        z.SetNet(ni)
+        z.SetAssignedPriority(2)
+        z.SetLocalClearance(MM(0.25))
+        z.SetMinThickness(MM(0.25))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_NEVER)
+        ol = z.Outline()
+        ol.NewOutline()
+        for x, y in pts:
+            ol.Append(pt(x, y))
+        board.Add(z)
+    for ref, n in getattr(routes, "PAD_SOLID", []):
+        for pd in board.FindFootprintByReference(ref).Pads():
+            if pd.GetNumber() == n:
+                pd.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
     if missing:
         raise SystemExit(f"routes.py: unknown nets {sorted(missing)}")
     return len(routes.TRACKS), len(routes.VIAS)
@@ -523,6 +545,8 @@ def main():
         export_geom(board)
     if "finish" in sys.argv:
         import_routes(board)
+        gnd_pours(board)
+    elif "place" not in sys.argv:                    # hand-routed blocks: GND pours top / bottom, all zones filled
         gnd_pours(board)
     board.Save(PCB)
     def table(name, libs, ext):
