@@ -980,6 +980,9 @@ def place_frame_parts(board):
     return len(pos)
 
 
+PICO_ANT = (FC["pico_c"][0] + 16.5, FC["pico_c"][0] + 25.5, FC["pico_c"][1] - 7.0, FC["pico_c"][1] + 7.0)   # scad x0, x1, y0, y1
+
+
 def build_frame():
     d = os.path.join(ROOT, "Frame")
     os.makedirs(d, exist_ok=True)
@@ -1105,6 +1108,13 @@ def build_frame():
     pcx, pcy = FC["pico_c"]
     poly(board, rect_s(pcx, pcy, *FC["pico_size"]), bot, 0.1)
     text(board, "Pico 2 W below (~4 mm tall): only low parts here", VS(pcx, pcy - 3), bot, 0.8)
+    # Pico 2 W antenna (its footprint's 14 x 9 mm keep-out at the end away from the USB), 7 mm below: no parts / copper
+    # here if the layout allows (user 5 Dec: 10 m Wi-Fi). Footprint y 16.5..25.5 -> scad x pcx + 16.5 .. pcx + 25.5
+    ax0, ax1, ay0, ay1 = PICO_ANT
+    poly(board, [VS(ax0, ay0), VS(ax1, ay0), VS(ax1, ay1), VS(ax0, ay1)], bot, 0.3)
+    for k in range(1, 9):                                      # hatch
+        seg(board, VS(ax0 + (ax1 - ax0) * k / 9, ay0), VS(ax0 + (ax1 - ax0) * k / 9, ay1), bot, 0.1)
+    text(board, "PICO ANTENNA BELOW", VS((ax0 + ax1) / 2, ay1 + 1.2), bot, 1.0)
     text(board, "ESC under arm (bottom)", VS(SCAD["esc_radius"] * 0.5, -3), bot, 0.8)
     seg(board, VS(-8, 0), VS(8, 0), top, 0.3)
     seg(board, VS(8, 0), VS(5, 2), top, 0.3)
