@@ -1203,6 +1203,9 @@ def frame_switch_layout(board):
     """Per ESC block (arm coordinates a = along the arm, b = across): the B.Cu zone polygons, hand stubs and BAT
     vias. Everything is derived from the placed pad positions."""
     zones, tracks, vias = [], [], []
+    npth = [(pcbnew.ToMM(p.GetPosition().x), pcbnew.ToMM(p.GetPosition().y), pcbnew.ToMM(max(p.GetDrillSize().x, p.GetDrillSize().y)) / 2)
+            for f in board.GetFootprints() for p in f.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+    near_hole = lambda x, y: any(math.hypot(x - hx, y - hy) < hr + 0.15 + 0.3 + 0.05 for hx, hy, hr in npth)
     for k, (jref, (u, cvin, rct, ron)) in enumerate(FRAME_MOTOR_BLOCKS.items()):
         P = lambda ref, pin: _pad_ab(board, k, ref, pin)
         vout_a = max(P(u, n)[0] for n in (6, 7, 8))           # VOUT pins face the outer row
@@ -1221,11 +1224,12 @@ def frame_switch_layout(board):
         bat_a0 = ron_a + 0.75
         bat = [(bat_a0, -1.05), (vin_a + 0.3, -1.05), (vin_a + 0.3, cv[1] + 0.75), (bat_a0, cv[1] + 0.75)]
         zones.append(("BAT", [_ab_to_k(k, a, b) for a, b in bat]))
-        for a in (bat_a0 + 0.45, bat_a0 + 1.35):
+        for a in (bat_a0 + 0.45, bat_a0 + 1.35, bat_a0 + 2.25):     # 3 rows of 5 (third row 5 Dec)
             for b in (-0.55, 0.35, 1.25, 2.15, 3.05):
                 if a + 0.3 + 0.2 < vin_a - 0.3 or b > 0.95:          # clear of the VIN pins (and of C10 by height)
                     if not (abs(a - cv[0]) < 0.75 + 0.5 and abs(b - cv[1]) < 0.5 + 0.5):
-                        vias.append(("BAT", *_ab_to_k(k, a, b)))
+                        if not near_hole(*_ab_to_k(k, a, b)):          # FC mounting holes (H_CV*) by the field
+                            vias.append(("BAT", *_ab_to_k(k, a, b)))
         # CT: pin 9 -> R15 pad 1 (outer end), straight across; ON: pin 10 -> R11 pad 1 below the VIN side
         ct9, r15 = P(u, 9), P(rct, 1)
         tracks.append((f"ESC{k + 1}_CT", 0.25, [ct9, (r15[0], ct9[1] - 0.45), r15]))
