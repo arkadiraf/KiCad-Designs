@@ -175,7 +175,8 @@ RV("CHG_STAT", 3.3, 11.2)                         # -> Pico GP4 on the bottom (e
 #      A9-B4 x +1.25), both pairs joined over the top of the connector (0.8 mm, each carries half), then 1.5 mm west
 #      and down the left of the channel (x -8.5, under BT1's plastic body, 1.2 mm clear of its locating hole) into the
 #      charger's VBUS area (section 1).
-#    * CC1 (A5, enclosed by the VBUS loop) -> via -> bottom -> R13; CC2 (B5) -> R14 on top (5.1 k pull-downs: sink).
+#    * CC1 (A5, enclosed by the VBUS loop) -> via -> bottom -> R13; CC2 (B5) -> R14 on top (5.1 k pull-downs: sink; R13 / R14 mirrored
+#      about the USB centre line, x -3.0 / +3.0).
 #    * D+ : A6 -> B6 across the row gap on top, B6 -> via. D- : A7 -> via above the row -> bottom -> B7's via below it
 #      (the reversible pairs cross; B7 joins on top). D+ / D- then run as a pair on the bottom (0.2 mm, 0.6 mm pitch,
 #      no stubs, 2 vias each) down the channel at x -5.26 / -4.66 to the charger's D- / D+ vias; full speed BC1.2
@@ -197,9 +198,9 @@ V("USB_CC1", -0.4, -95.0)
 T("USB_CC1", 0.2, (-0.4, -95.0), (-2.3, -95.0), (-2.3, -91.1), (-3.0, -90.4), layer="B")
 V("USB_CC1", -3.0, -90.4)
 T("USB_CC1", 0.25, (-3.0, -90.4), (-3.0, -89.23))
-T("USB_CC2", 0.2, (0.75, -92.14), (0.75, -91.6), (1.8, -90.55), (1.8, -89.23))
+T("USB_CC2", 0.2, (0.75, -92.14), (0.75, -91.6), (2.2, -90.15), (3.0, -90.15), (3.0, -89.23))
 gvia(-4.1, -87.58, -3.0, -87.58)                                 # R13 / R14 GND
-gvia(2.8, -87.58, 1.8, -87.58)
+gvia(4.1, -87.58, 3.0, -87.58)
 T("USB_DP", 0.2, (-0.25, -93.86), (-0.25, -93.2), (0.25, -92.8), (0.25, -92.14))   # A6 -> B6 in the row gap
 T("USB_DP", 0.2, (0.25, -92.14), (0.25, -90.8))
 V("USB_DP", 0.25, -90.8)

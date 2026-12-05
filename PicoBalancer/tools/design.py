@@ -620,7 +620,7 @@ _P.update({
     "R35": (16.0, 56.6, 0), "D4": (20.25, 56.6, 0),
     "C12": (12.6, 51.9, 90), "C13": (12.6, 47.6, 90),
     # USB-C CC pull-downs 1 mm clear of J5
-    "R13": (-3.0, -88.4, 270), "R14": (1.8, -88.4, 270),
+    "R13": (-3.0, -88.4, 270), "R14": (3.0, -88.4, 270),   # mirrored about the USB centre line (user)
     # MP6550 at 0 deg: nSLEEP_HB / VISEN (pins 12 / 11) face up (user). OUT2 (pin 8, right side) runs straight right
     # under the VIN cap and down to pad 6; OUT1 (pin 2, left side) runs left, down round the cap row and right under it
     # to pad 5, so the two never cross. Caps per the MP6550 pin table (no layout page in the datasheet), pin-net pad
