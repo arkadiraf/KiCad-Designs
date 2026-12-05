@@ -10,7 +10,7 @@ import sys
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from design import ANTENNA_KEEPOUT, PROJECT  # noqa: E402
+from design import ANTENNA_KEEPOUT, CLOSE_OK, PROJECT  # noqa: E402
 
 PART_GAP, IC_GAP = 1.0, 2.0
 SKIP = ("H",)                                        # mounting holes
@@ -53,6 +53,8 @@ def main():
         for b in refs[i + 1:]:
             ic = (a[0] == "U" and a not in BIG) or (b[0] == "U" and b not in BIG)
             need = IC_GAP if ic else PART_GAP
+            if (a, b) in CLOSE_OK or (b, a) in CLOSE_OK:      # agreed exceptions (design.CLOSE_OK): 0.5 mm minimum
+                need = 0.5
             g = gap(bx[a], bx[b])
             if g < need - 0.02:                      # 0.02 mm: rounding of the 0603 / 0805 courtyards
                 bad.append((round(g, 2), need, a, b))

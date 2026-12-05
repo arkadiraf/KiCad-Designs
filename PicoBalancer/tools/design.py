@@ -626,14 +626,16 @@ _P.update({
     "R8": (-17.55, 81.1, 270),
     "U4": (20.0, 76.0, 0), "C7": (24.58, 76.0, 90), "C11": (17.55, 81.1, 270), "C9": (20.0, 81.1, 270),
     "R9": (22.45, 81.1, 270),
-    # BNO086 cluster (2 mm from the IC, 1 mm between parts): crystal and load caps on the left, VDD / VDDIO caps and the
-    # H_CSN pull-up in a row below, the CAP cap and pull-ups in a column on the right, BOOTN pull-up and test pads in a
-    # second column
-    "U2": (0.0, 89.0, 180), "Y1": (-5.3, 89.0, 270), "C1": (-8.95, 89.6, 180), "C2": (-8.95, 86.1, 180),
-    "C3": (-0.6, 95.4, 270), "C4": (-3.05, 95.4, 270), "R4": (-5.5, 95.4, 270),
-    "R5": (5.7, 82.9, 180), "R6": (5.7, 85.4, 180), "R1": (5.7, 87.95, 180), "C5": (5.7, 90.5, 0),
-    "R3": (5.7, 93.05, 180), "R7": (5.7, 95.6, 180),
-    "TP2": (9.7, 80.8, 0), "TP1": (9.7, 84.3, 0), "R2": (9.7, 88.6, 90),
+    # BNO086 cluster (user 5 Dec, datasheet 1000-3927 Fig. 1-7 / 1-20): the 32.768 kHz crystal across XOUT32 / XIN32
+    # (pins 26 / 27) with its 22 pF load caps, and the 100 nF caps on VDD (pin 3), VDDIO (pin 28) and CAP (pin 9), sit at
+    # the 0.5 mm minimum from the IC (agreed exception to the 2 mm rule: shortest crystal and decoupling loops); the
+    # crystal's pins level with XIN / XOUT, each load cap beside its crystal pin (GND pads outward), C3 under VDD, C4 at
+    # the VDDIO corner, C5 on the CAP pin's line. Pull-ups (1 mm rule) in a column to the right, test pads beyond.
+    "U2": (0.0, 89.0, 180), "Y1": (-3.8, 90.0, 270), "C1": (-6.95, 91.25, 180), "C2": (-6.95, 88.75, 180),
+    "C3": (-0.25, 94.0, 270), "C4": (-2.7, 94.0, 270), "R4": (-5.5, 95.4, 270), "R7": (2.2, 95.35, 270),
+    "C5": (4.13, 89.75, 0),
+    "R5": (8.1, 80.4, 180), "R6": (8.1, 82.9, 180), "R1": (8.1, 85.4, 180), "R3": (8.1, 87.95, 180),
+    "TP2": (12.0, 80.8, 0), "TP1": (12.0, 84.3, 0), "R2": (12.0, 88.6, 90),
     # per-cell fuse + reverse-polarity FET groups, re-spaced (1 mm): fuse under the holder's - end, P-FET below it, its
     # gate-source resistor beside it toward the centre, the N-FET gate driver and its resistors below; mirrored pair
     "F1": (-14.0, -1.35, 270), "Q1": (-14.0, 6.0, 180), "R28": (-9.3, 6.0, 0), "Q3": (-9.5, 10.8, 0),
@@ -646,4 +648,6 @@ PLACEMENT = _P
 # Pico W antenna keep-out (Pico W datasheet: no copper near the antenna): the module's last ~9 mm (antenna end, away
 # from the USB), x +-7 mm, plus 1 mm past the module end. Rule area on both copper layers: no tracks, vias, pads, pour.
 _ux, _uy, _ = PLACEMENT["U1"]
+# parts allowed at the 0.5 mm minimum (layout_check.py): the BNO086 crystal, load caps and decoupling caps (see above)
+CLOSE_OK = {("U2", "Y1"), ("U2", "C3"), ("U2", "C4"), ("U2", "C5"), ("C1", "Y1"), ("C2", "Y1"), ("C4", "Y1")}
 ANTENNA_KEEPOUT = (_ux - 7.0, _uy + 16.5, _ux + 7.0, _uy + 26.5)     # x0, y0, x1, y1 (board)
