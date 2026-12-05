@@ -1156,8 +1156,8 @@ FRAME_PLANES = ("GND", "BAT")
 FRAME_CHG_AREAS_REL = [
     ("SW_CHG", [(0.6, -2.2), (2.4, -2.2), (2.4, -5.4), (5.0, -5.4), (5.0, -7.0), (2.4, -7.0), (2.4, -7.6), (0.6, -7.6),
                 (0.6, -6.2), (1.2, -6.2), (1.2, -2.6), (0.6, -2.6)]),                  # pins 19/20 -> C7.2, L1.1
-    ("SYS", [(2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.2, -3.3), (8.2, -5.6), (10.8, -5.6), (10.8, -6.8), (7.2, -6.8),
-             (7.2, -3.9), (5.1, -3.9), (5.1, -0.42), (2.05, -0.42)]),                 # pins 15/16 -> C3, L1.2, C4
+    ("SYS", [(2.05, 0.42), (6.6, 0.42), (6.6, -3.3), (8.2, -3.3), (8.2, -10.6), (7.0, -10.6), (7.0, -3.9), (5.1, -3.9),
+             (5.1, -0.42), (2.05, -0.42)]),          # pins 15/16 -> C3, L1.2, down to C4 under L1 (5 Dec)
     ("BAT", [(2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (6.1, 3.4), (6.1, 0.6)]),   # pins 13/14 -> C5
     ("PMID", [(-0.95, -2.2), (-0.55, -2.2), (-0.55, -3.9), (-3.7, -3.9), (-3.7, -5.0), (-8.4, -5.0), (-8.4, -3.0),
               (-0.95, -3.0)]),                                                         # pin 23 -> C2, C23
@@ -1166,9 +1166,9 @@ FRAME_CHG_AREAS_REL = [
 FRAME_CHG_VIAS_REL = [("BAT", 3.5, 3.0), ("BAT", 4.4, 3.0)]       # charger BAT zone -> BAT planes
 _U1C = FRAME_PLACE["U1"][:2]
 FRAME_AREAS = [(n, [(_U1C[0] + x, _U1C[1] + y) for x, y in pts]) for n, pts in FRAME_CHG_AREAS_REL] + [
-    ("SW_BST", [(18.9, 1.9), (21.7, 1.9), (21.7, 2.58), (22.25, 2.58), (22.25, 3.1), (21.7, 3.1), (21.7, 3.8),
-                (18.9, 3.8)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
-    ("5V1", [(23.9, 2.45), (25.4, 2.45), (25.4, -9.1), (23.9, -9.1)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
+    ("SW_BST", [(3.33, 0.70), (6.13, 0.70), (6.13, 1.38), (6.68, 1.38), (6.68, 1.90), (6.13, 1.90), (6.13, 2.60),
+                (3.33, 2.60)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
+    ("5V1", [(8.33, 1.25), (9.83, 1.25), (9.83, -10.30), (8.33, -10.30)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
 ]
 FRAME_AREA_VIAS = [(n, _U1C[0] + x, _U1C[1] + y) for n, x, y in FRAME_CHG_VIAS_REL]
 # extra plane vias for high-current pads: (ref, pad) -> vias
@@ -1606,10 +1606,10 @@ def frame_silk(board):
     # FC sockets: power pins marked (header remap 4 Dec, as the FC's J1 / J2): GND 1 / 2 on both, VSYS 5-6 on J6
     pad_labels += [("J5", 1, "GND", "B", 0.7), ("J6", 1, "GND", "B", 0.7),        # J5.2: no room beside it
                    ("J6", 2, "GND", "B", 0.7), ("J6", 5, "VSYS", "B", 0.7)]
-    fixed = [("CHARGER", "B", -19.5, -10.6, 1.2, True, 0), ("PICO SWITCH", "B", 4.0, -8.2, 1.0, True, 0),
-             ("BOOST 5V1", "B", 18.0, -4.5, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
+    fixed = [("CHARGER", "B", -24.5, -10.0, 1.2, True, 0), ("PICO SWITCH", "B", -5.45, 8.4, 1.0, True, 0),
+             ("BOOST 5V1", "B", 18.5, -9.0, 1.0, True, 0), ("USB-C", "F", -46.0, -4.9, 1.0, True, 0),   # top of the rear tab, over J10 (bottom is full)
              ("PWR", "B", -46.5, 9.2, 0.8, True, 0),
-             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", 0.0, 8.6, 1.2, True, 0), ("< FRONT", "B", -9.0, -10.6, 1.2, False, 0)]
+             (f"FRAME V{REVISION.replace('.', '')} BOTTOM", "B", -20.0, 10.6, 1.2, True, 0), ("< FRONT", "B", -5.0, -9.0, 1.2, False, 0)]
     #   (4 Dec: title and arrow in the free area left of centre - the U2 block sits mid-board now)
     late = []
     for u, *_ in FRAME_MOTOR_BLOCKS.values():           # TPS22998 blocks at the arm roots: name toward the board centre

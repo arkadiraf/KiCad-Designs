@@ -330,45 +330,45 @@ FRAME_PLACE = {
     "J10": (-50, -4.9, 0, "B"),         # gen_pcb.py turns it to open toward -x and sets x from the tab edge
     # charger moved between the FC headers, left of centre (user 4 Dec): clears the cell's GND - tab for its vias.
     # Laid out after BQ25606 Fig. 12-2 (mirrored on the bottom): bottom row in pin order C23 / C2 (PMID), C6 (REGN),
-    # C7 (BTST), L1 (SW); right column C5 (BAT), C3 (SYS), L1, C4 on L1's output; top row R4 ILIM, R3 ICHG, R6 / R5
+    # C7 (BTST), L1 (SW); right column C5 (BAT), C3 (SYS), L1, C4 under L1 (SYS pad under L1.2; 5 Dec); top row R4 ILIM, R3 ICHG, R6 / R5
     # TS; C1 (VBUS), D1 / R7 (STAT) on the left. Courtyards 2 mm round U1, 1 mm between the parts (user).
-    "U1": (-19.5, 0, 0, "B"),
-    "C7": (-19, -6.1, 270, "B"),
-    "C6": (-21.45, -6.1, 270, "B"),
-    "C2": (-24.15, -6.32, 270, "B"),
-    "C23": (-27.1, -6.32, 270, "B"),
-    "C1": (-24.85, -1.25, 90, "B"),
-    "D1": (-25.8, 2.17, 180, "B"),
-    "R7": (-25.8, 6.1, 180, "B"),
-    "C5": (-13, 1.5, 0, "B"),
-    "C3": (-13, -1.45, 0, "B"),
-    "L1": (-13, -6.195, 0, "B"),
-    "C4": (-8.01, -6.195, 0, "B"),
-    "R4": (-21.7, 6.1, 90, "B"),
-    "R3": (-19.25, 6.1, 90, "B"),
-    "R6": (-16.8, 6.1, 90, "B"),
-    "R5": (-14.35, 6.1, 90, "B"),
+    "U1": (-20.5, 0, 0, "B"),
+    "C7": (-20, -6.1, 270, "B"),
+    "C6": (-22.45, -6.1, 270, "B"),
+    "C2": (-25.15, -6.32, 270, "B"),
+    "C23": (-28.1, -6.32, 270, "B"),
+    "C1": (-25.85, -1.25, 90, "B"),
+    "D1": (-26.8, 2.17, 180, "B"),
+    "R7": (-26.8, 6.1, 180, "B"),
+    "C5": (-14, 1.5, 0, "B"),
+    "C3": (-14, -1.45, 0, "B"),
+    "L1": (-14, -6.195, 0, "B"),
+    "C4": (-14, -10.465, 180, "B"),
+    "R4": (-22.7, 6.1, 90, "B"),
+    "R3": (-20.25, 6.1, 90, "B"),
+    "R6": (-17.8, 6.1, 90, "B"),
+    "R5": (-15.35, 6.1, 90, "B"),
     "R1": (-40.2, -9.8, 270, "B"), "R2": (-38, -9.8, 270, "B"),            # USB-C CC 5.1k, by J10 on the rear tab
     # NTC: the only part on TOP (user) - lying along the cell's left side near its rear end, bead glued to the cell;
     # the printed battery holder gets a pocket for it there (user)
     "TH1": (-28, 11.4, 90, "F"),
     # logic rail, all BOTTOM: SW1 on the rear tab beside J10 (actuator out of the rear edge), TPS22810 path at the left
     "SW1": (-47.7, 5, 90, "B"),        # rear tab beside J10 (user): knob (opposite the terminals, Nidec drawing) ~1 mm past the rear edge
-    # Pico switch block midway between the FC headers J5 / J6, slightly right of centre (user 4 Dec): courtyards 2 mm
-    # round U2, 1 mm between the parts; C8 at VIN (pin 1), C9 at VOUT (pins 5 / 6), D2 below, UVLO row R8-R10 above
-    "U2": (4, 0, 0, "B"), "D2": (4.6, -4.84, 0, "B"),
-    "C8": (-1.52, -0.95, 180, "B"), "C9": (9.52, -0.95, 0, "B"),
-    "R8": (1.55, 5.17, 270, "B"), "R9": (4, 5.17, 270, "B"), "R10": (6.45, 5.17, 270, "B"),   # UVLO row above U2: R8 0R; R9 / R10 DNP divider
+    # Pico switch block between the FC headers (user 4 / 5 Dec): courtyards 2 mm round U2, 1 mm between the parts;
+    # compact (5 Dec, to free the Pico antenna area): C8 (VIN), D2, C9 (VOUT) in one row under U2, UVLO row R8-R10 above
+    "U2": (-5.45, 0, 0, "B"), "D2": (-6.05, -5.09, 0, "B"),
+    "C8": (-9.97, -5.09, 270, "B"), "C9": (-2.13, -5.09, 270, "B"),
+    "R8": (-7.9, 5.17, 270, "B"), "R9": (-5.45, 5.17, 270, "B"), "R10": (-3, 5.17, 270, "B"),   # UVLO row above U2: R8 0R; R9 / R10 DNP divider
     # boost, BOTTOM, in the empty centre-right (user 4 Dec), laid out after TPS61235P Fig. 39 mapped onto our pin
     # orientation (the figure's top edge VIN / SW / PGND = our left side, its CC column = our top row): L2 upright left
     # of U7, SW pad level with the SW pin; output caps stacked below U7 across the VOUT column (pin 9, right) and PGND
     # (pin 1, left); CC (C24 over the CC pin, R20) and EN (R19) in a row above; input caps C19 / C18 in that row out by
-    # L2's BAT end (Fig. 39 C1). 2 mm courtyard gap round U7, 1 mm between the parts (user); block 3.5 mm right,
-    # toward the cell's BAT + tab but 2.5 mm back from it (user)
-    "U7": (23.5, 3, 0, "B"), "L2": (17.46, 4.0, 270, "B"),
-    "C20": (23.5, -1.79, 180, "B"), "C21": (23.5, -5.08, 180, "B"), "C22": (23.5, -8.37, 180, "B"),   # 5V1 (pad 1) right
-    "C24": (22.75, 8.3, 90, "B"), "R20": (25.2, 8.3, 90, "B"), "R19": (27.65, 8.3, 90, "B"),
-    "C19": (17.46, 8.3, 0, "B"), "C18": (17.46, 11.25, 0, "B"),      # input, on BAT (pad 1 left); C18 above C19 (user)
+    # L2's BAT end (Fig. 39 C1). 2 mm courtyard gap round U7, 1 mm between the parts (user); block left of the Pico
+    # antenna area (x 14-23 on the FC below; 5 Dec)
+    "U7": (7.93, 1.8, 0, "B"), "L2": (1.89, 2.8, 270, "B"),
+    "C20": (7.93, -2.99, 180, "B"), "C21": (7.93, -6.28, 180, "B"), "C22": (7.93, -9.57, 180, "B"),   # 5V1 (pad 1) right
+    "C24": (7.18, 7.1, 90, "B"), "R20": (9.63, 7.1, 90, "B"), "R19": (12.1, 7.1, 90, "B"),
+    "C19": (1.89, 7.1, 0, "B"), "C18": (1.89, 10.1, 0, "B"),      # input, on BAT (pad 1 left); C18 above C19 (user)
 }
 # per ESC header Jk: (TPS22998, VIN cap, CT strap 0R, ON pull-down)
 FRAME_MOTOR_BLOCKS = {"J1": ("U3", "C10", "R15", "R11"), "J2": ("U4", "C11", "R16", "R12"),
