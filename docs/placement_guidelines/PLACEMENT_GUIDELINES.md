@@ -77,6 +77,14 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     split by another pin (they need a via and room to reach it).
 20. When a part moves off copper built for it (a copied block's zone), add a same-net bridge zone and check every pad
     the zone served still touches it (`zone_bridges()`, `zone_pad_check()`).
+20a. **Part to board edge** (5 Dec 2026), measured from the courtyard:
+    * **Copper to edge ≥ 0.4 mm** (OSH Park 15 mil, section 6 of AGENTS.md). This is the hard fab limit.
+    * **Parts ≥ 2.5 mm** from the edge. That is JLCPCB's assembly minimum (body to edge); closer parts need 5 mm edge
+      rails on the panel. Panel tabs and mouse bites also leave nubs and stress the edge.
+    * **MLCCs ≥ 3 mm** (cap makers give 3-5 mm for flex cracking), the long axis **parallel to the nearest edge**, and
+      not in a corner or beside a mounting bolt. Push a block outward by moving its other parts, not its MLCCs.
+    * **Exempt:** parts at the edge by design: connectors and cable pads, switches, battery holders, castellated
+      modules. List them per board (`EDGE_OK` in `design.py`; `layout_check.py` reports the rest).
 
 ## 4. Air wires, orientation, vias
 

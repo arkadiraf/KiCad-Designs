@@ -10,9 +10,10 @@ import sys
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from design import ANTENNA_KEEPOUT, CLOSE_OK, PROJECT  # noqa: E402
+from design import ANTENNA_KEEPOUT, BOARD_H, BOARD_W, CLOSE_OK, EDGE_OK, PROJECT  # noqa: E402
 
 PART_GAP, IC_GAP = 1.0, 2.0
+EDGE_GAP, MLCC_EDGE_GAP = 2.5, 3.0                 # placement rule 20a (courtyard to board edge)
 SKIP = ("H",)                                        # mounting holes
 BIG = {"BT1", "BT2", "U1"}                           # holders and the Pico: 1 mm, like parts
 
@@ -67,11 +68,28 @@ def main():
             continue
         if v[0] < x1 and x0 < v[2] and v[1] < y1 and y0 < v[3]:
             ant.append(r)
+    from gen_pcb import to_kicad as _tk
+    (ex0, ey0), (ex1, ey1) = _tk(-BOARD_W / 2, -BOARD_H / 2), _tk(BOARD_W / 2, BOARD_H / 2)
+    ex0, ex1, ey0, ey1 = min(ex0, ex1), max(ex0, ex1), min(ey0, ey1), max(ey0, ey1)
+    edge = []
+    for r, v in bx.items():
+        if r in EDGE_OK:
+            continue
+        fp = board.FindFootprintByReference(r)
+        mlcc = r[0] == "C" and "Capacitor_SMD" in fp.GetFPIDAsString()
+        need = MLCC_EDGE_GAP if mlcc else EDGE_GAP
+        d = min(v[0] - ex0, ex1 - v[2], v[1] - ey0, ey1 - v[3])
+        if d < need - 0.02:
+            edge.append((round(d, 2), need, r))
     print(f"spacing: {len(bad)} pair(s) below the rule (parts {PART_GAP} mm, ICs {IC_GAP} mm)")
     for g, need, a, b in sorted(bad):
         print(f"  {a}-{b}: {g} mm (needs {need})")
     print(f"antenna keep-out: {ant or 'clear'}")
-    return 1 if bad or ant else 0
+    print(f"board edge: {len(edge)} part(s) too close (parts {EDGE_GAP} mm, MLCCs {MLCC_EDGE_GAP} mm; exempt "
+          f"{', '.join(sorted(EDGE_OK))})")
+    for d, need, r in sorted(edge):
+        print(f"  {r}: {d} mm (needs {need})")
+    return 1 if bad or ant or edge else 0
 
 
 if __name__ == "__main__":

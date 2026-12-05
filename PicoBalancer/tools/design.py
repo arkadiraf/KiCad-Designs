@@ -616,7 +616,7 @@ _P.update({
     # user LED in rows under the block; the MP6550 VISEN filter caps at the Pico ADC pins
     "R34": (14.3, 28.3, 90), "R24": (26.2, 36.51, 90),
     "R26": (15.5, 51.1, 90), "R27": (17.95, 51.1, 90), "C30": (20.4, 51.1, 90),
-    "D3": (23.9, 51.1, 90), "R25": (26.8, 51.1, 90),
+    "D3": (23.9, 51.1, 90), "R25": (26.7, 51.1, 90),   # 2.5 mm from the edge (rule 20a)
     "R35": (16.0, 56.6, 0), "D4": (20.25, 56.6, 0),
     "C12": (12.6, 51.9, 90), "C13": (12.6, 47.6, 90),
     # USB-C CC pull-downs 1 mm clear of J5
@@ -626,12 +626,13 @@ _P.update({
     # to pad 5, so the two never cross. Caps per the MP6550 pin table (no layout page in the datasheet), pin-net pad
     # toward its pin: VIN 10u above-right of VIN (pin 9), clear of OUT2; one row under the IC: V3P3 0.47u (pin 4,
     # bottom-left), VCC 1u straight under VCC (pin 6), ISET resistor at the ISET corner (pin 7). 2 mm from the IC,
-    # 1 mm between parts. Groups pushed out toward the board edges (user): U3 3.5 mm, U4 2 mm (its VIN cap then
-    # sits 1 mm from the edge); U3's OUT2 drops to pad 6 at x -11, just outside the crystal guard (XTAL_GUARD)
+    # 1 mm between parts. Groups pushed out toward the board edges (user): U3 3.5 mm, U4 1.5 mm with its VIN cap
+    # upright (parallel to the edge, 5V1 pad down toward pin 9, above OUT2's exit) about 3 mm from the edge (part-to-edge
+    # rule 20a: parts >= 2.5 mm, MLCCs >= 3 mm); U3's OUT2 drops to pad 6 at x -11, just outside the crystal guard (XTAL_GUARD)
     "U3": (-23.5, 76.0, 0), "C6": (-18.21, 74.3, 0), "R8": (-20.8, 81.07, 270), "C8": (-23.25, 81.07, 270),
     "C10": (-25.7, 81.07, 270),
-    "U4": (22.0, 76.0, 0), "C7": (27.29, 74.3, 0), "R9": (24.7, 81.07, 270), "C9": (22.25, 81.07, 270),
-    "C11": (19.8, 81.07, 270),
+    "U4": (21.44, 76.0, 0), "C7": (26.0, 73.9, 90), "R9": (24.14, 81.07, 270), "C9": (21.69, 81.07, 270),
+    "C11": (19.24, 81.07, 270),
     # BNO086 cluster (user 5 Dec): bottom centre, 3 mm higher; datasheet 1000-3927 Fig. 1-7 / 1-20 parts at the 2 mm rule
     # from the IC (user: 2 mm, not closer), each on its pin's line: the 32.768 kHz crystal across XOUT32 / XIN32 (pins
     # 26 / 27) on the left with its 22 pF load caps beside its pins (GND pads outward); the 100 nF caps on VDD (pin 3)
@@ -666,6 +667,9 @@ for _r in "U7 D2 C28 C29 R21 R22 R23 R24 R26 R27 C30 D3 R25 R35 D4".split():   #
 _ux, _uy, _ = PLACEMENT["U1"]
 # parts allowed closer than the 1 / 2 mm rule (layout_check.py): none (user 5 Dec: the BNO086 parts at 2 mm too)
 CLOSE_OK = set()
+# parts at the board edge by design (placement rule 20a: others >= 2.5 mm, MLCCs >= 3 mm): the cell holders (walls on
+# the long edges) and the motor wire pads (cables come in over the bottom edge)
+EDGE_OK = {"BT1", "BT2", "J7", "J8"}
 ANTENNA_KEEPOUT = (_ux - 7.0, _uy + 16.5, _ux + 7.0, _uy + 26.5)     # x0, y0, x1, y1 (board)
 
 # BNO086 32 kHz crystal guard (user 5 Dec: no motor ringing on the crystal): Y1, the 22 pF caps C1 / C2 and the
