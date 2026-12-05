@@ -621,16 +621,16 @@ _P.update({
     "C12": (12.6, 51.9, 90), "C13": (12.6, 47.6, 90),
     # USB-C CC pull-downs 1 mm clear of J5
     "R13": (-3.0, -88.4, 270), "R14": (1.8, -88.4, 270),
-    # MP6550 drivers (user 5 Dec: clear paths to the motor pads): rotated 90 deg so OUT1 (pin 2) faces the wire pads
-    # and runs straight down to pad 5, and OUT2 (pin 8) faces up and runs round the side to pad 6 (the outer pad of the
-    # pair on its side) without crossing OUT1. Caps per the MP6550 pin table (the datasheet has no layout page), each on its
-    # own pin's side with the pin-net pad nearest the pin: VIN 10u straight above VIN (pin 9), its 5V1 pad down, left of
-    # OUT2's exit; VCC 1u level with VCC (pin 6) on the right, ISET resistor above it by ISET (pin 7), both horizontal in
-    # one column; V3P3 0.47u below its pin (4) beside OUT1's path. 2 mm from the IC, 1 mm between parts
-    "U3": (-20.0, 76.0, 90), "C6": (-20.75, 70.7, 90), "R8": (-14.94, 73.31, 0), "C8": (-14.94, 75.75, 0),
-    "C10": (-19.25, 81.07, 270),
-    "U4": (20.0, 76.0, 90), "C7": (19.25, 70.7, 90), "R9": (25.06, 73.31, 0), "C9": (25.06, 75.75, 0),
-    "C11": (20.75, 81.07, 270),
+    # MP6550 at 0 deg: nSLEEP_HB / VISEN (pins 12 / 11) face up (user). OUT2 (pin 8, right side) runs straight right
+    # under the VIN cap and down to pad 6; OUT1 (pin 2, left side) runs left, down round the cap row and right under it
+    # to pad 5, so the two never cross. Caps per the MP6550 pin table (no layout page in the datasheet), pin-net pad
+    # toward its pin: VIN 10u above-right of VIN (pin 9), clear of OUT2; one row under the IC: V3P3 0.47u (pin 4,
+    # bottom-left), VCC 1u straight under VCC (pin 6), ISET resistor at the ISET corner (pin 7). 2 mm from the IC,
+    # 1 mm between parts
+    "U3": (-20.0, 76.0, 0), "C6": (-14.71, 74.3, 0), "R8": (-17.3, 81.07, 270), "C8": (-19.75, 81.07, 270),
+    "C10": (-22.2, 81.07, 270),
+    "U4": (20.0, 76.0, 0), "C7": (25.29, 74.3, 0), "R9": (22.7, 81.07, 270), "C9": (20.25, 81.07, 270),
+    "C11": (17.8, 81.07, 270),
     # BNO086 cluster (user 5 Dec): bottom centre, 3 mm higher; datasheet 1000-3927 Fig. 1-7 / 1-20 parts at the 2 mm rule
     # from the IC (user: 2 mm, not closer), each on its pin's line: the 32.768 kHz crystal across XOUT32 / XIN32 (pins
     # 26 / 27) on the left with its 22 pF load caps beside its pins (GND pads outward); the 100 nF caps on VDD (pin 3)
