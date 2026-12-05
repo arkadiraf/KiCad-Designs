@@ -148,8 +148,8 @@ for (px, py), (vx, vy) in (
 # --- signals -------------------------------------------------------------------------------------------------------
 RT("USB_DP", 0.2, (-1.96, -0.25), (-2.6, -0.25), (-3.3, -0.45))
 RV("USB_DP", -3.3, -0.45)                         # -> J5 on the bottom
-RT("USB_DM", 0.2, (-1.96, 0.25), (-2.6, 0.25), (-3.3, 0.45))
-RV("USB_DM", -3.3, 0.45)
+RT("USB_DM", 0.2, (-1.96, 0.25), (-2.6, 0.25), (-3.9, 0.45))
+RV("USB_DM", -3.9, 0.45)                          # 0.6 west of D+'s: the pair from J5 comes straight down onto both
 RT("CHG_ILIM", 0.2, (-0.75, 1.96), (-0.75, 3.9), (-2.2, 4.6), (-2.2, 5.28))         # pin 8 -> R16
 RT("CHG_ICHG", 0.2, (0.25, 1.96), (0.25, 5.28))                                       # pin 10 -> R15
 RT("CHG_TS", 0.2, (0.75, 1.96), (0.75, 3.8), (2.7, 4.6), (2.7, 5.28))               # pin 11 -> R18.1
@@ -167,3 +167,46 @@ RV("SYS", 0.58, 11.0)
 RT("SYS", 0.3, (0.58, 11.0), (0.58, 9.7))
 RT("CHG_STAT", 0.2, (2.89, 9.7), (2.89, 10.5), (3.3, 11.2))
 RV("CHG_STAT", 3.3, 11.2)                         # -> Pico GP4 on the bottom (east of the SYS run)
+
+
+# ===================================================================================================================
+# 2. USB-C J5 (GCT USB4235 vertical, USB 2.0: pad rows A y -93.86 / B y -92.14, 0.5 mm pitch) -> charger U6
+#    * VBUS (5 A for the 4 pins together; up to 3.2 A here): each A / B pair tied in the row gap (A4-B9 x -1.25,
+#      A9-B4 x +1.25), both pairs joined over the top of the connector (0.8 mm, each carries half), then 1.5 mm west
+#      and down the left of the channel (x -8.5, under BT1's plastic body, 1.2 mm clear of its locating hole) into the
+#      charger's VBUS area (section 1).
+#    * CC1 (A5, enclosed by the VBUS loop) -> via -> bottom -> R13; CC2 (B5) -> R14 on top (5.1 k pull-downs: sink).
+#    * D+ : A6 -> B6 across the row gap on top, B6 -> via. D- : A7 -> via above the row -> bottom -> B7's via below it
+#      (the reversible pairs cross; B7 joins on top). D+ / D- then run as a pair on the bottom (0.2 mm, 0.6 mm pitch,
+#      no stubs, 2 vias each) down the channel at x -5.26 / -4.66 to the charger's D- / D+ vias; full speed BC1.2
+#      detection only, so no length tuning (ROUTING_GUIDELINES: FS pair rule).
+#    * GND: A1-B12 / A12-B1 tied in the row gap, a via each side; the shell pads join the top pour.
+# ===================================================================================================================
+for x in (-2.75, 2.75):                                          # GND A1-B12, A12-B1
+    T("GND", 0.3, (x, -93.86), (x, -92.14))
+gvia(-3.3, -91.2, -2.75, -92.14, 0.3)
+gvia(3.3, -91.2, 2.75, -92.14, 0.3)
+for x, xo in ((-1.25, -1.4), (1.25, 1.4)):                       # VBUS A4-B9, A9-B4 and the stubs north
+    T("VBUS", 0.3, (x, -93.86), (x, -92.14))
+    T("VBUS", 0.3, (x, -93.86), (x, -94.5), (xo, -94.65))
+    T("VBUS", 0.5, (xo, -94.65), (xo, -96.4))
+T("VBUS", 0.8, (1.4, -96.4), (-1.4, -96.4))                      # over the top: joins the pairs
+T("VBUS", 1.5, (-1.4, -96.4), (-8.51, -96.4), (-8.51, -47.6))    # west and down the channel into the VBUS area
+T("USB_CC1", 0.2, (-0.75, -93.86), (-0.75, -94.7), (-0.4, -95.0))
+V("USB_CC1", -0.4, -95.0)
+T("USB_CC1", 0.2, (-0.4, -95.0), (-2.3, -95.0), (-2.3, -91.1), (-3.0, -90.4), layer="B")
+V("USB_CC1", -3.0, -90.4)
+T("USB_CC1", 0.25, (-3.0, -90.4), (-3.0, -89.23))
+T("USB_CC2", 0.2, (0.75, -92.14), (0.75, -91.6), (1.8, -90.55), (1.8, -89.23))
+gvia(-4.1, -87.58, -3.0, -87.58)                                 # R13 / R14 GND
+gvia(2.8, -87.58, 1.8, -87.58)
+T("USB_DP", 0.2, (-0.25, -93.86), (-0.25, -93.2), (0.25, -92.8), (0.25, -92.14))   # A6 -> B6 in the row gap
+T("USB_DP", 0.2, (0.25, -92.14), (0.25, -90.8))
+V("USB_DP", 0.25, -90.8)
+T("USB_DM", 0.2, (0.25, -93.86), (0.25, -94.7), (0.5, -95.0))    # A7 north
+V("USB_DM", 0.5, -95.0)
+T("USB_DM", 0.2, (-0.25, -92.14), (-0.25, -91.4), (-0.75, -90.8))   # B7 south
+V("USB_DM", -0.75, -90.8)
+T("USB_DM", 0.2, (0.5, -95.0), (0.5, -93.6), (-0.75, -92.35), (-0.75, -89.8), (-5.26, -85.29), (-5.26, -34.55),
+  layer="B")                                                     # A7 -> B7 under the rows, then the pair south
+T("USB_DP", 0.2, (0.25, -90.8), (0.25, -89.8), (-4.66, -84.89), (-4.66, -35.45), layer="B")
