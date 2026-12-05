@@ -1163,13 +1163,15 @@ FRAME_CHG_AREAS_REL = [
               (-0.95, -3.0)]),                                                         # pin 23 -> C2, C23
     ("VBUS", [(-6.6, -2.65), (-1.1, -2.65), (-1.1, -1.05), (-6.6, -1.05)]),             # pins 24 + 1 -> C1
 ]
-FRAME_CHG_VIAS_REL = [("BAT", 3.5, 3.0), ("BAT", 4.4, 3.0)]       # charger BAT zone -> BAT planes
+FRAME_CHG_VIAS_REL = [("BAT", x, y) for x in (3.2, 4.1) for y in (1.2, 2.1, 3.0)]   # charger BAT zone -> In2 BAT plane:
+#   6 vias (5 Dec, was 2) for up to 3 A charge current, ~0.5 A per via
 _U1C = FRAME_PLACE["U1"][:2]
 FRAME_AREAS = [(n, [(_U1C[0] + x, _U1C[1] + y) for x, y in pts]) for n, pts in FRAME_CHG_AREAS_REL] + [
     ("SW_BST", [(3.33, 0.70), (6.13, 0.70), (6.13, 1.38), (6.68, 1.38), (6.68, 1.90), (6.13, 1.90), (6.13, 2.60),
                 (3.33, 2.60)]),            # U7.2 left exit (between VIN and PGND) -> L2.2, wide outside the pin gap
     ("5V1", [(8.33, 1.25), (9.83, 1.25), (9.83, -10.30), (8.33, -10.30)]),     # U7.9 down the VOUT column to C20-22 (Fig. 39)
-]
+    ("BAT", [(-0.2, 3.1), (3.95, 3.1), (3.95, 6.1), (1.75, 6.1), (1.75, 10.9), (-0.2, 10.9)]),   # boost input: L2.1, C19.1,
+]                                                                              #   C18.1 and their plane vias (5 Dec)
 FRAME_AREA_VIAS = [(n, _U1C[0] + x, _U1C[1] + y) for n, x, y in FRAME_CHG_VIAS_REL]
 # extra plane vias for high-current pads: (ref, pad) -> vias
 FRAME_FANOUT_N = {("U1", "13"): 2, ("U1", "14"): 2, ("C5", "1"): 2, ("L2", "1"): 4, ("U7", "3"): 1,
@@ -1332,7 +1334,7 @@ def frame_switch_layout(board):
     v3, v4 = (u3[0] - 1.44, u3[1] + 0.4), (u4[0] - 1.34, u4[1] - 0.2)
     tracks.append(("CHG_DP", 0.2, [u3, (u3[0] - 0.84, u3[1]), v3]))
     tracks.append(("CHG_DM", 0.2, [u4, (u4[0] - 0.74, u4[1]), v4]))
-    vias += [("CHG_DP", *v3), ("CHG_DM", *v4)]
+    # (5 Dec: v3 / v4 are now bottom-layer corners - the D+ / D- pair arrives on the bottom - so no vias there)
     dmv = (xw - 0.6, a7[1] + 0.5)
     # USB D+ / D- to the BQ25606 (5 Dec): D- hops the pad row on the top layer to a via east of the D+ loop; then a 0.2 mm
     # pair on the bottom between CC2 and CC1, under the GND tab's via field, north up the corridor between the tab vias
@@ -1759,7 +1761,7 @@ def frame_electrical(board):
                     planes=FRAME_PLANES, grid=0.05, widths={"signal": 0.2, "power": 0.5, "GND": 0.4}, diag=0.0,
                     margins=(6.0, 15.0, 40.0, 90.0))   # 0.05 mm: 0.5 mm-pitch pins enterable with normal margins
     if "finish" in sys.argv:
-        import_routes(board, FRAME_ROUTES)
+        # (5 Dec: the frame is hand-routed in frame_switch_layout; the old frozen router output is no longer imported)
         # GND stitching vias tie the bottom GND pour's pieces to the In1 plane (kept out of the power areas)
         off = [f.GetReference() for f in board.GetFootprints() if f.GetReference() not in FRAME_VIA_OK]
         print(f"  GND stitching vias: {stitch_vias(board, spacing=4.0, avoid=[pts for _n, pts in zones], off_parts=off)}")
@@ -1767,7 +1769,8 @@ def frame_electrical(board):
 
 
 def frame_zones(board, zones):
-    """Planes and pours. Priorities: switch zones (2) > GND pour on B.Cu (0); BAT pour on F.Cu, GND on In1, BAT on In2."""
+    """Planes and pours (5 Dec): GND pours on F.Cu and B.Cu, GND plane on In1, BAT plane on In2; local solid B.Cu areas
+    (priority 2) for BAT at the charger, boost input and motor switches, and the other power-stage nets."""
     full = [to_kicad(x, y) for x, y in frame_outline_pts()]
     # U1 GND pins 6 / 9 / 17 / 18 are tied into the exposed pad by their stubs: no thermal spokes from the pour too
     for p in board.FindFootprintByReference("U1").Pads():
@@ -1793,7 +1796,7 @@ def frame_zones(board, zones):
         for x, y in pts:
             ol.Append(V(x, y))
         board.Add(z)
-    zone("BAT", pcbnew.F_Cu, full, 0)
+    zone("GND", pcbnew.F_Cu, full, 0)
     zone("GND", pcbnew.In1_Cu, full, 0, clr=0.3)
     zone("BAT", pcbnew.In2_Cu, full, 0, clr=0.3)
     zone("GND", pcbnew.B_Cu, full, 0)
