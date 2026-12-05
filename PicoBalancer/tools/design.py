@@ -673,9 +673,11 @@ EDGE_OK = {"BT1", "BT2", "J7", "J8"}
 ANTENNA_KEEPOUT = (_ux - 7.0, _uy + 16.5, _ux + 7.0, _uy + 26.5)     # x0, y0, x1, y1 (board)
 
 # BNO086 32 kHz crystal guard (user 5 Dec: no motor ringing on the crystal): Y1, the 22 pF caps C1 / C2 and the
-# XIN / XOUT runs to U2 pins 27 / 26. About 2.5 mm round the crystal nets (left: 2.4 mm from the cap XIN / XOUT pads,
-# leaving U3's OUT2 its drop to pad 6 at x -11), right edge at the BNO086 courtyard. Top: local GND pour; bottom: no
-# tracks (GND pour and vias only); a GND via fence on the edge; DRC rule: no other nets' tracks inside on top.
-_c1, _c2, _u2 = PLACEMENT["C1"], PLACEMENT["C2"], PLACEMENT["U2"]
-XTAL_GUARD = (round(_c1[0] - 1.65, 2), round(_c2[1] - 2.5, 2), round(_u2[0] - 2.14, 2), round(_c1[1] + 2.5, 2))
+# XIN / XOUT. The guard is the area away from the BNO086 (user): about 2.5 mm round the crystal and its caps (left:
+# 2.4 mm from the cap XIN / XOUT pads, leaving U3's OUT2 its drop to pad 6 at x -11), its right edge 0.8 mm past the
+# crystal's courtyard, open toward the BNO086: XIN / XOUT are wired from there to U2 pins 27 / 26, so no fence vias on
+# that side. Top: local GND pour; bottom: no tracks (GND pour and vias only); GND via fence on the other three edges;
+# DRC rule: no other nets' tracks inside on top.
+_c1, _c2, _y1 = PLACEMENT["C1"], PLACEMENT["C2"], PLACEMENT["Y1"]
+XTAL_GUARD = (round(_c1[0] - 1.65, 2), round(_c2[1] - 2.5, 2), round(_y1[0] + 1.14 + 0.8, 2), round(_c1[1] + 2.5, 2))
 XTAL_NETS = ("IMU_XIN", "IMU_XOUT", "GND")

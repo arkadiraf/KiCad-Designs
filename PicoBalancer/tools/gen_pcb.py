@@ -236,8 +236,8 @@ def antenna_keepout(board):
 
 
 def xtal_guard(board):
-    """BNO086 crystal guard (design.XTAL_GUARD): top GND pour (priority over the board pour), bottom rule area with no
-    tracks (pour and vias allowed), GND via fence on its edge clear of other pads and parts, DRC rule file keeping
+    """BNO086 crystal guard (design.XTAL_GUARD, the area away from the BNO086): top GND pour (priority over the board pour), bottom rule area with no
+    tracks (pour and vias allowed), GND via fence on its left, top and bottom edges (the right side stays open for XIN / XOUT to the BNO086), clear of other pads and parts, DRC rule file keeping
     other nets' tracks out on top."""
     x0, y0, x1, y1 = XTAL_GUARD
     gnd = board.FindNet("GND")
@@ -290,10 +290,10 @@ def xtal_guard(board):
     i = 0.45
     ex0, ey0, ex1, ey1 = x0 + i, y0 + i, x1 - i, y1 - i
     spots = []
-    for (ax, ay), (bx, by) in (((ex0, ey0), (ex1, ey0)), ((ex1, ey0), (ex1, ey1)), ((ex1, ey1), (ex0, ey1)),
-                               ((ex0, ey1), (ex0, ey0))):
+    for (ax, ay), (bx, by) in (((ex0, ey1), (ex0, ey0)), ((ex0, ey0), (ex1, ey0)), ((ex0, ey1), (ex1, ey1))):
+        # left, top and bottom only: the right side faces the BNO086, where XIN / XOUT leave for U2 pins 27 / 26
         n = max(1, round(((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 / 1.0))
-        spots += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n)]
+        spots += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n + 1)]
     placed = []
     for x, y in spots:
         if any(px0 - 0.6 < x < px1 + 0.6 and py0 - 0.6 < y < py1 + 0.6 for net, px0, py0, px1, py1 in pads):
