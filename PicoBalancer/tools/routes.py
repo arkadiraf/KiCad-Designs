@@ -57,8 +57,8 @@ def gvia(x, y, px=None, py=None, w=0.4):
 #    Copper (IPC-2221, 1 oz outer: 3 A ~1.4 mm at +10 C, ~0.9 mm at +20 C; short areas may be narrower):
 #      VBUS J5 -> U6   1.5 mm lane (J5 VBUS pins 5 A together, A/B pairs joined at the connector)
 #      SW              frame area, >= 1.2 mm, ~5 mm long (L1 Isat 6.2 A, IR 10 A)
-#      SYS             L1.2 column 1.9 mm, neck at pins 15 / 16 2.4 mm
-#      BAT             pins 13 / 14 -> area -> 6 vias (~0.5 A each) -> bottom area + 2.0 mm trunk to the cells
+#      SYS             L1.2 column 2.9 mm, neck at pins 15 / 16 2.4 mm, the space by L1 filled
+#      BAT             pins 13 / 14 -> area -> 9 vias (~0.35 A each) -> bottom area + 2.0 mm trunk to the cells
 #      GND             3 x 3 thermal vias in the exposed pad (~1.3 W in the IC + L1 at 3 A); top and bottom pours,
 #                      the bottom left whole under the IC (only REGN / SYS-LED tracks and the BAT trunk beside it)
 # ===================================================================================================================
@@ -88,13 +88,14 @@ def RZP(net, *pts, layer="F"):
 # --- power areas (frame / Fig. 12-2) ---------------------------------------------------------------------------------
 RZP("CHG_SW", (0.6, -2.2), (2.4, -2.2), (2.4, -5.4), (5.0, -5.4), (5.0, -7.0), (2.4, -7.0), (2.4, -7.6), (0.6, -7.6),
     (0.6, -6.2), (1.2, -6.2), (1.2, -2.6), (0.6, -2.6))                       # pins 19 / 20 -> C27.2, L1.1
-RZP("SYS", (2.05, 0.42), (6.6, 0.42), (6.6, -2.45), (8.6, -2.45), (8.6, -10.6), (6.3, -10.6), (6.3, -8.3),
+RZP("SYS", (2.05, 0.42), (7.6, 0.42), (7.6, -2.45), (9.2, -2.45), (9.2, -10.6), (6.3, -10.6), (6.3, -8.3),
     (6.06, -8.3), (6.06, -4.1), (4.58, -4.1), (4.58, -5.15), (2.65, -5.15), (2.65, -0.42), (2.05, -0.42))
-#   pins 15 / 16 -> C23, L1.2, C24. 3 A (5 Dec): the neck at the pins 2.4 mm, the L1.2 column 1.9 -> 2.3 mm (to 0.25 mm
+#   pins 15 / 16 -> C23, L1.2, C24. 3 A (5 Dec): the neck at the pins 2.4 mm, the L1.2 column 1.9 -> 2.9 mm (to 0.25 mm
 #   from L1.1); the free space between the SW area and the column, under L1.1, filled (user: the 0.6 mm link from the
 #   column round C23's GND pad was tight; that space was a GND island the pour dropped). 0.25 mm from the SW copper,
 #   L1.1 and the C23 / C24 GND pads
-RZP("BAT", (2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (6.1, 3.4), (6.1, 0.6))   # pins 13 / 14 -> C25
+RZP("BAT", (2.05, 0.6), (2.05, 1.45), (2.8, 1.45), (2.8, 3.4), (7.6, 3.4), (7.6, 0.6))   # pins 13 / 14 -> C25
+#   (C23 / C25 1 mm east, user 5 Dec: SYS and BAT areas 1 mm wider)
 RZP("PMID", (-0.55, -2.9), (-0.55, -3.9), (-2.8, -3.9), (-2.8, -10.3), (-5.15, -10.3), (-5.15, -9.3), (-3.95, -9.3),
     (-3.95, -3.9), (-4.15, -3.9), (-4.15, -5.3), (-5.15, -5.3), (-5.15, -2.9))
 #   pin 23 west, up into C21's PMID pad, and up between C21 and C26 into C22's PMID pad (above C21's GND pad)
@@ -110,8 +111,9 @@ RT("SYS", 0.25, (1.96, -0.25), (2.4, -0.25))
 RT("SYS", 0.25, (1.96, 0.25), (2.4, 0.25))
 RT("BAT", 0.25, (1.96, 0.75), (2.4, 0.75))
 RT("BAT", 0.25, (1.96, 1.25), (2.4, 1.25))
-for x, y in ((4.0, 1.2), (4.0, 2.1), (4.0, 3.0), (4.8, 1.2), (4.8, 2.1), (4.8, 3.0)):
-    RV("BAT", x, y)                               # BAT area -> bottom: 6 vias for 3 A (~0.5 A each)
+for x in (4.0, 4.8, 5.6):
+    for y in (1.2, 2.1, 3.0):
+        RV("BAT", x, y)                           # BAT area -> bottom: 9 vias for 3 A (~0.35 A each)
 RZP("BAT", (3.65, 0.6), (8.2, 0.6), (8.2, 14.0), (6.2, 14.0), (6.2, 3.4), (3.65, 3.4), layer="B")
 #   bottom BAT area under the vias and a 2.0 mm trunk south (3 A charge current; continues to the cells at y ~ +5)
 
@@ -136,9 +138,9 @@ for (px, py), (vx, vy) in (
         ((-5.35, -0.47), (-6.25, -0.45)),         # C20 (VBUS cap)
         ((-4.65, -7.27), (-5.85, -7.27)),         # C21 (PMID)
         ((-4.65, -11.7), (-4.65, -12.8)),         # C22 (PMID)
-        ((7.45, -1.45), (8.6, -1.45)),            # C23 (SYS)
+        ((8.45, -1.45), (10.0, -1.45)),           # C23 (SYS)
         ((5.55, -10.47), (4.4, -10.47)),          # C24 (SYS)
-        ((7.45, 1.5), (9.0, 1.5)),                # C25 (BAT), east of the bottom BAT trunk
+        ((8.45, 1.5), (10.0, 1.5)),               # C25 (BAT), east of the bottom BAT trunk
         ((-1.95, -6.88), (-1.95, -7.95)),         # C26 (REGN)
         ((-2.2, 6.92), (-2.2, 7.8)),              # R16 (ILIM)
         ((0.25, 6.92), (0.25, 7.8)),              # R15 (ICHG)

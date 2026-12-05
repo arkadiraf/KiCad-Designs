@@ -600,6 +600,8 @@ def _block(name, x0, y0, rot):
 # charger: the frame block, tightened for the 17.8 mm channel between the holder courtyards (as the test board did): the
 # second PMID cap C22 above the first (C21), the STAT LED chain in a row under the resistor row
 FRAME_BLOCKS["charger"]["C23"] = (-4.65, -10.75, 90)
+FRAME_BLOCKS["charger"]["C3"] = (7.5, -1.45, 0)      # C23 / C25 1 mm east (user 5 Dec): wider SYS / BAT areas, room
+FRAME_BLOCKS["charger"]["C5"] = (7.5, 1.5, 0)        #   for a third column of BAT vias (1.14 mm to BT2's courtyard)
 del FRAME_BLOCKS["charger"]["D1"], FRAME_BLOCKS["charger"]["R7"]
 _CHG = (-1.36, -35.0)                              # U6; block centred in the channel
 _P.update(_block("charger", *_CHG, 0))            # in the channel between the holders, below the cover pillar
