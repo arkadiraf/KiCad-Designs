@@ -955,7 +955,8 @@ def place_frame_parts(board):
         ang = math.degrees(math.atan2(uy, ux))
         pos[u] = (px, py, ang, "B")
         pos[cvin] = (px + 3.2 * vx, py + 3.2 * vy, ang, "B")               # VIN cap and CT cap across the arm (3.2: >= 0.5 mm
-        pos[cct] = (px - 3.2 * vx, py - 3.2 * vy, ang + 180, "B")         # courtyard gap, 4 Dec); pad 1 (CT) by CT pin 9
+        pos[cct] = (px + 0.32 * ux - 3.95 * vx, py + 0.32 * uy - 3.95 * vy, ang + 270, "B")   # courtyard gap, 4 Dec); 5 Dec:
+        #   CT 0R turned across the arm, right below CT pin 9 (pad 1 up), out of the switch -> ESC pour
         pos[ron] = (px - 6.7 * ux, py - 6.7 * uy, ang + (270 if ron in FRAME_FLIP else 90), "B")   # ON pull-down toward the
         #   centre, 2.5 mm further back from the switch (user 4 Dec: was 4.2)
         #   centre (room for BAT vias); FRAME_FLIP: turned 180 deg where it shortens the air wires (layout_check_frame.py)
@@ -1218,10 +1219,11 @@ def frame_switch_layout(board):
         ron_a = P(ron, 1)[0]
         cv = P(cvin, 1)                                        # C10 BAT pad
         # ESCk_V: neck from the VOUT pins, then a block round ESC pad 1 (stops short of the GND pads 3 / 4)
+        # 5 Dec: no neck - the pour fans out from the VOUT pins straight to ESC pad 1 (R15 moved below CT pin 9); the fill
+        # keeps its clearance to pin 9 / the CT track and to ESC pad 2 (DShot)
         n0, n1 = P(u, 8)[1] - 0.2, P(u, 6)[1] + 0.3
-        body_a0 = vout_a + 1.6
-        esc = [(vout_a - 0.1, n0), (vout_a - 0.1, n1), (body_a0, n1), (body_a0, j3b - 1.05), (j1a + 1.1, j3b - 1.05),
-               (j1a + 1.1, j1b - 1.1), (body_a0, j1b - 1.1), (body_a0, n0)]
+        esc = [(vout_a - 0.1, n0), (vout_a - 0.1, n1), (j1a - 1.6, n1), (j1a - 1.6, j3b - 1.05), (j1a + 1.1, j3b - 1.05),
+               (j1a + 1.1, j1b - 1.1), (vout_a + 0.45, j1b - 1.1), (vout_a + 0.45, n0)]
         zones.append((f"ESC{k + 1}_V", [_ab_to_k(k, a, b) for a, b in esc]))
         # BAT: VIN pins + C10 BAT pad + a via field toward the centre (stops short of R11 and the ON stub)
         bat_a0 = ron_a + 0.75
@@ -1241,7 +1243,7 @@ def frame_switch_layout(board):
         vias += cand[:15]
         # CT: pin 9 -> R15 pad 1 (outer end), straight across; ON: pin 10 -> R11 pad 1 below the VIN side
         ct9, r15 = P(u, 9), P(rct, 1)
-        tracks.append((f"ESC{k + 1}_CT", 0.25, [ct9, (r15[0], ct9[1] - 0.45), r15]))
+        tracks.append((f"ESC{k + 1}_CT", 0.25, [ct9, (ct9[0], r15[1]), r15]))     # straight down into R15 pad 1
         on10, r11 = P(u, 10), P(ron, 1)
         tracks.append((f"ON{k + 1}", 0.25, [on10, (on10[0], -1.6), (r11[0] + 0.6, -1.6), r11]))
         g5, c2 = P(u, 5), P(cvin, 2)                           # GND pin 5 -> C10 GND pad (it has the plane via)
