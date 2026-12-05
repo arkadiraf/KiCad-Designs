@@ -95,6 +95,6 @@ for side in top bottom; do
   "$PY" -c "import sys; sys.path.insert(0, 'tools'); from render_board import svg_to_png; open(sys.argv[2], 'wb').write(svg_to_png(sys.argv[1], 900))" \
       "$F/docs/${P}_$side.svg" "$F/docs/${P}_$side.png"
 done
-"$PY" tools/render_board.py >/dev/null
+# (3D renders, layer sheet and assembly PDFs: ../tools/export_release.py alvik, 5 Dec)
 cp tools/fabrication_README.md "$F/README.md"
 echo "outputs in $F/"

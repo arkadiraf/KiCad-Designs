@@ -53,7 +53,7 @@ summed, no spares) and *Stock* (sample-book values). J5/J6 also appear in the FC
 | 3b | 3D review of components and placement (OpenSCAD) | in review (scad not yet updated for the 7 mm stack) |
 | 4 | Routing, pours, DRC, fab outputs (see `../AGENTS.md`) | **FC done** (28 Nov), **frame hand-routed and poured** (5 Dec, see "Frame routing" below); frame fab outputs next |
 
-![frame](Frame/docs/render/frame_render_bottom.png)
+![frame](Frame/docs/render/Drone_1S_Frame_render_bottom.png)
 
 Guides: **Dwgs.User** shows top-side parts (props, cell, Pi Zero, Pico). **Cmts.User** shows
 bottom-side parts (FC module outline on the frame, Crazyflie deck rows on the FC). Edit them freely.
@@ -382,8 +382,8 @@ The documents are in `Materials/`, with text extracts in `Materials/extracted/`.
 > escapes, DShot, SPI, UART, I2C, PI_INT, ON1-4, BOOST_EN / CHG_PG): `FC/docs/routing/`. The 28 Nov notes below describe
 > the earlier 2-layer routing; the fab outputs in `fabrication/fc/` are from that version and need regenerating.
 
-![FC top](FC/docs/render/fc1_render_top.png) ![FC bottom](FC/docs/render/fc1_render_bottom.png)
-![FC layers](FC/docs/render/fc1_layers.png)
+![FC top](FC/docs/render/Drone_1S_FC_render_top.png) ![FC bottom](FC/docs/render/Drone_1S_FC_render_bottom.png)
+![FC layers](FC/docs/Drone_1S_FC_layers.png)
 
 **Result:** 2 layers, 1.6 mm, routed and poured; DRC **0 violations, 0 unconnected** (KiCad 10, kicad-cli),
 `NETLIST OK`, `MATING OK`. Accepted DRC warnings: SW1's boss hole in the Pico courtyard, four one-sided escape vias at
@@ -430,7 +430,7 @@ the USB-C J10 (the stock `USB4105-xx-A` footprint puts its NPTH pegs 0.194 / 0.2
 0.26 mm rule; accepted, review decision 2), and 2 warnings (SW1 silk at the board edge, on purpose). The 30 Nov
 router output (`frame_routes.json`) is retired. Step pictures: `Frame/docs/routing/`; all four layers:
 
-![Frame layers](Frame/docs/routing/frame_layers_finished.png)
+![Frame layers](Frame/docs/Drone_1S_Frame_layers.png)
 
 **Decisions (user, 29 Nov)**
 
@@ -515,11 +515,11 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
 (TPS22998, TPS61235P, Sullins sockets, sensors, Pico 2 W: `../Libraries/tools/gen_3d.py`). The cell, ESCs and
 motors are not modelled; TH1 (NTC) shows as a 2-pin header. Regenerate: `python3 render.py`.
 
-![Frame bottom iso](Frame/docs/render/frame_render_iso_bottom.png)
-![Frame top iso](Frame/docs/render/frame_render_iso_top.png)
-![Frame bottom](Frame/docs/render/frame_render_bottom.png) ![Frame top](Frame/docs/render/frame_render_top.png)
-![FC iso](FC/docs/render/fc1_render_iso_top.png) ![FC iso bottom](FC/docs/render/fc1_render_iso_bottom.png)
-![Qwiic deck iso](docs/qwiic_deck_iso.png)
+![Frame bottom iso](Frame/docs/render/Drone_1S_Frame_render_iso_bottom.png)
+![Frame top iso](Frame/docs/render/Drone_1S_Frame_render_iso_top.png)
+![Frame bottom](Frame/docs/render/Drone_1S_Frame_render_bottom.png) ![Frame top](Frame/docs/render/Drone_1S_Frame_render_top.png)
+![FC iso](FC/docs/render/Drone_1S_FC_render_iso_top.png) ![FC iso bottom](FC/docs/render/Drone_1S_FC_render_iso_bottom.png)
+![Qwiic deck iso](QwiicDeck/docs/render/Drone_1S_QwiicDeck_render_iso_bottom.png)
 
 ## Silkscreen for hand assembly (29 Nov 2026)
 
@@ -538,7 +538,7 @@ their part are left off and reported, never printed over pads.
 
 ## Qwiic deck (Flow deck replacement, 28 Nov 2026)
 
-![Qwiic deck top](docs/qwiic_deck_top.png) ![Qwiic deck bottom](docs/qwiic_deck_bottom.png)
+![Qwiic deck top](QwiicDeck/docs/render/Drone_1S_QwiicDeck_render_top.png) ![Qwiic deck bottom](QwiicDeck/docs/render/Drone_1S_QwiicDeck_render_bottom.png)
 
 A Crazyflie-deck-format adapter for separate experiments: it plugs into the FC's Flow deck headers (P1 / P2) in place
 of the Flow deck v2 and brings the deck I2C bus out on a SparkFun **Qwiic** connector. Design: `tools/deck_design.py`,

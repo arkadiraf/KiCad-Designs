@@ -143,7 +143,7 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
     The generator holds them in one table (`SILK` in `Pico2W_TestBoard/tools/gen_pcb.py`, passed to `silk_pass` as
     `fixed_sizes`); after a run, list every silkscreen text by size and check each falls in its category.
 32. **Two assembly PDFs**, from one set of label positions: one with the **values / names**, one with the **reference
-    designators** (R1, R2 ...), on different layers at the same spots (`designators()`; `tools/export_assembly.sh`).
+    designators** (R1, R2 ...), on different layers at the same spots (`designators()`; `tools/export_release.py`: `<P>_assembly_hand.pdf`, `<P>_assembly_machine.pdf`).
     The silkscreen follows the production method: **hand assembly (default): values on the silkscreen**, designators on
     Fab; **machine assembly: designators on the silkscreen** (`TB_ASSEMBLY=machine`), values on Fab.
 

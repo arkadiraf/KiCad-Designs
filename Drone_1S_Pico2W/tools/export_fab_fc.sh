@@ -68,8 +68,7 @@ fi
 # --- Assembly aids --------------------------------------------------------------
 kicad-cli pcb export pos --side both --format csv --units mm --exclude-dnp \
     -o "$F/${P}_positions.csv" "$B" >/dev/null
-kicad-cli pcb export pdf --layers "F.Fab,F.Silkscreen,Edge.Cuts" -o "$D/${P}_assembly_top.pdf" "$B" >/dev/null 2>&1 || true
-kicad-cli pcb export pdf --layers "B.Fab,B.Silkscreen,Edge.Cuts" --mirror -o "$D/${P}_assembly_bottom.pdf" "$B" >/dev/null 2>&1 || true
+# (assembly PDFs for hand / machine assembly, layer sheet and renders: ../../tools/export_release.py, 5 Dec)
 kicad-cli pcb export pdf --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" -o "$D/${P}_pcb_top.pdf" "$B" >/dev/null
 kicad-cli pcb export pdf --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" --mirror -o "$D/${P}_pcb_bottom.pdf" "$B" >/dev/null
 if [ $INNER = 1 ]; then

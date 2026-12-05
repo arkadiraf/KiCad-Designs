@@ -27,7 +27,7 @@ holes, not the frame's centre plate.
 | **Top** | Raspberry Pi Pico 2 W (castellated, the FC footprint) standing with its USB at the bottom edge; BMI088 + BMP581 (FC circuit with the BMP390's drop-in successor, 3V3_SENS filter); BNO086 (PicoBalancer circuit); Crazyflie Flow deck v2 headers P1 / P2 (FC pinout); USB-C + BQ25606 charger; slide switch + TPS22810 Pico switch; TPS61235P 5.1 V boost; Pi Zero 2 W connectors (USB SH-4, 5V1 PH-2); ESC channel: TPS22998 switch -> 5 mOhm Kelvin shunt + MCP6C04-050 -> DYS XSD7A on the arm, 1203 motor on the arm end |
 | **Bottom** | 18650 in a Keystone 1042 holder, + contact toward the ESC |
 
-![top](docs/pcb_top.png) ![bottom](docs/pcb_bottom.png)
+![top](docs/render/Pico2W_TestBoard_render_top.png) ![bottom](docs/render/Pico2W_TestBoard_render_bottom.png)
 
 ## Where each circuit comes from
 
@@ -161,9 +161,12 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
   Pico / BMI088 strip, USB-C CC2 and the BMP581. Final routes: `tools/routes.json`.
 * **Parts changed on 2 Dec:** barometer **BMP581** (BMP390 drop-in, datasheet land pattern), C29 Murata
   GRM188R72A472KA01D (4.7 nF 100 V).
-* Renders: [docs/r3d_iso.png](docs/r3d_iso.png), [top](docs/r3d_top.png), [bottom](docs/r3d_bottom.png); per-layer
-  copper: `docs/route_final_*.png`; assembly drawings: [values / names](docs/Pico2W_TestBoard_assembly_values.pdf),
-  [reference designators](docs/Pico2W_TestBoard_assembly_refs.pdf).
+* Renders: [iso top](docs/render/Pico2W_TestBoard_render_iso_top.png), [iso bottom](docs/render/Pico2W_TestBoard_render_iso_bottom.png),
+  [top](docs/render/Pico2W_TestBoard_render_top.png), [bottom](docs/render/Pico2W_TestBoard_render_bottom.png); copper layers:
+  [docs/Pico2W_TestBoard_layers.png](docs/Pico2W_TestBoard_layers.png); assembly drawings:
+  [hand assembly (values / names)](fabrication/docs/Pico2W_TestBoard_assembly_hand.pdf),
+  [machine assembly (reference designators)](fabrication/docs/Pico2W_TestBoard_assembly_machine.pdf)
+  (`../tools/export_release.py testboard`, 5 Dec).
 * Before soldering: re-check the ESC's + / S / - / - pad order on the real ESC (it sits on top here, seat mirrored).
 
 ## Regenerate
@@ -176,7 +179,7 @@ python3 gen_schematic.py && bash check_sch.sh     # schematic -> KiCad 10 netlis
 bash k10.sh python3 gen_pcb.py place         # placement + silkscreen, DRC
 bash k10.sh python3 gen_pcb.py geom          # + power copper -> build/tb_geometry.json
 bash k10.sh python3 layout_check.py --opt    # air wires, 180° flips, vias under parts (AGENTS.md 5b)
-bash export_assembly.sh                      # assembly PDFs: values / names and reference designators
+python3 ../../tools/export_release.py testboard   # fab files, hand / machine assembly PDFs, layer sheet, 3D renders
 python3 router.py tb && cp ../build/tb_routes.json routes.json   # router (minutes; output frozen in routes.json)
 bash k10.sh python3 gen_pcb.py finish        # routes + planes / pours, DRC
 python3 export_bom.py && bash export_fab.sh   # BOM (Digi-Key) + Gerbers / drill / stencils / positions -> ../fabrication

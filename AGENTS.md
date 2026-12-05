@@ -210,7 +210,8 @@ placement change (reference: `Pico2W_TestBoard/tools/`).
 Full rules: [PLACEMENT_GUIDELINES.md](docs/placement_guidelines/PLACEMENT_GUIDELINES.md) section 5. **Two assembly PDFs**
 come from one set of label positions: values / names and reference designators on different layers at the same spots;
 the silkscreen carries the values for hand assembly (default) or the designators for machine assembly
-(`Pico2W_TestBoard/tools/export_assembly.sh`, `TB_ASSEMBLY=machine`).
+(`tools/export_release.py`: `<P>_assembly_hand.pdf` / `<P>_assembly_machine.pdf` for every finished board; the
+silkscreen itself follows `TB_ASSEMBLY` / `FRAME_ASSEMBLY=machine`).
 
 The user hand-assembles every board from the silkscreen, so a board is not ready for fabrication until
 anyone can place every part correctly from the silkscreen alone, without the schematic.

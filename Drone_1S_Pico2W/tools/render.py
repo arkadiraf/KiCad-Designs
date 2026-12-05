@@ -2,9 +2,7 @@
 """Render docs/*.png from the boards (run from tools/ with the normal Python; needs kicad-cli, PyMuPDF, Pillow).
 
 3D (kicad-cli pcb render, high quality), with parts:
-    docs/qwiic_deck_top.png, qwiic_deck_bottom.png, qwiic_deck_iso.png
-    Frame/docs/render/frame_render_{top,bottom,iso_top,iso_bottom}.png   (routed + poured, 5 Dec)
-    FC/docs/render/fc1_render_{top,bottom,iso_top,iso_bottom}.png
+    Frame / FC / QwiicDeck: <board>/docs/render/<P>_render_{top,bottom,iso_top,iso_bottom}.png (as ../../tools/export_release.py)
 plot2d() / sheet(): 2D copper + silkscreen sheets (kicad-cli pcb export pdf -> PyMuPDF), for ad-hoc use.
 Replaces the cairosvg version (cairosvg isn't installed on the Windows build machine).
 """
@@ -77,17 +75,15 @@ def sheet(items, out, height):
 
 
 if __name__ == "__main__":
-    # 5 Dec: all three boards with parts (stock KiCad models + ../Libraries/tools/gen_3d.py box models)
-    FR, FCR = os.path.join(ROOT, "Frame", "docs", "render"), os.path.join(ROOT, "FC", "docs", "render")
-    for d in (FR, FCR):
+    # 5 Dec: the same file names as ../../tools/export_release.py (which also makes the fab files, assembly PDFs and
+    # layer sheets; it runs kicad-cli in the Linux KiCad 10 chroot - this script is the Windows fallback for renders)
+    for board, folder, P, size in (("frame", "Frame", "Drone_1S_Frame", (2400, 2400)), ("fc", "FC", "Drone_1S_FC", (2400, 1800)),
+                                   ("deck", "QwiicDeck", "Drone_1S_QwiicDeck", (1800, 2000))):
+        d = os.path.join(ROOT, folder, "docs", "render")
         os.makedirs(d, exist_ok=True)
-    render3d("deck", "qwiic_deck_top.png", "top")
-    render3d("deck", "qwiic_deck_bottom.png", "bottom")
-    render3d("deck", "qwiic_deck_iso.png", rotate="-40,0,30", zoom=0.6)
-    for board, d, name, size in (("frame", FR, "frame_render", (2400, 2400)), ("fc", FCR, "fc1_render", (2400, 1800))):
         rel = os.path.relpath(d, DOCS)
-        render3d(board, f"{rel}/{name}_top.png", "top", size=size)
-        render3d(board, f"{rel}/{name}_bottom.png", "bottom", size=size)
-        render3d(board, f"{rel}/{name}_iso_top.png", rotate="-40,0,30", zoom=0.9, size=size)
-        render3d(board, f"{rel}/{name}_iso_bottom.png", rotate="140,0,-30", zoom=0.9, size=size)
-    print("rendered: docs/qwiic_deck_*, Frame/docs/render/frame_render_*, FC/docs/render/fc1_render_*")
+        render3d(board, f"{rel}/{P}_render_top.png", "top", size=size)
+        render3d(board, f"{rel}/{P}_render_bottom.png", "bottom", size=size)
+        render3d(board, f"{rel}/{P}_render_iso_top.png", rotate="-40,0,30", zoom=0.9, size=size)
+        render3d(board, f"{rel}/{P}_render_iso_bottom.png", rotate="140,0,-30", zoom=0.9, size=size)
+    print("rendered: <board>/docs/render/<P>_render_{top,bottom,iso_top,iso_bottom}.png")

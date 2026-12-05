@@ -21,9 +21,11 @@ D1/TX** (the Nano ESP32 has 499 Ω), the hand-assembly silkscreen (header pin na
 on each power net, courtyard gaps ≥ 1.9 mm and the redrawn schematic. Details:
 [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md), sections 4 and 5.
 
-![Board render](fabrication/docs/Pico_Alvik_Adapter_render.png)
+![Board render](docs/render/Pico_Alvik_Adapter_render_top.png)
 
-![Angled render](fabrication/docs/Pico_Alvik_Adapter_render_angled.png)
+![Angled render](docs/render/Pico_Alvik_Adapter_render_iso_top.png) ![Angled render, bottom](docs/render/Pico_Alvik_Adapter_render_iso_bottom.png)
+
+Copper layers: [docs/Pico_Alvik_Adapter_layers.png](docs/Pico_Alvik_Adapter_layers.png). Assembly: [hand (values)](fabrication/docs/Pico_Alvik_Adapter_assembly_hand.pdf), [machine (designators)](fabrication/docs/Pico_Alvik_Adapter_assembly_machine.pdf).
 
 Individual renders are in `fabrication/docs/render_*.png`.
 
@@ -187,7 +189,7 @@ python3 check_netlist.py ../build/net.net     # schematic == design.py ?
 python3 router.py                   # 2-layer A* grid router -> build/routes.json
 /usr/bin/python3 gen_pcb.py finish  # import routes, GND pours, zone fill, DRC report
 bash export_fab.sh                  # gerbers, drill, BOM, PDFs
-python3 render_board.py             # renders in fabrication/docs/ (flat + angled)
+python3 ../../tools/export_release.py alvik   # 3D renders, layer sheet, hand / machine assembly PDFs (5 Dec)
 ```
 
 Status of the checked-in board (v1.8): all nets routed, **KiCad DRC: 0 violations, 0 unconnected pads**;
@@ -197,7 +199,7 @@ values; the pads' nets are the schematic's, checked by `check_netlist.py`). `bui
 
 v1.8 was generated with **KiCad 10** (10.0.8): run the PCB scripts with KiCad 10's python
 (`kicad10 python3 gen_pcb.py ...` here, `"C:\Program Files\KiCad\10.0\bin\python.exe" gen_pcb.py ...` on Windows);
-`router.py` and `render_board.py` need numpy / scipy, any python 3. `gen_pcb.py finish` skips `WriteDRCReport`
+`router.py` needs numpy / scipy, any python 3. `gen_pcb.py finish` skips `WriteDRCReport`
 (it needs the GUI) — run `kicad-cli pcb drc --severity-all -o build/drc_report.txt Pico_Alvik_Adapter.kicad_pcb`.
 The schematic generator (`gen_schematic.py` + `sch_layout.py`, from `Pico2W_TestBoard`) reads `design.py`
 through `sch_design.py`; `kicad-cli sch erc` checks it.
