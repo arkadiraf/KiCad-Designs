@@ -152,7 +152,7 @@ DRONE = os.path.normpath(os.path.join(ROOT, "..", "Drone_1S_Pico2W", "tools"))
 SILK_SIZES = {"value": 0.7, "pin": 0.7, "ic": 1.0, "connector": 1.0}
 SILK_BLOCKS = {"CHARGER": "U6 L1 C20 C21 C22 C23 C24 C25 C26 C27 R15 R16 R17 R18 R19 D1 R20 R36 TH1",
                "BOOST 5V1": "U5 L2 C14 C15 C16 C17 C18 C19 R11 R12",
-               "PICO SWITCH": "SW1 R34 U7 D2 C28 C29 R21 R22 R23 R24",     # with the slide switch: title above it
+               "PICO SWITCH": "U7 D2 C28 C29 R21 R22 R23 R24",
                "MOTOR L": "U3 C6 C8 C10 R8", "MOTOR R": "U4 C7 C9 C11 R9",
                "IMU": "U2 Y1 C1 C2 C3 C4 C5 R1 R2 R3 R4 R5 R6 R7 TP1 TP2",
                "CELL PROTECTION": "F1 Q1 Q3 R28 R30 R32 F2 Q2 Q4 R29 R31 R33"}
@@ -193,12 +193,11 @@ def silk_pass(board):
     # (cell polarity: the Keystone 1042 footprints print their own + / - at the contacts)
     pad_labels = [("SW1", 1, "ON", "F", pin), ("SW1", 3, "OFF", "F", pin)]   # slide toward pin 1 (BAT) = ON
     fixed = [("USB-C", "F", *sc(0.0, -98.3), SILK_SIZES["connector"], False, 0)]
-    late = []
-    for title, refs in SILK_BLOCKS.items():
+    late = [((f"{PROJECT.upper()} V{REVISION.replace('.', '')[:2].rjust(2, '0')}", PROJECT.upper()), "F",
+              [sc(0.0, y)[0] for y in (15.6, 15.3, 15.9, 16.5)], [sc(0.0, y)[1] for y in (15.6, 15.3, 15.9, 16.5)], 3.0, True, 0)]
+    for title, refs in SILK_BLOCKS.items():          # (after the board title: it takes the band above the Pico first)
         xs, ys = dp.block_spots(board, refs, title=title)
         late.append((title, "F", xs, ys, 1.2, True, 0))
-    late += [((f"{PROJECT.upper()} V{REVISION.replace('.', '')[:2].rjust(2, '0')}", PROJECT.upper()), "F",
-              [sc(0.0, y)[0] for y in (16.5, 18.5, 14.5)], [sc(0.0, y)[1] for y in (16.5, 18.5, 14.5)], 3.0, True, 0)]
     record = {}
     w, h = BOARD_W / 2, BOARD_H / 2
     failed = dp.silk_pass(board, [sc(-w, -h), sc(w, -h), sc(w, h), sc(-w, h)], labels=labels, dnp=DNP, fixed=fixed,

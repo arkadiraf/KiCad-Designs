@@ -626,28 +626,38 @@ _P.update({
     "R8": (-17.55, 81.1, 270),
     "U4": (20.0, 76.0, 0), "C7": (24.58, 76.0, 90), "C11": (17.55, 81.1, 270), "C9": (20.0, 81.1, 270),
     "R9": (22.45, 81.1, 270),
-    # BNO086 cluster (user 5 Dec, datasheet 1000-3927 Fig. 1-7 / 1-20): the 32.768 kHz crystal across XOUT32 / XIN32
-    # (pins 26 / 27) with its 22 pF load caps, and the 100 nF caps on VDD (pin 3), VDDIO (pin 28) and CAP (pin 9), sit at
-    # the 0.5 mm minimum from the IC (agreed exception to the 2 mm rule: shortest crystal and decoupling loops); the
-    # crystal's pins level with XIN / XOUT, each load cap beside its crystal pin (GND pads outward), C3 under VDD, C4 at
-    # the VDDIO corner, C5 on the CAP pin's line. Pull-ups (1 mm rule) in a column to the right, test pads beyond.
-    "U2": (0.0, 89.0, 180), "Y1": (-3.8, 90.0, 270), "C1": (-6.95, 91.25, 180), "C2": (-6.95, 88.75, 180),
-    "C3": (-0.25, 94.0, 270), "C4": (-2.7, 94.0, 270), "R4": (-5.5, 95.4, 270), "R7": (2.2, 95.35, 270),
-    "C5": (4.13, 89.75, 0),
-    "R5": (8.1, 80.4, 180), "R6": (8.1, 82.9, 180), "R1": (8.1, 85.4, 180), "R3": (8.1, 87.95, 180),
-    "TP2": (12.0, 80.8, 0), "TP1": (12.0, 84.3, 0), "R2": (12.0, 88.6, 90),
+    # BNO086 cluster (user 5 Dec): bottom centre, 3 mm higher; datasheet 1000-3927 Fig. 1-7 / 1-20 parts at the 2 mm rule
+    # from the IC (user: 2 mm, not closer), each on its pin's line: the 32.768 kHz crystal across XOUT32 / XIN32 (pins
+    # 26 / 27) on the left with its 22 pF load caps beside its pins (GND pads outward); the 100 nF caps on VDD (pin 3)
+    # and VDDIO (pin 28) in a row below with the H_CSN / PS1 pull-ups; the CAP cap (pin 9) on the right, then the
+    # pull-up column and the BOOTN pull-up / test pads. 1 mm between parts, rows and columns aligned.
+    "U2": (0.0, 86.0, 180), "Y1": (-5.3, 87.0, 270), "C1": (-8.95, 88.25, 180), "C2": (-8.95, 85.75, 180),
+    "R4": (-5.15, 92.35, 270), "C4": (-2.7, 92.35, 270), "C3": (-0.25, 92.35, 270), "R7": (2.2, 92.35, 270),
+    "C5": (5.65, 86.75, 0),
+    "R5": (9.6, 82.3, 180), "R6": (9.6, 84.75, 180), "R1": (9.6, 87.2, 180), "R3": (9.6, 89.65, 180),
+    "R2": (13.35, 78.85, 90), "TP2": (13.35, 82.6, 0), "TP1": (13.35, 86.1, 0),
     # per-cell fuse + reverse-polarity FET groups, re-spaced (1 mm): fuse under the holder's - end, P-FET below it, its
     # gate-source resistor beside it toward the centre, the N-FET gate driver and its resistors below; mirrored pair
     "F1": (-14.0, -1.35, 270), "Q1": (-14.0, 6.0, 180), "R28": (-9.3, 6.0, 0), "Q3": (-9.5, 10.8, 0),
-    "R30": (-9.5, 14.4, 0), "R32": (-14.5, 11.5, 0),
-    "F2": (14.0, -1.35, 270), "Q2": (14.0, 6.0, 0), "R29": (9.3, 6.0, 180), "Q4": (9.5, 10.8, 0),
-    "R31": (9.5, 14.4, 0), "R33": (14.5, 11.5, 0),
+    "R30": (-5.81, 10.8, 90), "R32": (-14.5, 11.5, 0),       # gate resistors beside the N-FETs (5 Dec: room for the
+    "F2": (14.0, -1.35, 270), "Q2": (14.0, 6.0, 0), "R29": (9.3, 6.0, 180), "Q4": (9.5, 10.8, 0),   # board title above
+    "R31": (5.81, 10.8, 90), "R33": (14.5, 11.5, 0),         # the Pico, which moved 5 mm up)
 })
 PLACEMENT = _P
+
+# Pico and the parts beside it 5 mm up, toward the USB end (user 5 Dec: room for the IMU at the bottom centre)
+PICO_SHIFT = -5.0
+for _r in ("U1 U5 L2 C14 C15 C16 C17 C18 C19 R11 R12 R10 SW1 R34 U7 D2 C28 C29 R21 R22 R23 R24 R26 R27 C30 D3 R25 "
+           "R35 D4 C12 C13").split():
+    _x, _y, _rot = _P[_r]
+    _P[_r] = (_x, round(_y + PICO_SHIFT, 3), _rot)
+for _r in "U7 D2 C28 C29 R21 R22 R23 R24 R26 R27 C30 D3 R25 R35 D4".split():   # switch block and the rows below it 2.5 mm
+    _x, _y, _rot = _P[_r]                                                     # lower: room for its title under SW1
+    _P[_r] = (_x, round(_y + 2.5, 3), _rot)
 
 # Pico W antenna keep-out (Pico W datasheet: no copper near the antenna): the module's last ~9 mm (antenna end, away
 # from the USB), x +-7 mm, plus 1 mm past the module end. Rule area on both copper layers: no tracks, vias, pads, pour.
 _ux, _uy, _ = PLACEMENT["U1"]
-# parts allowed at the 0.5 mm minimum (layout_check.py): the BNO086 crystal, load caps and decoupling caps (see above)
-CLOSE_OK = {("U2", "Y1"), ("U2", "C3"), ("U2", "C4"), ("U2", "C5"), ("C1", "Y1"), ("C2", "Y1"), ("C4", "Y1")}
+# parts allowed closer than the 1 / 2 mm rule (layout_check.py): none (user 5 Dec: the BNO086 parts at 2 mm too)
+CLOSE_OK = set()
 ANTENNA_KEEPOUT = (_ux - 7.0, _uy + 16.5, _ux + 7.0, _uy + 26.5)     # x0, y0, x1, y1 (board)
