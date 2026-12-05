@@ -665,9 +665,10 @@ def silk_pass(board, outline_scad, labels=None, dnp=(), fixed=(), pad_labels=(),
                 cands = []
                 gaps = (0.1, 0.2, 0.3, 0.45) if anchor and ref in anchor else \
                     ((0.2, 0.3, 0.45, 0.7) if ink_box else (0.25, 0.45, 0.7))   # ink from the anchor / part box
-                for g in gaps:
-                    cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
-                                  "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[side])
+                for sd in [side] + (["down"] if side == "up" else []):     # above first, then below (rule 27)
+                    for g in gaps:
+                        cands.append({"up": (ang, mx, cy0 - g - th / 2), "down": (ang, mx, cy1 + g + th / 2),
+                                      "left": (ang, cx0 - g - tw / 2, my), "right": (ang, cx1 + g + tw / 2, my)}[sd])
                 pm = 0.1 if anchor and ref in anchor else 0.2   # outside a silk box the box keeps it off the copper
                 if put(t, s, cands, ref, use_crt=False, lab_m=0.0, pad_m=pm):   # aligned labels may touch
                     board.Add(t)
@@ -2412,8 +2413,8 @@ FC_TITLE_SIZES = {"block": (1.2, 0.2), "board": (3.0, 0.5)}
 def silk_boxes(board, ics, value_size, off=0.05, w=0.1):
     """Rule 27: a silk box `off` outside the pads of every passive and of the given ICs, on the part's own side, along the
     part's own axes (45 deg parts too), replacing the stock body marks. Returns (anchor, prefer) for the 0 / 90 deg
-    passives: value placed from the box, 0.1 mm out - horizontal part -> above, vertical part -> on its left as read
-    (bottom side, read from below: +x). Parts at other angles get their value from the normal placer."""
+    passives: value placed from the box, 0.1 mm out, on top of the part (above it as viewed; vertical part: vertical
+    text above its upper end), never at its side. Parts at other angles get their value from the normal placer."""
     anchor, prefer = {}, {}
     for fp in board.GetFootprints():
         ref = fp.GetReference()
@@ -2438,8 +2439,7 @@ def silk_boxes(board, ics, value_size, off=0.05, w=0.1):
             if passive:
                 anchor[ref] = (x0 - w / 2, y0 - w / 2, x1 + w / 2, y1 + w / 2)
                 vert = round(ang) % 180 == 90
-                prefer[ref] = ((("right" if fp.IsFlipped() else "left"), 90, value_size) if vert
-                               else ("up", 0, value_size))
+                prefer[ref] = ("up", 90 if vert else 0, value_size)    # on top of the part, not beside (5 Dec)
         else:                                                    # rotated part: box along its axes, from the pad outlines
             t = math.radians(ang)
             u, v = (math.cos(t), -math.sin(t)), (math.sin(t), math.cos(t))

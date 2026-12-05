@@ -96,12 +96,15 @@ touch (test board after placement: smallest pad-pad 1.10 mm, body-body 1.25 mm, 
 ## 5. Silkscreen and assembly drawings
 
 26. **Labelling order:** values of the small parts first, then the IC names, then connector names, then block titles.
-27. **Value position: rotated with the part, on its top side, 0.1 mm above its silk box.** Every passive (R / C / L)
+27. **Value position: on top of the part (above it as the board is viewed), never at its side, 0.1 mm above its silk
+    box.** Every passive (R / C / L)
     **and every IC** (not modules) gets a **silkscreen box round its pads**, **0.05 mm off the pad edges**, 0.1 mm line (clear of the solder-mask
     openings, so the fab does not clip it; it replaces the stock body marks / IC outlines; an IC's pin-1 dot sits
     outside its box corner, 0.1 mm clear of it). The value reads along the part and sits
-    **0.1 mm outside that box** on the part's "top" side in its own frame: a horizontal part has its value horizontal,
-    centred **above** it; a vertical part has its value vertical (reading bottom to top), centred on its **left**. It
+    **0.1 mm outside that box, above the part** (user preference, 5 Dec 2026: on top of the component, not beside it):
+    a horizontal part has its value horizontal, centred above it; a vertical part has its value vertical (reading
+    along the part), centred above its upper end. Bottom-side parts the same as read from below. Only when the spot
+    above is taken (a neighbour's box or label) does the value go below, then beside; the generator lists those. It
     stays 0.15 mm clear of a neighbour's box. Parts without a silk box (diodes, connectors, test pads) keep the value
     0.2 mm from their bounding box. The courtyard is the KiCad library default (not printed). When a value cannot take
     its spot, move the part a little (0.1-0.5 mm) rather than the label; the generator lists labels off their spot.

@@ -244,10 +244,11 @@ anyone can place every part correctly from the silkscreen alone, without the sch
    dots and cathode bars placed first, a label that doesn't fit is reported, never printed over pads). Make room by
    moving parts, not by moving labels away from their part.
    **Value position and labelling order** (user practice, full text in PLACEMENT_GUIDELINES section 5): small parts'
-   values first, then IC names, then connector names, then block titles. A value is **rotated with its part, on the
-   part's top side, 0.1 mm above the part's silk box** (passives and ICs: a silk box round the pads, 0.05 mm off
-   them, 0.1 mm line; the IC pin-1 dot outside its corner): horizontal part -> horizontal value centred above; vertical part ->
-   vertical value centred on its left. Connectors the same. IC names horizontal at the nearest free spot. Passives'
+   values first, then IC names, then connector names, then block titles. A value is **rotated with its part and sits
+   on top of it (above, as the board is viewed), never at its side, 0.1 mm above the part's silk box** (passives and
+   ICs: a silk box round the pads, 0.05 mm off them, 0.1 mm line; the IC pin-1 dot outside its corner): horizontal
+   part -> horizontal value centred above; vertical part -> vertical value centred above its upper end (user
+   preference, 5 Dec). Below, then beside, only when the spot above is taken. Connectors the same. IC names horizontal at the nearest free spot. Passives'
    stock silk body marks are removed (diode / LED polarity marks stay). Fixed sizes, never shrunk (table in
    PLACEMENT_GUIDELINES rule 31): values / designators / pin names 0.7 mm, IC / connector / test-pad names 1.0 mm,
    block titles and board notes 1.2 mm bold, board title 3.0 mm bold; a label that does not fit is discussed with the
