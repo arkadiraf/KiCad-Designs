@@ -1269,6 +1269,7 @@ def frame_switch_layout(board):
     tracks.append(("BAT", 0.5, [(l21[0] + 1.6, l21[1]), (p3[0] - 1.58, p3[1] - 0.78), (p3[0] - 0.58, p3[1] - 0.78)]))
     tracks.append(("BAT", 0.3, [(p3[0] - 0.58, p3[1] - 0.78), (p3[0], p3[1] - 0.13), p3]))
     tracks.append(("BAT", 0.5, [c19, (c19[0], l21[1])]))
+    tracks.append(("BAT", 0.5, [padk("C18", "1"), c19]))              # C18 (second input cap) down into C19 / L2 (5 Dec)
     tracks.append(("BOOST_CC", 0.2, [c24, r20]))
     tracks.append(("BOOST_EN", 0.2, [p7, (p7[0], p7[1] - 0.35), (p7[0] + 0.65, p7[1] - 1.0), (p7[0] + 0.65, p7[1] - 2.35),
                                      (r19[0], p7[1] - 2.35), r19]))
