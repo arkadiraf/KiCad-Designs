@@ -1368,6 +1368,12 @@ def frame_switch_layout(board):
     # CHG_PG: stub + via north-west of pin 7 (joins the J6 signal routing later)
     vpg = (-22.35, 2.9)
     tracks.append(("CHG_PG", 0.2, [K(*p7), K(p7[0], 2.6), K(*vpg)])); vias.append(("CHG_PG", *K(*vpg)))
+    # CHG_PG on to the FC (J6.8), 5 Dec: over the top - south past the USB D+/D- and VBUS vias, under the REGN via, east
+    # along y -6.2, diagonally past the C8 GND via to a via just outside J6's courtyard, then a bottom stub into J6.8
+    j68, vpg2 = pd("J6", "8"), (-5.0, -11.6)
+    tracks.append(("CHG_PG", 0.2, [K(*vpg), K(vpg[0], -6.2), K(-12.0, -6.2), K(-6.6, -11.6), K(*vpg2)], "F"))
+    vias.append(("CHG_PG", *K(*vpg2)))
+    tracks.append(("CHG_PG", 0.2, [K(*vpg2), K(*j68)]))
     # TS: pin 11 up over the BAT area, east to R6.1 and up past R6 to R5.2; on north and west to the thermistor TH1
     r61, r52, th1 = pd("R6", "1"), pd("R5", "2"), pd("TH1", "1")
     tracks.append(("TS", 0.2, [K(*p11), K(p11[0], 3.75), K(-16.6, 3.75), K(-16.6, r52[1]), K(*r52)]))
