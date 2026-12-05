@@ -1256,6 +1256,16 @@ def frame_switch_layout(board):
         return pcbnew.ToMM(q.x), pcbnew.ToMM(q.y)
     r22, c6 = padk("U1", "22"), padk("C6", "1")
     tracks.append(("REGN", 0.2, [r22, (r22[0], c6[1] - 0.9), (c6[0], c6[1] - 0.9), c6]))   # down, left to C6 (Fig. 12-2 order)
+    r21, c7 = padk("U1", "21"), padk("C7", "1")
+    tracks.append(("BTST", 0.2, [r21, (r21[0], c7[1]), c7]))          # BTST pin 21 straight down to C7.1 (5 Dec)
+    # boost CC / EN (5 Dec, Fig. 39): pin 4 -> C24.1 -> R20.1 and pin 7 -> R19.1, round the FB / AGND escape vias above
+    # the top row (scad offsets from each pin; KiCad y runs down)
+    p4, p7 = padk("U7", "4"), padk("U7", "7")
+    c24, r20, r19 = padk("C24", "1"), padk("R20", "1"), padk("R19", "1")
+    tracks.append(("BOOST_CC", 0.2, [p4, (p4[0], p4[1] - 0.35), (p4[0] - 0.55, p4[1] - 0.35), (p4[0] - 0.55, c24[1]), c24]))
+    tracks.append(("BOOST_CC", 0.2, [c24, r20]))
+    tracks.append(("BOOST_EN", 0.2, [p7, (p7[0], p7[1] - 0.35), (p7[0] + 0.65, p7[1] - 1.0), (p7[0] + 0.65, p7[1] - 2.35),
+                                     (r19[0], p7[1] - 2.35), r19]))
     p23 = padk("U1", "23")                                             # PMID: the zone cannot neck in between pins 22 / 24
     tracks.append(("PMID", 0.25, [p23, (p23[0], p23[1] + 1.1)]))
     a7, b7 = padk("J10", "A7"), padk("J10", "B7")                      # CHG_DM: A7 / B7 joined round the west pad ends
@@ -1286,6 +1296,13 @@ def frame_switch_layout(board):
     fsx, fsy = fx - ORIGIN_X, ORIGIN_Y - fy
     tracks.append(("5V1", 0.2, [(fx, fy), to_kicad(fsx, fsy + 1.1), to_kicad(fsx + 0.15, fsy + 1.65)]))   # FB up, via
     vias.append(("5V1", *to_kicad(fsx + 0.15, fsy + 1.65)))
+    # FB -> VOUT (5 Dec): top-layer link from the FB via down to a via in the 5V1 column under U7's VOUT pin, between
+    # U7 and C20 (the FB node joins the output at the caps, Fig. 39)
+    u7c = board.FindFootprintByReference("U7").GetPosition()
+    ux7, uy7 = pcbnew.ToMM(u7c.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(u7c.y)
+    vo = to_kicad(ux7 + 1.17, uy7 - 2.6)
+    tracks.append(("5V1", 0.25, [to_kicad(fsx + 0.15, fsy + 1.65), vo], "F"))
+    vias.append(("5V1", *vo))
     ag = [p for p in board.FindFootprintByReference("U7").Pads() if p.GetNumber() == "5"][0].GetPosition()
     ax_, ay_ = pcbnew.ToMM(ag.x) - ORIGIN_X, ORIGIN_Y - pcbnew.ToMM(ag.y)
     tracks.append(("GND", 0.2, [to_kicad(ax_, ay_), to_kicad(ax_, ay_ + 0.6), to_kicad(ax_ - 0.2, ay_ + 1.0)]))  # AGND up, via
@@ -1544,6 +1561,22 @@ def frame_electrical(board):
           f"no via found for {failed or 'none'}")
     if "inc" in sys.argv:                          # incremental: stored routes become fixed copper (route the misses)
         import_routes(board, FRAME_ROUTES, drop=set(filter(None, os.environ.get("ROUTER_NETS", "").split(","))))
+    if "geom" in sys.argv and "power" in sys.argv:          # 5 Dec: power-stage copper (switch / charger / boost areas)
+        for net, pts in zones:
+            z = pcbnew.ZONE(board)
+            z.SetLayer(pcbnew.B_Cu)
+            z.SetNet(board.FindNet(net))
+            z.SetAssignedPriority(2)
+            z.SetLocalClearance(mm(0.25))
+            z.SetMinThickness(mm(0.25))
+            z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+            z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+            ol = z.Outline()
+            ol.NewOutline()
+            for x, y in pts:
+                ol.Append(V(x, y))
+            board.Add(z)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     if "geom" in sys.argv:
         export_geom(board, nets, FRAME_GEOM.replace("frame_", "frame_inc_") if "inc" in sys.argv else FRAME_GEOM, power=set(fd.POWER_NETS),
                     areas=[{"net": n, "layer": "B", "pts": pts} for n, pts in zones],
