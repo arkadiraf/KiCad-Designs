@@ -48,7 +48,7 @@ B = {   # key: (folder, project, layers, fab folder, docs folder, fab?, render s
     "alvik": ("Pico_Alvik_Adapter", "Pico_Alvik_Adapter", 2, "Pico_Alvik_Adapter/fabrication",
               "Pico_Alvik_Adapter/docs", False, (1500, 2400)),
 }
-ISO_ZOOM = {"pico": "0.55"}                     # long boards: zoom out the perspective views so the whole board fits
+ISO_ZOOM = {"pico": "0.42"}                     # long boards: zoom out the perspective views so the whole board fits
 COL = {"F.Cu": (200, 40, 40), "In1.Cu": (60, 140, 60), "In2.Cu": (200, 140, 0), "B.Cu": (40, 80, 200)}
 NAME = {"F.Cu": "top", "In1.Cu": "inner 1", "In2.Cu": "inner 2", "B.Cu": "bottom (seen from top)"}
 
