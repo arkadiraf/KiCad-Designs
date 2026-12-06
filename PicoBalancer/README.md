@@ -19,7 +19,7 @@ design doc (block diagram, circuits, pin map, mechanics, parts list, open decisi
 **Datasheets and verification:** [Materials/bom_datasheets/README.md](Materials/bom_datasheets/README.md).
 **Order check:** `python tools/verify_order.py fabrication/DigiKey_order_2026-11-27T093456.xlsx 5` compares the Digi-Key cart with the BOM. Result for the 27 Nov cart (093456): ORDER OK for 5 boards. The Pico WH comes from Mouser / Piitel. Two cart lines are Pico_Alvik_Adapter parts.
 
-## Status: stage 3 redone, fab outputs to regenerate (rev 0.1)
+## Status: stage 4, reworked board ready to order (rev 0.1)
 
 | Stage | Content | State |
 |---|---|---|
@@ -27,7 +27,7 @@ design doc (block diagram, circuits, pin map, mechanics, parts list, open decisi
 | 1 | Decisions closed (motor, cells, TS fixed, UVLO option, placement); follow-up: BAT fuse | done |
 | 2 | Netlist in `design.py`, KD symbols/footprints (BNO086, MP6550, Pico socket, 1042, USB4235, slide switch, 1812L, wire pads), schematic | **done** |
 | 3 | Placement, silkscreen, routing (2 layers): reworked 5-6 Dec 2026, DRC 0 errors, 0 unconnected | **done** |
-| 4 | Final review, OSH Park fab outputs (Gerbers, drill, top stencil, positions) | to redo for the reworked board |
+| 4 | Final review, OSH Park fab outputs (Gerbers, drill, top stencil, positions, assembly PDFs) | **done** (regenerated 6 Dec 2026) |
 
 ![stage 0 guides](docs/board_stage0.png)
 
@@ -201,7 +201,7 @@ Current capacity (IPC-2221, 1 oz outer, about +10 C):
 
 The zip holds RS-274X Gerbers with Protel names (`.GTL .GBL .GTS .GBS .GTO .GBO .GKO`) and one Excellon drill file `.XLN`. The drill file is in inches, decimal, absolute origin. The J5 plated slots are written as G85, which OSH Park reads as drill slots. Zones are filled in the file, which matters because OSH Park does not re-fill them.
 
-**Board check against the OSH Park 2-layer specs** (docs.oshpark.com, 28 Nov 2026). DRC was re-run with OSH Park's minimums: 0 violations.
+**Board check against the OSH Park 2-layer specs** (docs.oshpark.com, 28 Nov 2026; rechecked for the 6 Dec rework): DRC 0 errors, 0 unconnected.
 
 | Item | OSH Park | PicoBalancer | OK |
 |---|---|---|---|
@@ -221,7 +221,12 @@ Notes:
 * **NPTH:** the 8 M2.5 holes (2.65 mm), the holder pegs (3.45 / 2.39 mm) and the J5 pegs are tagged non-plated in the drill file. OSH Park's docs don't say how they treat NPTH. If they plate them anyway, the holes lose about 0.05 mm, and none of them has copper around it.
 * **Cost:** 60 × 200 mm = 18.6 sq in. Standard service is $5 / sq in, which gives about **$93 for 3 boards**, shipping in 9–12 days. Super Swift is $10 / sq in (about $186), shipping within 5 business days.
 * **Stencil:** [fabrication/PicoBalancer_stencil_top.zip](fabrication/PicoBalancer_stencil_top.zip) holds F.Paste plus the outline. All parts are on top. Order it separately, e.g. from OSH Stencils.
-* **Assembly aids:** [positions CSV](fabrication/PicoBalancer_positions.csv) (91 parts, DNP excluded), [assembly PDF](fabrication/docs/PicoBalancer_assembly_top.pdf), [top](fabrication/docs/PicoBalancer_pcb_top.pdf) and [bottom](fabrication/docs/PicoBalancer_pcb_bottom.pdf) PDFs.
+* **Assembly aids:** [positions CSV](fabrication/PicoBalancer_positions.csv) (DNP excluded), assembly drawings for
+  [hand assembly](fabrication/docs/PicoBalancer_assembly_hand.pdf) (part values) and
+  [machine assembly](fabrication/docs/PicoBalancer_assembly_machine.pdf) (designators), [top](fabrication/docs/PicoBalancer_pcb_top.pdf)
+  and [bottom](fabrication/docs/PicoBalancer_pcb_bottom.pdf) copper PDFs, [DRC report](fabrication/PicoBalancer_drc.rpt),
+  [layer sheet](docs/PicoBalancer_layers.png).
+* **Fab files regenerated 6 Dec 2026** for the reworked board: `python3 tools/export_release.py pico` (repo root; KiCad 10).
 * **Schematic-parity warnings** (209, none are errors):
   * Board net names lack the schematic's `/` prefix (`CELL1` vs `/CELL1`).
   * H1–H8 mounting holes have no symbols.
