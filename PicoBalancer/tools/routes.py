@@ -114,8 +114,9 @@ RT("BAT", 0.25, (1.96, 1.25), (2.4, 1.25))
 for x in (4.0, 4.8, 5.6):
     for y in (1.2, 2.1, 3.0):
         RV("BAT", x, y)                           # BAT area -> bottom: 9 vias for 3 A (~0.35 A each)
-RZP("BAT", (3.65, 0.6), (8.2, 0.6), (8.2, 14.0), (6.2, 14.0), (6.2, 3.4), (3.65, 3.4), layer="B")
-#   bottom BAT area under the vias and a 2.0 mm trunk south (3 A charge current; continues to the cells at y ~ +5)
+RZP("BAT", (3.65, 0.6), (8.2, 0.6), (8.2, 42.4), (6.2, 42.4), (6.2, 3.4), (3.65, 3.4), layer="B")
+#   bottom BAT area under the vias and a 2.0 mm trunk south (3 A charge current) to the BAT bus between the cell FETs
+#   (section 3, board y +4.5 .. +7.6)
 
 # --- small caps at their pins --------------------------------------------------------------------------------------
 RT("CHG_BTST", 0.25, (0.25, -1.96), (0.25, -4.55), (0.5, -4.85))            # pin 21 -> C27.1
@@ -215,3 +216,54 @@ V("USB_DM", -0.75, -90.8)
 T("USB_DM", 0.2, (0.5, -95.0), (0.5, -93.6), (-0.75, -92.35), (-0.75, -89.8), (-5.26, -85.29), (-5.26, -34.55),
   layer="B")                                                     # A7 -> B7 under the rows, then the pair south
 T("USB_DP", 0.2, (0.25, -90.8), (0.25, -89.8), (-4.66, -84.89), (-4.66, -35.45), layer="B")
+
+
+# ===================================================================================================================
+# 3. Cells -> fuses -> reverse-polarity FETs -> BAT (design.py: BTx+ -> Fx -> Qp drain, Qp source -> BAT; Qn pulls the
+#    Qp gate low when CELLx > ~1 V; 1M keeps an empty holder off). Up to 2.2 A per cell out (boost at its limit),
+#    1.4 A in (2.82 A charge shared).
+#    * CELLx: 2.5 mm trunk on top from the holder's + pad (top end, y -89.6) down under the holder's plastic body
+#      (x -/+17.5, clear of BT1's locating hole at (-11.68, -22.36)), in to x -/+14 past the - pad, into Fx pad 1.
+#    * CELLx_F: Fx pad 2 -> Qp drain pad in one solid area.
+#    * BAT: Qp source pins -> one top BAT bus between the FET groups (y +4.5 .. +7.6, x -12.9 .. 12.9: under R28 on the
+#      left, over R29 on the right, both Rgs BAT pads in it); the charger's bottom BAT trunk ends under it in 6 vias.
+#      Loads (boost, Pico switch) take BAT from here with their blocks.
+#    * Gates: Q1's gate pin faces away from Q3 across the BAT copper -> one bottom hop to Q3's drain; Q2's gate pin
+#      faces R29 / Q4 -> all on top. Qn gates -> their 10k (R30 / R31) above the Qn.
+#    * CELLx sense (0.25 mm, mA): from Fx pad 1 (cell side, design: "Qn senses CELLx at the holder") outward round
+#      Fx / Qp, under the 1M and the Qn to the 10k.
+#    * Holder - pads (GND): solid to the top pour, 6 vias each beside the pad to the bottom pour.
+# ===================================================================================================================
+for sx in (-1, 1):
+    k = "1" if sx < 0 else "2"
+    cell, cellf = f"CELL{k}", f"CELL{k}_F"
+    X = lambda x: sx * x
+    T(cell, 2.5, (X(19.68), -88.0), (X(17.5), -86.0), (X(17.5), -19.0), (X(14.0), -15.5), (X(14.0), -3.97))
+    Z(cellf, (X(15.58), 0.4), (X(13.4), 0.4), (X(13.4), 7.0), (X(15.58), 7.0))           # Fx pad 2 -> Qp drain
+    T(cell, 0.25, (X(14.5), -3.97), (X(16.8), -3.97), (X(16.8), 12.8), (X(6.3), 12.8), (X(5.81), 12.3), (X(5.81), 11.62))
+    PAD_SOLID.append((f"BT{k}", "2"))
+    for x, y in ((23.6, -12.5), (23.6, -10.3), (23.6, -8.1), (21.5, -5.8), (19.7, -5.8), (17.9, -5.8)):
+        V("GND", X(x), y)                                                                  # holder - pad -> bottom pour
+T("CELL1", 0.25, (-16.8, 11.5), (-15.32, 11.5))                                            # -> R32 (1M) pad 1
+T("CELL2", 0.25, (13.68, 12.8), (13.68, 11.5))                                             # -> R33 (1M) pad 1 (west pad)
+Z("BAT", (-12.9, 5.49), (-11.0, 5.49), (-11.0, 6.75), (-8.9, 6.75), (-8.9, 4.5), (12.9, 4.5), (12.9, 6.5), (11.0, 6.5),
+  (11.0, 5.25), (9.4, 5.25), (9.4, 7.6), (-12.9, 7.6))                                     # the BAT bus
+for x in (5.3, 6.3):
+    for y in (5.0, 6.0, 7.0):
+        V("BAT", x, y)                                                                     # charger's bottom trunk -> bus
+# left: Q1 (rot 180, gate pin 4 on top) - R28 - Q3 - R30
+T("Q1P_G", 0.25, (-12.5, 5.03), (-10.12, 5.03), (-10.12, 6.0))
+T("Q1P_G", 0.25, (-10.12, 5.03), (-9.6, 4.2))
+V("Q1P_G", -9.6, 4.2)
+T("Q1P_G", 0.25, (-9.6, 4.2), (-7.3, 4.2), (-7.3, 11.7), layer="B")                        # under the BAT bus
+V("Q1P_G", -7.3, 11.7)
+T("Q1P_G", 0.25, (-7.3, 11.7), (-8.56, 10.8))                                              # -> Q3 drain
+T("Q1N_G", 0.25, (-10.44, 9.85), (-9.8, 9.2), (-6.4, 9.2), (-5.81, 9.97))                 # Q3 gate -> R30
+gvia(-13.68, 10.25, -13.68, 11.5)                                                          # R32 GND
+gvia(-11.7, 11.9, -10.44, 11.75)                                                           # Q3 source
+# right: Q2 (rot 0, gate pin 4 at the bottom) - R29 - Q4 - R31
+T("Q2P_G", 0.25, (12.5, 6.97), (10.12, 6.97), (10.12, 9.9), (10.44, 10.5), (10.44, 10.8))
+T("Q2P_G", 0.25, (10.12, 6.97), (10.12, 6.0))
+T("Q2N_G", 0.25, (8.56, 9.85), (8.0, 9.2), (6.4, 9.2), (5.81, 9.97))                       # Q4 gate -> R31
+gvia(15.32, 10.25, 15.32, 11.5)                                                            # R33 GND
+gvia(7.3, 11.9, 8.56, 11.75)                                                               # Q4 source
