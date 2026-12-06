@@ -321,3 +321,80 @@ for x in (-24.67, -22.2, -19.75):
     gvia(x, 37.9, x, 38.9)                                                                 # R11 / R12 / C19 GND
 for y in (36.7, 39.7):
     gvia(-16.6, y, -15.41, y)                                                              # C14 / C15 GND
+
+
+# ===================================================================================================================
+# 5. IMU U2 BNO086 (LGA-28, rotation 180, (0, 86)): top row y 83.69 = MISO 20 (corner, x -1.56), SCK 19, CS 18, MOSI 17,
+#    ENV_SDA 16 (x -0.75 .. 0.75); right column x 1.56 = ENV_SCL 15 (83.75), INT 14, NC 13 / 12, RST 11 (85.75), GND 10,
+#    CAP 9 (86.75), NC 8 / 7, WAKE 6 (88.25); bottom row y 88.31 = NC 1, GND 2, VDD 3, BOOTN 4, PS1 5 (x -1.56 .. 0.75);
+#    left column x -1.56 = NC 21-24, GND 25 (86.25), XOUT 26, XIN 27, VDDIO 28 (87.75). Pico W antenna keep-out
+#    x +-7, y 64 .. 74 (no copper either layer): 1 mm gaps beside it to the socket rows.
+#    1. Decoupling (BNO08X datasheet / SparkFun breakout): VDD (3) straight down to C3, VDDIO (28) out west clear of
+#       NC pin 1 and down to C4 (outside the crystal guard), CAP (9) east to C5; GND pins 2 / 10 / 25 tied under the
+#       package, one via south of it; C3 / C4 / C5 grounds by their own vias. Crystal: XOUT / XIN from Y1 and the
+#       22 pF pads to pins 26 / 27 inside the guard (section of design.XTAL_GUARD).
+#    2. SPI, top layer only, no vias, no crossings (pin map 2026-11-28): SCK / CS up the left keep-out gap (x -7.65 /
+#       -7.25) into Pico pins 19 / 17; MOSI up the right gap (x 7.5) and across above the keep-out (y 60.2) into pin
+#       15; MISO up outside the left socket row (x -10.45) into pin 16.
+#    3. The rest: INT / RST on the bottom to Pico pins 20 / 14 (round the keep-out's south side, x -8.89 / -10.6);
+#       CS -> pull-up R4 by a bottom hop round the guard's west side; WAKE on the bottom outside the right row from
+#       pin 29 to R3 / pin 6; 3V3 on the bottom inside the right row from pin 36 to the pull-up column (top bus x
+#       10.42, -> R2) and the cap / pull-up row under the IC (top bus y 91.53); PS1 by a hop to R7; BOOTN on top
+#       under the pull-up column to TP1 and round TP2 to R2; ENV_SDA / ENV_SCL to their pull-ups R5 / R6.
+# ===================================================================================================================
+# 1. decoupling, ground, crystal
+T("3V3", 0.25, (-0.25, 88.31), (-0.25, 91.53))                                             # VDD -> C3.1
+T("3V3", 0.25, (-1.56, 87.75), (-2.3, 87.75), (-2.3, 88.9), (-2.7, 89.3), (-2.7, 91.53))   # VDDIO -> C4.1
+T("3V3", 0.3, (-5.15, 91.53), (3.4, 91.53))                                                # R4 C4 C3 R7 3V3 row
+T("IMU_CAP", 0.25, (1.56, 86.75), (4.88, 86.75))                                           # CAP -> C5.1
+PAD_SOLID += [("U2", n) for n in ("2", "10", "25")]                                       # tied by copper already
+T("GND", 0.2, (1.56, 86.25), (-1.56, 86.25))                                               # GND 10 - GND 25, under it
+T("GND", 0.2, (-0.75, 88.31), (-0.75, 86.25))                                              # GND 2
+gvia(-1.2, 89.6, -0.75, 89.0, 0.25)
+T("GND", 0.25, (-0.75, 88.31), (-0.75, 89.0))
+gvia(-0.25, 94.15, -0.25, 93.17)                                                           # C3
+gvia(-2.7, 94.15, -2.7, 93.17)                                                             # C4
+gvia(6.42, 87.9, 6.42, 86.75)                                                              # C5
+T("IMU_XOUT", 0.2, (-8.18, 85.75), (-3.0, 85.75), (-2.0, 86.75), (-1.56, 86.75))          # C2 - Y1 - pin 26
+T("IMU_XIN", 0.2, (-8.18, 88.25), (-3.5, 88.25), (-2.5, 87.25), (-1.56, 87.25))           # C1 - Y1 - pin 27
+# 2. SPI
+T("SPI1_SCK", 0.2, (-8.89, 69.09), (-8.2, 69.09), (-7.65, 69.64), (-7.65, 75.8), (-7.15, 76.3), (-1.45, 76.3),
+  (-0.75, 77.0), (-0.75, 83.69))
+T("SPI1_CS", 0.2, (-8.89, 64.01), (-7.75, 64.01), (-7.25, 64.51), (-7.25, 75.1), (-6.75, 75.6), (-0.75, 75.6),
+  (-0.25, 76.1), (-0.25, 83.69))
+T("SPI1_MOSI", 0.2, (0.25, 83.69), (0.25, 78.0), (0.75, 77.5), (7.0, 77.5), (7.5, 77.0), (7.5, 60.7), (7.0, 60.2),
+  (-7.6, 60.2), (-8.89, 58.93))
+T("SPI1_MISO", 0.2, (-8.89, 61.47), (-10.0, 61.47), (-10.45, 61.92), (-10.45, 77.5), (-9.95, 78.0), (-2.06, 78.0),
+  (-1.56, 78.5), (-1.56, 83.75))
+# 3. the other nets
+V("SPI1_CS", -3.5, 75.6)                                                                   # CS -> pull-up R4
+T("SPI1_CS", 0.2, (-3.5, 75.6), (-4.3, 76.4), (-11.3, 76.4), (-11.3, 92.4), (-6.6, 92.4), (-6.3, 92.7), (-6.3, 93.3),
+  layer="B")                                                                               # round the guard's west side
+V("SPI1_CS", -6.3, 93.3)
+T("SPI1_CS", 0.2, (-6.3, 93.3), (-5.15, 93.17))
+T("IMU_INT", 0.2, (1.56, 84.25), (2.4, 84.25), (3.0, 84.85))
+V("IMU_INT", 3.0, 84.85)
+T("IMU_INT", 0.2, (3.0, 84.85), (3.0, 74.3), (-8.4, 74.3), (-8.89, 73.8), (-8.89, 71.63), layer="B")   # -> pin 20
+T("IMU_RST", 0.2, (1.56, 85.75), (7.7, 85.75), (8.4, 86.45), (8.78, 87.2))                # -> pull-up R1
+V("IMU_RST", 2.3, 85.75)
+T("IMU_RST", 0.2, (2.3, 85.75), (2.3, 74.9), (-10.6, 74.9), (-10.6, 57.2), (-9.79, 56.39), (-8.89, 56.39),
+  layer="B")                                                                               # -> pin 14
+T("IMU_ENV_SCL", 0.2, (1.56, 83.75), (7.8, 83.75), (8.78, 84.73), (8.78, 84.75))           # -> R6
+T("IMU_ENV_SDA", 0.2, (0.75, 83.69), (0.75, 82.9), (1.2, 82.45), (8.6, 82.45), (8.78, 82.3))   # -> R5
+T("IMU_WAKE", 0.2, (8.89, 51.31), (10.2, 52.62), (10.2, 87.85), (9.6, 88.45), (9.0, 88.45), layer="B")
+V("IMU_WAKE", 9.0, 88.45)                                                                  # pin 29 -> R3 / pin 6
+T("IMU_WAKE", 0.2, (9.0, 88.45), (8.78, 89.65))
+T("IMU_WAKE", 0.2, (9.0, 88.45), (8.4, 88.6), (2.3, 88.6), (1.56, 88.25))
+T("3V3", 0.3, (8.89, 33.5), (7.6, 34.79), (7.6, 92.4), (4.3, 92.4), (3.4, 91.53), layer="B")   # Pico 3V3 (pin 36)
+V("3V3", 3.4, 91.53)                                                                       # -> the row under the IC
+V("3V3", 7.6, 81.2)                                                                        # -> the pull-up column
+T("3V3", 0.3, (7.6, 81.2), (10.42, 81.2), (10.42, 89.65))
+T("3V3", 0.3, (10.42, 81.2), (12.4, 81.2), (13.35, 80.25), (13.35, 79.68))                 # -> R2
+T("IMU_PS1", 0.2, (0.75, 88.31), (1.2, 88.85), (1.2, 89.5))
+V("IMU_PS1", 1.2, 89.5)
+T("IMU_PS1", 0.2, (1.2, 89.5), (1.2, 93.6), (1.85, 94.25), (2.2, 94.25), layer="B")
+V("IMU_PS1", 2.2, 94.25)
+T("IMU_PS1", 0.2, (2.2, 94.25), (2.2, 93.17))                                              # -> R7.2
+T("IMU_BOOTN", 0.2, (0.25, 88.31), (0.25, 90.45), (11.8, 90.45), (12.4, 89.85), (12.4, 86.6), (13.35, 86.1))
+T("IMU_BOOTN", 0.2, (13.35, 86.1), (14.9, 85.3), (14.9, 78.6), (14.3, 78.02), (13.35, 78.02))   # TP1 -> R2, round TP2
+gvia(11.9, 82.6, 13.35, 82.6)                                                              # TP2 (GND)
