@@ -1006,6 +1006,14 @@ def build_frame():
     name = FRAME["project"]
     pcb = os.path.join(d, f"{name}.kicad_pcb")
     write_project(os.path.join(d, f"{name}.kicad_pro"), ("BAT*", "VBAT*", "ESC*_V*", "VSYS", "SYS", "5V1"))
+    # Design review decision 2 (30 Nov, approved): J10 keeps GCT's own USB4105 land pattern (drawing rev B4), whose
+    # NPTH pegs sit 0.19 mm (GND) / 0.26 mm (VBUS) from the pads, under the board's 0.26 mm hole-clearance rule. Only
+    # J10's own holes get 0.18 mm; every other hole keeps 0.26 mm.
+    with open(os.path.join(d, f"{name}.kicad_dru"), "w") as f:
+        f.write('(version 1)\n'
+                '(rule "J10 USB4105 pegs: GCT land pattern (review decision 2)"\n'
+                '  (constraint hole_clearance (min 0.18mm))\n'
+                '  (condition "A.memberOfFootprint(\'J10\') && B.memberOfFootprint(\'J10\')"))\n')
     board = new_board(pcb, FRAME["title"], FRAME["thickness"],
                       "Outline + holes imported from OpenScad-Designs/Drones/1S_PiZero (pcb_outline DXF)", FRAME["layers"])
 

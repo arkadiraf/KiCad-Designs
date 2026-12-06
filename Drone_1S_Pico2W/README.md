@@ -425,9 +425,9 @@ later (OSH Park 2-layer options are 1.6 and 0.8 mm as far as known here; 1.0 mm 
 ## Frame routing (stages 2-4, hand-routed 5 Dec 2026)
 
 **Result (5 Dec):** 4 layers, every net hand-routed in `gen_pcb.py` (`frame_switch_layout`) and poured; **0
-unconnected**, no vias under parts (`layout_check_frame.py`), `MATING OK`. DRC: **8 errors**, all hole clearance at
-the USB-C J10 (the stock `USB4105-xx-A` footprint puts its NPTH pegs 0.194 / 0.259 mm from pads, under the board's
-0.26 mm rule; accepted, review decision 2), and 2 warnings (SW1 silk at the board edge, on purpose). The 30 Nov
+unconnected**, no vias under parts (`layout_check_frame.py`), `MATING OK`. DRC: **0 errors** (6 Dec). The USB-C J10
+keeps GCT's own `USB4105` land pattern, whose NPTH pegs sit 0.194 / 0.259 mm from pads (approved, review decision 2);
+`Frame/Drone_1S_Frame.kicad_dru` gives J10's own holes 0.18 mm, every other hole keeps 0.26 mm. 2 warnings (SW1 silk at the board edge, on purpose). The 30 Nov
 router output (`frame_routes.json`) is retired. Step pictures: `Frame/docs/routing/`; all four layers:
 
 ![Frame layers](Frame/docs/Drone_1S_Frame_layers.png)
@@ -474,8 +474,7 @@ router output (`frame_routes.json`) is retired. Step pictures: `Frame/docs/routi
 * Keep about 2.8 mm from a 4 mm QFN centre to a 0603 centre, or the courtyards collide.
 * Router output is not reproducible run to run: add non-copper changes without re-routing (`gen_pcb.py fc|deck silk`).
 
-**Still to do:** frame fab outputs for OSH Park 4-layer (`.G2L` / `.G3L` inner layers, stencil for the bottom) and
-the J10 hole-clearance confirmation with OSH Park.
+Frame fab outputs for OSH Park 4-layer: `fabrication/frame/` (6 Dec, with the J10 rule exception).
 
 ## Design review (30 Nov 2026)
 
@@ -495,7 +494,7 @@ Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). R
   1. **RP2350-E9:** the 100 k pull-downs on ON1-4 (R11-R14) and BOOST_EN (R19) may not hold the lines low against a
      latched Pico 2 W pad (the erratum asks for ≤ 8.2 k). Confirm for the RP2350 stepping bought; if it applies, fit
      4.7-8.2 k on the same pads (silk values change).
-  2. **J10 hole clearance** (above).
+  2. **J10 hole clearance** (above): approved; rule exception added 6 Dec.
   3. **FC P1 / P2 Samtec TMM SM:** generic KiCad footprint; the foot span (4.83 mm) is 0.07 mm longer per side than the
      pads (4.70 mm). Get Samtec's `TMM-1XX-XX-X-S-SM` land pattern and lengthen the pads if needed.
   4. **Charge current:** 2.82 A (R3 240 Ω) into the one 18650. Check the cell's charge rating, or use 470 Ω (1.44 A).

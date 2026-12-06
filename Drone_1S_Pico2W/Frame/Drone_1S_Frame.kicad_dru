@@ -1,0 +1,4 @@
+(version 1)
+(rule "J10 USB4105 pegs: GCT land pattern (review decision 2)"
+  (constraint hole_clearance (min 0.18mm))
+  (condition "A.memberOfFootprint('J10') && B.memberOfFootprint('J10')"))

@@ -10,7 +10,7 @@ per-layer PDFs. Layer sheets and 3D renders sit with each board (`<board>/docs/`
 |---|---|---|---|---|
 | Flight controller (FC) | [fc/](fc/) | `Drone_1S_FC_OSHPark.zip` (4-layer) | bottom only | **ready** (V01, 4-layer re-route 4 Dec) |
 | Qwiic deck | [qwiic_deck/](qwiic_deck/) | `Drone_1S_QwiicDeck_OSHPark.zip` | top + bottom | **ready** (V01) |
-| Frame (power board) | [frame/](frame/) | `Drone_1S_Frame_OSHPark.zip` (4-layer, 1.6 mm prototype) | top (J7) + bottom | **ready** (V01, hand-routed 5 Dec); DRC: the 8 accepted J10 hole-clearance items (stock GCT footprint; confirm with OSH Park) |
+| Frame (power board) | [frame/](frame/) | `Drone_1S_Frame_OSHPark.zip` (4-layer, 1.6 mm prototype) | top (J7) + bottom | **ready** (V01, hand-routed 5 Dec); DRC 0 errors, 0 unconnected (J10's GCT land pattern approved, rule exception in `Drone_1S_Frame.kicad_dru`) |
 
 Parts: [BOM_FC.xlsx](BOM_FC.xlsx) (FC + Qwiic deck + the frame's J5/J6 sockets), [BOM.md](BOM.md), stock passives
 [BOM_stock.md](BOM_stock.md).
