@@ -247,7 +247,8 @@ for sx in (-1, 1):
 T("CELL1", 0.25, (-16.8, 11.5), (-15.32, 11.5))                                            # -> R32 (1M) pad 1
 T("CELL2", 0.25, (13.68, 12.8), (13.68, 11.5))                                             # -> R33 (1M) pad 1 (west pad)
 Z("BAT", (-12.9, 5.49), (-11.0, 5.49), (-11.0, 6.75), (-8.9, 6.75), (-8.9, 4.5), (12.9, 4.5), (12.9, 6.5), (11.0, 6.5),
-  (11.0, 5.25), (9.4, 5.25), (9.4, 7.6), (-12.9, 7.6))                                     # the BAT bus
+  (11.0, 5.25), (9.4, 5.25), (9.4, 7.6), (-10.0, 7.6), (-10.0, 8.9), (-12.9, 8.9))        # the BAT bus (+ a tab
+#                                                                                            under it for the boost vias)
 for x in (5.3, 6.3):
     for y in (5.0, 6.0, 7.0):
         V("BAT", x, y)                                                                     # charger's bottom trunk -> bus
@@ -260,10 +261,63 @@ V("Q1P_G", -7.3, 11.7)
 T("Q1P_G", 0.25, (-7.3, 11.7), (-8.56, 10.8))                                              # -> Q3 drain
 T("Q1N_G", 0.25, (-10.44, 9.85), (-9.8, 9.2), (-6.4, 9.2), (-5.81, 9.97))                 # Q3 gate -> R30
 gvia(-13.68, 10.25, -13.68, 11.5)                                                          # R32 GND
-gvia(-11.7, 11.9, -10.44, 11.75)                                                           # Q3 source
+gvia(-8.9, 12.1, -10.44, 11.75)                                                            # Q3 source (east: the
+#                                                                                            boost BAT trunk runs below)
 # right: Q2 (rot 0, gate pin 4 at the bottom) - R29 - Q4 - R31
 T("Q2P_G", 0.25, (12.5, 6.97), (10.12, 6.97), (10.12, 9.9), (10.44, 10.5), (10.44, 10.8))
 T("Q2P_G", 0.25, (10.12, 6.97), (10.12, 6.0))
 T("Q2N_G", 0.25, (8.56, 9.85), (8.0, 9.2), (6.4, 9.2), (5.81, 9.97))                       # Q4 gate -> R31
 gvia(15.32, 10.25, 15.32, 11.5)                                                            # R33 GND
 gvia(7.3, 11.9, 8.56, 11.75)                                                               # Q4 source
+
+
+# ===================================================================================================================
+# 4. Boost U5 TPS61235P (RWL VQFN-HR-9, rotation 180, (-20.5, 45.0)): bottom row y 45.77 = VOUT (pin 9, west) and
+#    PGND (1, east); SW (2) a full-width bar at y 45.17 leaving east; VIN (3) east at y 44.53; INACT (8, = GND) west;
+#    top row y 43.85 = EN 7, FB 6, AGND 5, CC 4 (x -21.25 .. -19.75) under R11 / R12 / C19.
+#    Datasheet 11.1 / Fig. 39: inductor, input and output caps close to the IC; wide short power traces; the critical
+#    loop SW FET -> sync FET -> output caps -> PGND kept tight on the IC's layer; power and analog grounds as separate
+#    nodes joined near the IC's ground pins; bottom a large GND plane with vias.
+#    * VOUT -> C16 / C17 / C18 5V1 pads in one area down the cap column; PGND -> their GND pads in one solid area with
+#      a via grid (the frame's 5V1 column, Fig. 39's VOUT / PGND fields).
+#    * SW: pin 2 east -> L2 pad 2 in a small area, 0.3 mm clear of VIN above and PGND below at the pins.
+#    * VIN: pin 3 -> L2 pad 1 -> C15 / C14 in one BAT area. BAT arrives from the cell FETs' BAT bus on a 2.4 mm bottom
+#      trunk (x -12.9 .. -10.2; up to ~4.7 A: 2.44 A CC limit at 5.1 V from 3.0 V at ~90 %), 7 vias at the bus,
+#      12 into the BAT area beside the input caps.
+#    * CC (4) -> C19 straight up, -> R12 along the row. AGND (5) -> its own via to the plane (Fig. 39: AGND node);
+#      R12 / C19 / R11 grounds by their own vias. FB (6) -> VOUT on the far edge: via north of the pin, bottom, a via
+#      in the 5V1 area. EN (7) -> R11 (pull-down) -> Pico GP3 (BOOST_EN, pin 5) on top, round the block's west side.
+#    * INACT (8, GND) -> a via west of the IC.
+# ===================================================================================================================
+Z("5V1", (-23.0, 45.62), (-20.6, 45.62), (-20.6, 57.4), (-23.0, 57.4))                    # VOUT + output caps
+PAD_SOLID += [("U5", "1"), ("U5", "5"), ("U5", "8")] + [(c, "2") for c in ("C16", "C17", "C18")]
+Z("GND", (-20.3, 45.62), (-18.95, 45.62), (-18.6, 46.0), (-14.0, 46.0), (-14.0, 57.4), (-20.3, 57.4))   # PGND field
+for x in (-17.6, -16.4, -15.2):
+    for y in (47.0, 48.6, 50.2, 51.8, 53.4, 55.0, 56.6):
+        V("GND", x, y)
+Z("BOOST_SW", (-19.3, 45.02), (-18.75, 45.02), (-18.35, 44.7), (-12.7, 44.7), (-12.7, 45.68), (-18.35, 45.68),
+  (-18.75, 45.32), (-19.3, 45.32))                                                         # pin 2 -> L2.2
+Z("BAT", (-19.3, 41.6), (-14.25, 41.6), (-14.25, 35.95), (-12.9, 35.95), (-12.9, 34.3), (-10.2, 34.3), (-10.2, 41.6),
+  (-12.6, 41.6), (-12.6, 44.4), (-18.6, 44.4), (-18.95, 44.72), (-19.3, 44.72))            # VIN, L2.1, C14 / C15 and
+#                                                                                            the trunk's via field
+Z("BAT", (-12.9, 5.9), (-9.5, 5.9), (-9.5, 9.0), (-10.2, 9.0), (-10.2, 41.0), (-12.9, 41.0), layer="B")   # BAT trunk
+for x, y in ((-11.6, 6.3), (-11.6, 7.15), (-10.7, 7.15), (-9.8, 7.15), (-12.3, 8.3), (-11.4, 8.3), (-10.5, 8.3)):
+    V("BAT", x, y)                                                                         # bus -> trunk
+for x in (-12.15, -10.95):
+    for y in (35.2, 36.25, 37.3, 38.35, 39.4, 40.45):
+        V("BAT", x, y)                                                                     # trunk -> boost BAT area
+T("BOOST_CC", 0.25, (-19.75, 43.85), (-19.75, 40.47))                                      # CC -> C19.1
+T("BOOST_CC", 0.25, (-19.75, 40.5), (-22.2, 40.5))                                         # -> R12.1
+T("GND", 0.25, (-20.25, 43.85), (-20.25, 42.0), (-20.42, 41.5))                            # AGND -> via
+V("GND", -20.42, 41.5)
+T("5V1", 0.25, (-20.75, 43.85), (-20.75, 42.6), (-21.0, 42.2))                             # FB north -> via
+V("5V1", -21.0, 42.2)
+T("5V1", 0.25, (-21.0, 42.2), (-21.0, 47.0), (-21.6, 47.6), layer="B")                    # straight south under the IC
+V("5V1", -21.6, 47.6)                                                                      # in the 5V1 area
+T("BOOST_EN", 0.25, (-21.25, 43.85), (-21.25, 43.3), (-21.6, 42.95), (-23.4, 42.95), (-24.67, 41.7), (-24.67, 40.53))
+T("BOOST_EN", 0.25, (-24.67, 41.7), (-25.9, 41.7), (-25.9, 33.5), (-8.89, 33.5))           # -> Pico GP3 (pin 5)
+gvia(-22.6, 44.4, -21.65, 44.53, 0.25)                                                     # INACT (GND)
+for x in (-24.67, -22.2, -19.75):
+    gvia(x, 37.9, x, 38.9)                                                                 # R11 / R12 / C19 GND
+for y in (36.7, 39.7):
+    gvia(-16.6, y, -15.41, y)                                                              # C14 / C15 GND
