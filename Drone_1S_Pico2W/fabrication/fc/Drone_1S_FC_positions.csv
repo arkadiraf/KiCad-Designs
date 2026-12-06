@@ -1,0 +1,22 @@
+Ref,Val,Package,PosX,PosY,Rot,Side
+"C1","100n","C_0603_1608Metric",150.500000,-95.700000,90.000000,bottom
+"C2","100n","C_0603_1608Metric",144.000000,-95.900000,0.000000,bottom
+"C3","4.7u","C_0603_1608Metric",139.950000,-95.900000,0.000000,bottom
+"C4","100n","C_0603_1608Metric",149.500000,-105.600000,0.000000,bottom
+"C5","100n","C_0603_1608Metric",144.000000,-104.100000,180.000000,bottom
+"L1","1uH","L_0603_1608Metric",135.900000,-95.900000,0.000000,bottom
+"P1","Flow deck left (P1), male 1x10 2.00mm SMD","PinHeader_1x10_P2.00mm_Vertical_SMD_Pin1Left",150.000000,-89.000000,90.000000,bottom
+"P2","Flow deck right (P2), male 1x10 2.00mm SMD","PinHeader_1x10_P2.00mm_Vertical_SMD_Pin1Left",150.000000,-111.000000,90.000000,bottom
+"R1","4.7k","R_0603_1608Metric",158.930000,-94.000000,90.000000,bottom
+"R2","4.7k","R_0603_1608Metric",156.390000,-94.000000,90.000000,bottom
+"R3","100","R_0603_1608Metric",171.630000,-89.600000,90.000000,bottom
+"R4","100","R_0603_1608Metric",171.630000,-110.400000,-90.000000,bottom
+"R5","100","R_0603_1608Metric",137.500000,-110.400000,-90.000000,bottom
+"R6","100","R_0603_1608Metric",137.500000,-89.600000,90.000000,bottom
+"R7","10k","R_0603_1608Metric",164.850000,-89.600000,-90.000000,bottom
+"R8","1k","R_0603_1608Metric",162.300000,-89.600000,90.000000,bottom
+"U2","BMI088","Bosch_LGA-16_3x4.5mm_P0.5mm",150.000000,-100.000000,180.000000,bottom
+"U3","BMP581","Bosch_LGA-10_2x2mm_P0.5mm_BMP581",144.000000,-100.000000,0.000000,bottom
+"J1","Wurth 62001011121 header 1x10 2.00mm male (to frame J5)","PinHeader_1x10_P2.00mm_Vertical",159.000000,-85.000000,-90.000000,top
+"J2","Wurth 62001011121 header 1x10 2.00mm male (to frame J6)","PinHeader_1x10_P2.00mm_Vertical",159.000000,-115.000000,-90.000000,top
+"U1","RPi_Pico_2_W","RPi_Pico_2_W_SMD_Castellated_EdgeOnly",147.500000,-100.000000,90.000000,top
