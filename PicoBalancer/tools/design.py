@@ -210,7 +210,7 @@ BOM = [
     ("R19", "10k", "Device:R", _R, "fixed TS resistor in place of TH1 (charger temperature left out)"),
     ("C20", "1uF 25V", "Device:C", _C, "VBUS"),
     ("C21 C22", "10uF 16V", "Device:C", _C08, "PMID"),
-    ("C23 C24", "10uF 16V", "Device:C", _C08, "SYS (only load on SYS: <= 20 uF per datasheet)"),
+    ("C23 C24", "10uF 16V", "Device:C", _C08, "SYS (datasheet: 20 uF at the SYS pin; loads: STAT LED, Pico switch U7)"),
     ("C25", "10uF 16V", "Device:C", _C08, "BAT"),
     ("C26", "4.7uF 10V", "Device:C", _C, "REGN"),
     ("C27", "47nF 16V", "Device:C", _C, "BTST"),
@@ -221,14 +221,14 @@ BOM = [
     ("R36", "10k", "Device:R", _R, "STAT -> CHG_STAT (GP4) series resistor"),
     ("R20", "2.2k", "Device:R", _R, "STAT LED series"),
     # --- Pico switch: TPS22810 + slide switch + back-feed Schottky ---
-    ("U7", "TPS22810DBV", "KD_Power:TPS22810DBV", "Package_TO_SOT_SMD:SOT-23-6", "Pico VSYS switch, input BAT (user 2026-11-27), UVLO 3.30 / 2.70 V (divider R21-R23)"),
+    ("U7", "TPS22810DBV", "KD_Power:TPS22810DBV", "Package_TO_SOT_SMD:SOT-23-6", "Pico VSYS switch, input SYS (review decision 5, 6 Dec: power path; was BAT), UVLO 3.30 / 2.70 V (divider R21-R23)"),
     # Slide switch (user order 2026-11-27): NKK AS12AP (non-shorting, 3 pins 2.54 mm, body ~9.8 x 5.4 x 9.1 mm + 2.5 mm
     # actuator) or NKK SS12SDP4 (SHORTING make-before-break, 3 pins 2.54 mm, body 6.54 x 4.0 x 4.5 mm). One footprint:
     # 3 pins at 2.54 mm, 0.9 mm holes - also fits the earlier EG1218 (2.50 mm). Common = middle pin -> EN/UVLO (via R21);
-    # throws -> BAT through R34 and GND. R34 limits the SS12S make-before-break short of BAT to GND to ~4 mA.
+    # throws -> SYS through R34 and GND. R34 limits the SS12S make-before-break short of SYS to GND to ~4 mA.
     ("SW1", "SPDT slide (NKK AS12AP)", "Switch:SW_SPDT",
      "KD_Switches:SW_Slide_SPDT_3pin_P2.54mm_Vertical", "power switch on EN/UVLO"),
-    ("R34", "1k", "Device:R", _R, "slide switch BAT leg (AS12AP is non-shorting; R34 kept so a shorting switch also works)"),
+    ("R34", "1k", "Device:R", _R, "slide switch SYS leg (AS12AP is non-shorting; R34 kept so a shorting switch also works)"),
     ("C28 C29", "1uF 16V", "Device:C", _C, "TPS22810 VIN / VOUT"),
     # UVLO by population (user 2026-11-27, both options on the board). Slide switch common -> R21 -> EN/UVLO:
     #   DEFAULT (user 2026-11-27) R21 = 150k (switch -> EN), R22 = 100k (EN -> GND), R23 = 1.27M (VOUT -> EN, hysteresis):
@@ -479,11 +479,11 @@ def build_nets():
     add("CHG_LED", "D1", 2), add("CHG_STAT_OD", "D1", 1)     # LED anode 2, cathode 1
     add("CHG_STAT_OD", "R36", 1), add("CHG_STAT", "R36", 2)
     # --- Pico switch: TPS22810, slide switch, UVLO options, Schottky to VSYS ---
-    add("BAT", "U7", 1), add("GND", "U7", 2), add("EN_UVLO", "U7", 3), add("VSW", "U7", 6, 5)   # QOD to VOUT
-    add("BAT", "C28", 1), add("GND", "C28", 2)
+    add("SYS", "U7", 1), add("GND", "U7", 2), add("EN_UVLO", "U7", 3), add("VSW", "U7", 6, 5)   # QOD to VOUT
+    add("SYS", "C28", 1), add("GND", "C28", 2)
     add("VSW", "C29", 1), add("GND", "C29", 2)
     add("SW_BAT", "SW1", 1), add("SW_COM", "SW1", 2), add("GND", "SW1", 3)
-    add("BAT", "R34", 1), add("SW_BAT", "R34", 2)
+    add("SYS", "R34", 1), add("SW_BAT", "R34", 2)
     add("SW_COM", "R21", 1), add("EN_UVLO", "R21", 2)
     add("EN_UVLO", "R22", 1), add("GND", "R22", 2)
     add("VSW", "R23", 1), add("EN_UVLO", "R23", 2)

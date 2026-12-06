@@ -501,13 +501,14 @@ gvia(13.6, 41.82, 12.6, 41.82)                                                  
 
 
 # ===================================================================================================================
-# 7. Pico switch (right column): BAT -> TPS22810 U7 (SOT-23-6, (20.25, 39.1); left VIN 1 / GND 2 / EN 3, right VOUT 6 /
-#    QOD 5 (tied to VOUT) / CT 4 (NC)) -> VSW -> Schottky D2 -> VSYS (Pico pin 39). Slide switch SW1 (throws BAT via
+# 7. Pico switch (right column): SYS -> TPS22810 U7 (SOT-23-6, (20.25, 39.1); left VIN 1 / GND 2 / EN 3, right VOUT 6 /
+#    QOD 5 (tied to VOUT) / CT 4 (NC)) -> VSW -> Schottky D2 -> VSYS (Pico pin 39). Slide switch SW1 (throws SYS via
 #    R34 / GND, common -> R21 -> EN: UVLO divider R21 / R22, hysteresis R23 from VSW). VBAT_SENSE = VSW / 2 (R26 /
 #    R27, C30) -> GP28 (pin 34); power LED D3 / R25 on VSYS; user LED D4 / R35.
 #    TPS22810 datasheet 12.1: VIN / VOUT short and wide, the 1 uF VIN cap close to the pins.
-#    * BAT: the BAT bus is ringed on top by the CELL2 sense line, so it leaves on the bottom (2 vias), east past R33
-#      and north up x 17.5 (0.6 mm) to vias at R34 (SW1 leg) and at U7 / C28 (input cap at the pin).
+#    * SYS (review decision 5, 6 Dec: U7 on the charger's SYS output, so the Pico runs from USB with flat or missing
+#      cells; was BAT): 2 vias in the charger's SYS area east of C23, on the bottom east along y -41.2 and south down
+#      x 16.5 (west of the holder - pad vias), x 17.5 from y 5 (0.8 mm) to vias at R34 (SW1 leg) and at U7 / C28 (input cap at the pin).
 #    * VSW: U7 pins 5 / 6 -> D2 anode, C29, R24 in one area (wide, short); -> R23 (hysteresis) down x 24.0, and by a
 #      bottom hop under the LED row to R26 (VBAT divider top).
 #    * VSYS: D2 cathode -> Pico pin 39 (0.5 mm) north of C28 / east of the Pico's top end; -> R24 (DNP bypass) and on
@@ -517,14 +518,14 @@ gvia(13.6, 41.82, 12.6, 41.82)                                                  
 #    * VBAT_SENSE: R26 north pad -> R27 / C30 south pads round R27's east side; -> Pico pin 34 up x 14.5 past the ISENSE
 #      filters (C12 / C13).
 # ===================================================================================================================
-for x, y in ((10.4, 4.85), (11.4, 5.0)):
-    V("BAT", x, y)                                                                         # BAT bus -> bottom
-T("BAT", 0.6, (10.4, 4.85), (11.4, 5.0), (17.5, 5.0), (17.5, 36.6), layer="B")
-V("BAT", 17.5, 24.4)
-T("BAT", 0.4, (17.5, 24.4), (14.6, 24.4), (14.3, 24.12))                                    # -> R34 (SW1 leg)
-V("BAT", 17.5, 36.6)
-T("BAT", 0.6, (17.5, 36.6), (18.45, 37.55), (19.11, 38.15))                                # -> U7 VIN
-T("BAT", 0.6, (17.5, 36.6), (16.2, 35.3), (15.73, 34.78))                                  # -> C28 (VIN cap)
+for y in (-40.2, -41.2):
+    V("SYS", 7.2, y, 0.8, 0.4)                                                             # charger SYS area -> bottom
+T("SYS", 0.8, (7.2, -40.2), (7.2, -41.2), (15.5, -41.2), (16.5, -40.2), (16.5, 4.0), (17.5, 5.0), (17.5, 36.6), layer="B")
+V("SYS", 17.5, 24.4)
+T("SYS", 0.4, (17.5, 24.4), (14.6, 24.4), (14.3, 24.12))                                    # -> R34 (SW1 leg)
+V("SYS", 17.5, 36.6, 0.8, 0.4)
+T("SYS", 0.6, (17.5, 36.6), (18.45, 37.55), (19.11, 38.15))                                # -> U7 VIN
+T("SYS", 0.6, (17.5, 36.6), (16.2, 35.3), (15.73, 34.78))                                  # -> C28 (VIN cap)
 T("SW_BAT", 0.3, (14.3, 22.47), (15.4, 21.37), (19.6, 21.37), (20.25, 20.76))             # R34 -> SW1 throw
 T("SW_COM", 0.25, (20.25, 23.3), (18.6, 23.3), (18.6, 43.9), (17.4, 45.09), (16.9, 45.09), layer="B")
 V("SW_COM", 16.9, 45.09)

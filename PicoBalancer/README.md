@@ -86,7 +86,7 @@ python fusion_mcp.py view_top.py && python screenshot.py ../../docs/fusion_revie
 * **Back-feed Schottky D2** between the TPS22810 output and Pico VSYS. The Pico's own micro-USB stays usable for
   programming and cannot push current into the cells.
 * **Encoder VCC = 3V3.** The Pololu encoder pulls A/B up to its VCC, and RP2040 GPIOs are not 5 V tolerant.
-* **BAT feeds both paths:** the TPS22810 (Pico VSYS) and the TPS61235P boost take their input from BAT, after the per-cell FETs. The BQ25606 SYS pin carries only its own capacitors.
+* **Power path (review decision 5, 6 Dec):** the TPS22810 (Pico VSYS) takes its input, and the slide switch's EN leg (R34), from the BQ25606 **SYS** output, so the Pico runs from USB with the cells flat or removed, and its load is not counted as charge current (termination and the safety timer work as intended). The TPS61235P boost (motors) stays on BAT, after the per-cell FETs. VBAT_SENSE (VSW / 2) therefore reads SYS: equal to the pack voltage on battery, at least VSYSMIN 3.5 V with USB in.
 * **Boost EN** comes only from the Pico (GP3, 100 k pull-down), so motor power is off by default. MOTOR_EN (GP2) gates
   both MP6550 nSLEEP_HB pins the same way.
 * **Charger temperature left out:** TS is held in its normal window by R19 10 k (TH1 not fitted), so charging never stops for temperature.
@@ -183,7 +183,7 @@ under the Pico and the cell holders too). This gives a low-impedance ground for 
 | 4 Boost U5 | TPS61235P Fig. 39: VOUT / PGND loop on top, SW area to L2, BAT area to the input caps; BAT from the bus on a bottom trunk |
 | 5 BNO086 | decoupling at the pins, SPI on top past the antenna keep-out, crystal inside the guard |
 | 6 Motor drivers | 5V1 trunk on the bottom, OUT1 / OUT2 0.8 mm to the wire pads, IN / ISENSE / MOTOR_EN to the Pico |
-| 7 Pico switch | TPS22810 12.1: VIN / VOUT short and wide; VSW area, D2 -> VSYS (pin 39), UVLO divider, VBAT_SENSE |
+| 7 Pico switch | TPS22810 12.1: VIN / VOUT short and wide; input from the charger's SYS area (2 vias, 0.8 mm bottom run up x 16.5 / 17.5); VSW area, D2 -> VSYS (pin 39), UVLO divider, VBAT_SENSE |
 | 8 The rest | charger status, encoders and their 3V3, user LED |
 
 Current capacity (IPC-2221, 1 oz outer, about +10 C). The copper is sized for the full 3 A options; the actual limits
