@@ -7,6 +7,7 @@ Writes ../PicoBalancer.kicad_pcb (+ .kicad_pro if missing) and checks every hole
 Guides (not fabricated): Dwgs.User = holders, holder channel, Pico, encoder zone; Cmts.User = hole keep-outs.
 """
 import json
+import math
 import os
 import re
 import sys
@@ -516,6 +517,82 @@ def gnd_pours(board):
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
 
 
+def from_kicad(x, y):
+    ox, oy = to_kicad(0, 0)
+    return x - ox, y - oy
+
+
+STITCH_PITCH = 3.0          # mm grid for GND stitching vias
+STITCH_EXEMPT = {"U1", "BT1", "BT2"}   # parts that sit over the board on sockets / plastic bodies: vias allowed under them
+
+
+def stitch_vias(board):
+    """GND stitching vias (0.6 / 0.3 mm) on a STITCH_PITCH grid wherever both GND pours fully cover the via with
+    0.3 mm to spare (so the via is >= 0.55 mm from other-net copper), away from the board edge, hole keep-outs,
+    part bodies (except STITCH_EXEMPT) and other drills. Ties the top and bottom pours together for low ground
+    impedance and return current paths; the pours are refilled after."""
+    gnd = board.FindNet("GND")
+    by_layer = {}
+    for z in board.Zones():
+        if z.GetNetCode() == gnd.GetNetCode() and not z.GetIsRuleArea():
+            by_layer.setdefault(z.GetLayer(), []).append(z.GetFilledPolysList(z.GetLayer()))
+    keep = []                                            # rectangles (x0, y0, x1, y1) in board mm
+    for fp in board.GetFootprints():
+        if fp.GetReference() in STITCH_EXEMPT:
+            continue
+        bb = fp.GetBoundingBox(False)
+        a = from_kicad(bb.GetLeft() / 1e6, bb.GetTop() / 1e6)
+        b = from_kicad(bb.GetRight() / 1e6, bb.GetBottom() / 1e6)
+        keep.append((min(a[0], b[0]) - 0.3, min(a[1], b[1]) - 0.3, max(a[0], b[0]) + 0.3, max(a[1], b[1]) + 0.3))
+    k = HOLE_KEEPOUT / 2
+    for x, y in HOLES:
+        keep.append((x - k, y - k, x + k, y + k))
+    for x, y, d in CLAMP_HOLES:
+        keep.append((x - 2.5, y - 2.5, x + 2.5, y + 2.5))
+    drills = []
+    for t in board.GetTracks():
+        if t.GetClass() == "PCB_VIA":
+            p = t.GetPosition()
+            drills.append(from_kicad(p.x / 1e6, p.y / 1e6))
+    for pd in board.GetPads():
+        if pd.GetDrillSize().x > 0:
+            p = pd.GetPosition()
+            drills.append(from_kicad(p.x / 1e6, p.y / 1e6) + (pd.GetDrillSize().x / 2e6,))
+
+    def covered(x, y, r=0.6):
+        ring = [(x, y)] + [(x + r * math.cos(a), y + r * math.sin(a)) for a in [i * math.pi / 6 for i in range(12)]]
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            for px, py in ring:
+                v = pt(px, py)
+                if not any(f.Contains(v) for f in by_layer.get(layer, [])):
+                    return False
+        return True
+
+    n = 0
+    w, h = BOARD_W / 2 - 1.0, BOARD_H / 2 - 1.0
+    y = -h
+    while y <= h:
+        x = -w
+        while x <= w:
+            if (not any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in keep)
+                    and all(math.hypot(x - d[0], y - d[1]) >= 1.0 + (d[2] if len(d) > 2 else 0) for d in drills)
+                    and covered(x, y)):
+                v = pcbnew.PCB_VIA(board)
+                v.SetPosition(pt(x, y))
+                v.SetWidth(MM(0.6))
+                v.SetDrill(MM(0.3))
+                v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+                v.SetNet(gnd)
+                board.Add(v)
+                drills.append((x, y))
+                n += 1
+            x += STITCH_PITCH
+        y += STITCH_PITCH
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    print(f"stitch: {n} GND vias ({STITCH_PITCH} mm grid)")
+    return n
+
+
 def main():
     write_hole_fp()
     board = pcbnew.BOARD()
@@ -567,6 +644,7 @@ def main():
         gnd_pours(board)
     elif "place" not in sys.argv:                    # hand-routed blocks: GND pours top / bottom, all zones filled
         gnd_pours(board)
+        stitch_vias(board)
     board.Save(PCB)
     def table(name, libs, ext):
         rows = [f'  (lib (name "{n}")(type "KiCad")(uri "${{KIPRJMOD}}/../Libraries/{n}{ext}")(options "")(descr ""))'

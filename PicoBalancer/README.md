@@ -171,7 +171,9 @@ Two layers, 1.6 mm, all parts on top. **DRC (KiCad 10): 0 errors, 0 unconnected 
 per block in `docs/routing/` (pb_route_1 ... 8).
 
 Hand-routed in `tools/routes.py`, block by block, each after its datasheet layout; local copper areas (`Z()`) for the
-power nodes; GND pours on both layers.
+power nodes; GND pours on both layers, tied together by **GND stitching vias** (`gen_pcb.stitch_vias`, 0.6 / 0.3 mm on
+a 3 mm grid wherever both pours cover the via with 0.3 mm to spare, away from part bodies, hole keep-outs and the edge;
+under the Pico and the cell holders too). This gives a low-impedance ground for the motor and boost return currents.
 
 | Block | Layout |
 |---|---|
@@ -184,7 +186,9 @@ power nodes; GND pours on both layers.
 | 7 Pico switch | TPS22810 12.1: VIN / VOUT short and wide; VSW area, D2 -> VSYS (pin 39), UVLO divider, VBAT_SENSE |
 | 8 The rest | charger status, encoders and their 3V3, user LED |
 
-Current capacity (IPC-2221, 1 oz outer, about +10 C):
+Current capacity (IPC-2221, 1 oz outer, about +10 C). The copper is sized for the full 3 A options; the actual limits
+are set by parts: ICHG / ILIM for the charger, R12 (RCC) for the boost current limit, IOUT_CC = 1.244 x 100k / RCC
+(51k: 2.44 A; 41.2k: 3.0 A).
 
 | Path | Current | Copper |
 |---|---|---|
