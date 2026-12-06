@@ -18,7 +18,7 @@ import importlib
 from design import SHARED_LIBS, uid
 
 # board: gen_schematic.py [fc|deck|frame]  (fc_design.py / deck_design.py / frame_design.py)
-_NEW = {"deck": "QwiicDeck", "fc": "FC"}       # 6 Dec (review 30): SparkFun-style generators per board
+_NEW = {"deck": "QwiicDeck", "fc": "FC", "frame": "Frame"}     # 6 Dec (review 30): SparkFun-style generators per board
 if (sys.argv[1:] or ["fc"])[0] in _NEW:
     sys.exit(f"this schematic is drawn by {_NEW[(sys.argv[1:] or ['fc'])[0]]}/tools/gen_schematic.py (SparkFun style)")
 _M = importlib.import_module({"fc": "fc_design", "deck": "deck_design", "frame": "frame_design"}[(sys.argv[1:] or ["fc"])[0]])
