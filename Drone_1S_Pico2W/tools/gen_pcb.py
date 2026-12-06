@@ -2546,6 +2546,14 @@ FC_SILK = dict(labels={"U1": "", "U2": "U2 BMI088", "U3": "U3 BMP581"}, dnp=fc_d
                      ("BOTTOM", "B", [17.5, 17.5, -17.0], [5.0, -5.0, 9.5], 1.2, True, 90),
                      (("PICO 2W FC V01", "FC V01"), "B", [-21.0, -20.0, -22.0], [0.0, 0.0, 0.0], 3.0, True, 90)])   # top board name dropped: no 1.2 mm spot beside the J1 / J2 names (rule 31: not shrunk); the bottom carries it
 
+# Qwiic deck (review decisions 20 / 22, 6 Dec): J3 pins named (SparkFun Qwiic order 1 GND, 2 3V3, 3 SDA, 4 SCL) on the
+# bottom beside the connector, TOP / BOTTOM side labels (block-title size 1.2 bold, rule 31).
+DECK_SILK = dict(labels={"J3": ""}, fixed_sizes=FC_SIZES, ink_box=True,
+                 pad_labels=[("J3", 1, "GND", "B", 0.7), ("J3", 2, "3V3", "B", 0.7), ("J3", 3, "SDA", "B", 0.7),
+                             ("J3", 4, "SCL", "B", 0.7)],
+                 late=[("TOP", "F", [-5.5, 6.5, -5.5, 6.5, 2.0], [0.0, 0.0, 4.0, 4.0, 4.0], 1.2, True, 0),
+                       ("BOTTOM", "B", [7.0, 6.0, 2.5], [0.0, 0.0, 0.0], 1.2, True, 90)])
+
 
 def silk_only(which):
     """Add the hand-assembly silkscreen to a ROUTED board without re-routing it (router.py is not reproducible run to
@@ -2555,7 +2563,7 @@ def silk_only(which):
     import deck_design as dd
     d, name, outline, kw = {"fc": ("FC", fc_design.PROJECT, fc_outline_pts,
                                    dict(FC_SILK)),
-                            "deck": ("QwiicDeck", dd.PROJECT, deck_outline_pts, dict(labels={"J3": ""}))}[which]
+                            "deck": ("QwiicDeck", dd.PROJECT, deck_outline_pts, dict(DECK_SILK))}[which]
     path = os.path.join(ROOT, d, f"{name}.kicad_pcb")
     if "silkclear" not in sys.argv:                # clear in a child process: after Remove() this process's SWIG
         subprocess.run([sys.executable, __file__, which, "silk", "silkclear"], check=True)   # objects go untyped
