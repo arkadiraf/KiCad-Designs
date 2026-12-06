@@ -711,8 +711,8 @@ python3 render.py                     # docs/*.png
 <kicad python> gen_pcb.py fc silk && <kicad python> gen_pcb.py deck silk      # then bash export_fab_fc.sh fc|deck
 # Frame (stages 2-3): schematic + netlist check (+ ERC with kicad-cli 8+)
 python3 gen_schematic.py frame && kicad-cli sch export netlist -o ../build/frame_net.net ../Frame/Drone_1S_Frame.kicad_sch && python3 check_netlist.py ../build/frame_net.net frame
-# FC (stages 2-4): schematic, netlist check, place + hand routes, router, finish, fab
-python3 gen_schematic.py && kicad-cli sch export netlist -o ../build/fc_net.net ../FC/Drone_1S_FC.kicad_sch && python3 check_netlist.py ../build/fc_net.net
+# FC (stages 2-4): SparkFun-style schematic (6 Dec, review 30; KiCad 10 python), netlist check, place + hand routes, router, finish, fab
+python3 ../FC/tools/gen_schematic.py && kicad-cli sch export netlist -o ../build/fc_net.net ../FC/Drone_1S_FC.kicad_sch && python3 ../FC/tools/check_netlist.py ../build/fc_net.net
 <kicad python> gen_pcb.py fc geom && python3 router.py && <kicad python> gen_pcb.py fc finish
 bash export_fab_fc.sh
 # Frame (stage 4): hand-routed copper + pours, then the checks

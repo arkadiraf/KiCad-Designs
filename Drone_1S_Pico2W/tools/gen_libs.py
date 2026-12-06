@@ -17,6 +17,7 @@ from design import SHARED_LIBS
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 LIBDIR = os.path.normpath(os.path.join(ROOT, SHARED_LIBS))
+RAIL_LIBS = {"FC": "FC1_Power", "Frame": "Frame_Power"}
 
 sys.path.insert(0, os.path.join(LIBDIR, "tools"))
 import gen_lib  # noqa: E402  (shared library generator)
@@ -28,8 +29,11 @@ def write_tables():
     for board in ("Frame", "FC"):
         with open(os.path.join(ROOT, board, "fp-lib-table"), "w") as f:
             f.write("(fp_lib_table\n" + "\n".join(fp) + "\n)\n")
+        rails = RAIL_LIBS.get(board)                  # rail symbols of the SparkFun-style schematic (<board>/tools)
+        extra = [f'  (lib (name "{rails}")(type "KiCad")(uri "${{KIPRJMOD}}/{rails}.kicad_sym")(options "")'
+                 f'(descr "rail symbols ({board}/tools/gen_schematic.py)"))'] if rails else []
         with open(os.path.join(ROOT, board, "sym-lib-table"), "w") as f:
-            f.write("(sym_lib_table\n" + "\n".join(sym) + "\n)\n")
+            f.write("(sym_lib_table\n" + "\n".join(sym + extra) + "\n)\n")
         print(f"wrote {board}/fp-lib-table, {board}/sym-lib-table -> {rel}")
 
 
