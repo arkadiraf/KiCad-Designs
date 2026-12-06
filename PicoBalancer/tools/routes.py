@@ -496,3 +496,63 @@ V("M2_ISENSE", 12.4, 44.4)
 T("M2_ISENSE", 0.2, (12.4, 44.4), (12.6, 43.38), (11.0, 43.69), (8.89, 43.69))             # C13 -> pin 32 (GP27)
 gvia(13.6, 46.12, 12.6, 46.12)                                                             # C12 GND
 gvia(13.6, 41.82, 12.6, 41.82)                                                             # C13 GND
+
+
+# ===================================================================================================================
+# 7. Pico switch (right column): BAT -> TPS22810 U7 (SOT-23-6, (20.25, 39.1); left VIN 1 / GND 2 / EN 3, right VOUT 6 /
+#    QOD 5 (tied to VOUT) / CT 4 (NC)) -> VSW -> Schottky D2 -> VSYS (Pico pin 39). Slide switch SW1 (throws BAT via
+#    R34 / GND, common -> R21 -> EN: UVLO divider R21 / R22, hysteresis R23 from VSW). VBAT_SENSE = VSW / 2 (R26 /
+#    R27, C30) -> GP28 (pin 34); power LED D3 / R25 on VSYS; user LED D4 / R35.
+#    TPS22810 datasheet 12.1: VIN / VOUT short and wide, the 1 uF VIN cap close to the pins.
+#    * BAT: the BAT bus is ringed on top by the CELL2 sense line, so it leaves on the bottom (2 vias), east past R33
+#      and north up x 17.5 (0.6 mm) to vias at R34 (SW1 leg) and at U7 / C28 (input cap at the pin).
+#    * VSW: U7 pins 5 / 6 -> D2 anode, C29, R24 in one area (wide, short); -> R23 (hysteresis) down x 24.0, and by a
+#      bottom hop under the LED row to R26 (VBAT divider top).
+#    * VSYS: D2 cathode -> Pico pin 39 (0.5 mm) north of C28 / east of the Pico's top end; -> R24 (DNP bypass) and on
+#      down the east edge to R25.
+#    * EN_UVLO: U7 pin 3 -> R21 / R23 (north pads) over the row, -> R22 (south pad) down between R21 and R22.
+#      SW_COM: SW1 common -> bottom (x 18.6) -> R21 south pad.
+#    * VBAT_SENSE: R26 north pad -> R27 / C30 south pads round R27's east side; -> Pico pin 34 up x 14.5 past the ISENSE
+#      filters (C12 / C13).
+# ===================================================================================================================
+for x, y in ((10.4, 4.85), (11.4, 5.0)):
+    V("BAT", x, y)                                                                         # BAT bus -> bottom
+T("BAT", 0.6, (10.4, 4.85), (11.4, 5.0), (17.5, 5.0), (17.5, 36.6), layer="B")
+V("BAT", 17.5, 24.4)
+T("BAT", 0.4, (17.5, 24.4), (14.6, 24.4), (14.3, 24.12))                                    # -> R34 (SW1 leg)
+V("BAT", 17.5, 36.6)
+T("BAT", 0.6, (17.5, 36.6), (18.45, 37.55), (19.11, 38.15))                                # -> U7 VIN
+T("BAT", 0.6, (17.5, 36.6), (16.2, 35.3), (15.73, 34.78))                                  # -> C28 (VIN cap)
+T("SW_BAT", 0.3, (14.3, 22.47), (15.4, 21.37), (19.6, 21.37), (20.25, 20.76))             # R34 -> SW1 throw
+T("SW_COM", 0.25, (20.25, 23.3), (18.6, 23.3), (18.6, 43.9), (17.4, 45.09), (16.9, 45.09), layer="B")
+V("SW_COM", 16.9, 45.09)
+T("SW_COM", 0.25, (16.9, 45.09), (17.8, 45.09))                                            # -> R21 south pad
+Z("VSW", (20.55, 33.5), (21.65, 33.5), (21.65, 34.1), (26.7, 34.1), (26.7, 35.45), (22.3, 35.45), (22.3, 39.45),
+  (20.75, 39.45), (20.75, 35.0), (20.55, 35.0))                                            # U7 5/6, D2, C29, R24
+T("VSW", 0.5, (24.0, 35.4), (24.0, 45.09), (22.7, 45.09))                                  # -> R23 (hysteresis)
+T("VSW", 0.3, (24.0, 45.09), (24.6, 45.7), (24.6, 46.4))
+V("VSW", 24.6, 46.4)
+T("VSW", 0.3, (24.6, 46.4), (24.6, 51.5), (16.3, 51.5), (15.5, 50.7), layer="B")          # under the LED row
+V("VSW", 15.5, 50.7)
+T("VSW", 0.3, (15.5, 50.7), (15.5, 49.43))                                                 # -> R26 (VBAT divider)
+T("VSYS", 0.5, (18.25, 34.01), (18.25, 30.5), (14.0, 30.5), (10.6, 27.1), (10.6, 26.4), (10.1, 25.91), (8.89, 25.91))
+T("VSYS", 0.5, (18.25, 32.3), (26.2, 32.3), (26.2, 33.19))                                 # -> R24 (DNP bypass)
+T("VSYS", 0.3, (26.2, 32.3), (27.6, 32.3), (27.6, 50.3), (26.95, 50.3), (26.7, 49.83))    # -> R25 (power LED)
+T("PWR_LED", 0.25, (26.7, 47.78), (23.9, 47.66))                                           # R25 -> D3
+T("EN_UVLO", 0.25, (19.11, 40.05), (19.11, 41.6), (17.8, 42.9), (17.8, 43.44))             # -> R21
+T("EN_UVLO", 0.25, (19.11, 41.6), (22.7, 41.6), (22.7, 43.44))                             # -> R23
+T("EN_UVLO", 0.25, (19.11, 41.6), (19.03, 41.7), (19.03, 45.09), (20.25, 45.09))           # -> R22 south pad
+T("VBAT_SENSE", 0.25, (15.5, 47.78), (16.72, 47.78), (16.72, 49.43), (17.95, 49.43))       # R26 -> R27
+T("VBAT_SENSE", 0.25, (17.95, 49.43), (17.95, 50.3), (20.4, 50.3), (20.4, 49.38))          # -> C30
+T("VBAT_SENSE", 0.25, (15.5, 47.78), (14.5, 47.78), (14.5, 40.6), (13.9, 40.0), (10.4, 40.0), (9.74, 39.4),
+  (8.89, 38.61))                                                                           # -> Pico pin 34 (GP28)
+T("USER_LED_A", 0.25, (16.82, 54.1), (16.82, 55.4), (21.19, 55.4), (21.19, 54.1))         # R35 -> D4 under D4
+PAD_SOLID += [("U7", "2")]
+gvia(17.6, 39.1, 19.11, 39.1)                                                              # U7 GND
+gvia(15.73, 32.2, 15.73, 33.24)                                                            # C28
+gvia(24.6, 33.24, 23.57, 33.24)                                                            # C29
+gvia(21.47, 43.44, 20.25, 43.44)                                                           # R22
+gvia(17.95, 46.7, 17.95, 47.78)                                                            # R27
+gvia(20.4, 46.75, 20.4, 47.82)                                                             # C30
+gvia(23.6, 50.8, 23.9, 49.54)                                                              # D3
+gvia(19.31, 52.6, 19.31, 54.1)                                                             # D4
