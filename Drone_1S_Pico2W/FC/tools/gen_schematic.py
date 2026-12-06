@@ -471,8 +471,9 @@ def draw_part(sh, ref, x, y, rot, block, below=False, mirror=False, right=False)
     if two and vertical:
         x0 = x + 2.54
         y0 = y - 1.27 * (len(lines) - 1) - 0.635
-        for i, (k, t) in enumerate(lines):
-            fields.append((k, t, (x0, y0 + 2.54 * i), "left", True))
+        just = "right" if rot in (90, 180) else "left"   # KiCad flips the justification of a field turned 180 deg
+        for i, (k, t) in enumerate(lines):           # (horizontal-native parts, e.g. LEDs, drawn upright at 90 deg)
+            fields.append((k, t, (x0, y0 + 2.54 * i), just, True))
     elif two and below:                         # horizontal 2-pin part, fields under the body (a header's last row)
         y0 = by1 + 2.03
         for i, (k, t) in enumerate(lines):

@@ -653,6 +653,10 @@ def main():
             f.write("\n".join([f"({name.replace('-', '_')}", "  (version 7)"] + rows + [")"]) + "\n")
     table("fp-lib-table", ("KD_Mechanical", "KD_Power", "KD_Sensors", "KD_Modules", "KD_Connectors", "KD_Switches"), ".pretty")
     table("sym-lib-table", ("KD_Power", "KD_Sensors", "KD_Modules"), ".kicad_sym")
+    with open(os.path.join(ROOT, "sym-lib-table")) as f:            # + the schematic's generated rail symbols
+        t = f.read().rstrip().rstrip(")")
+    with open(os.path.join(ROOT, "sym-lib-table"), "w") as f:
+        f.write(t + '  (lib (name "PB_Power")(type "KiCad")(uri "${KIPRJMOD}/PB_Power.kicad_sym")(options "")(descr "rail symbols (tools/gen_schematic.py)"))\n)\n')
     if not os.path.exists(PRO):
         json.dump({"meta": {"filename": f"{PROJECT}.kicad_pro", "version": 1}, "board": {}, "sheets": [],
                    "boards": [], "libraries": {"pinned_footprint_libs": [], "pinned_symbol_libs": []}},

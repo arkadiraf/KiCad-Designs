@@ -100,9 +100,15 @@ python fusion_mcp.py view_top.py && python screenshot.py ../../docs/fusion_revie
 
 ## Schematic (stage 2)
 
-`PicoBalancer.kicad_sch` (PDF: [docs/PicoBalancer_Schematic.pdf](docs/PicoBalancer_Schematic.pdf)) is generated from
-`build_nets()` in `tools/design.py`. Every pin has a net label, there are no wires between parts, and
-`check_netlist.py` compares KiCad's netlist with `design.py`. The sheet has 94 parts and 76 nets.
+`PicoBalancer.kicad_sch` + `PicoBalancer_MCU.kicad_sch` (PDF: [docs/PicoBalancer_Schematic.pdf](docs/PicoBalancer_Schematic.pdf))
+are generated from `build_nets()` in `tools/design.py` in the **SparkFun style** (6 Dec 2026, review decision 30,
+[docs/schematic_style/SCHEMATIC_STYLE.md](../docs/schematic_style/SCHEMATIC_STYLE.md)): `tools/gen_schematic.py` (the
+shared generator) + `tools/sch_layout.py` (blocks and positions) + `tools/sch_design.py` (rails, sheet values).
+Two A3 sheets: **power path** (USB-C + BQ25606 charger, Pico switch with the VBAT divider, the two cell reverse-
+protection channels, 5V1 boost, Power Rails table) and **MCU / IMU / motors** (Pico, BNO086, user LED, MOTOR_EN
+pull-down, two MP6550 drivers with their wire pads). Wires inside blocks, global labels between them, rails as upright
+power symbols. 95 parts; `check_netlist.py`: NETLIST OK; ERC 0 errors (2 warnings: the embedded DMG2302U symbol).
+Regenerate under KiCad 10 python: `python3 tools/gen_schematic.py`, then the netlist export and `check_netlist.py`.
 
 * **New shared library parts** in `Libraries/tools/gen_lib.py`. Each land pattern is taken from its datasheet; the sources are in the docstrings.
   * Symbols: KD_Sensors:BNO086, KD_Power:MP6550, KD_Modules:RPi_Pico_W_Socket.

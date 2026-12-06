@@ -491,8 +491,8 @@ def build_nets():
     add("VSW", "R24", 1), add("VSYS", "R24", 2)
     add("VSYS", "R25", 1), add("PWR_LED", "R25", 2)
     add("PWR_LED", "D3", 2), add("GND", "D3", 1)
-    # VBAT divider from the switched rail VSW (= BAT - ~8 mV through the TPS22810 when on): no drain and no back-feed
-    # into the unpowered Pico ADC with the slide switch off (user 2026-11-27; was BAT: ~21 uA always + ~30 uA back-feed)
+    # VBAT divider on BAT (6 Dec, after U7 moved to SYS): the true cell voltage in every state, charging included;
+    # ~21 uA always, also with the slide switch off (was on VSW from 27 Nov: no drain, but VSW now follows SYS)
     add("BAT", "R26", 1), add("VBAT_SENSE", "R26", 2)
     add("VBAT_SENSE", "R27", 1), add("GND", "R27", 2)
     add("VBAT_SENSE", "C30", 1), add("GND", "C30", 2)

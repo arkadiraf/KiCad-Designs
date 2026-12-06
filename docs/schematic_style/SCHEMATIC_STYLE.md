@@ -326,8 +326,23 @@ live in `sch_layout.py`. Everything else (wires, labels, power symbols, junction
 the netlist, and `check_netlist.py` proves KiCad's netlist equals the design. Result: 85 parts on two A3 sheets, 525
 wires, 64 global labels, **0 local-label fallbacks, 0 rotated power symbols**, NETLIST OK, ERC 0 errors.
 
-The older boards (Drone_1S_Pico2W, PicoBalancer, Pico_Alvik_Adapter) still put a local label on every pin. Port them
-by copying the generator and writing a `sch_layout.py`; the design files don't change.
+**Every board is now drawn this way** (review decision 30, done 6 Dec 2026). Each keeps its netlist where it was and adds
+a `sch_design.py` adapter (rails, rail library, sheet values) and a `sch_layout.py` next to a copy of the generator:
+
+| Board | Generator | Sheets | Result |
+|---|---|---|---|
+| Pico2W_TestBoard | `tools/gen_schematic.py` (reference) | 2 x A3 | NETLIST OK, ERC 0 |
+| Pico_Alvik_Adapter | `tools/gen_schematic.py` | A4 | NETLIST OK, ERC 0 |
+| Drone FC v02 | `FC_v02/tools/gen_schematic.py` | A3 | NETLIST OK |
+| Drone FC v01 | `FC/tools/gen_schematic.py` (reads `tools/fc_design.py`) | A3 | NETLIST OK, ERC 0 errors (BMP581 SDO strap warning) |
+| Drone frame | `Frame/tools/gen_schematic.py` (`tools/frame_design.py`) | 2 x A3 (power path; ESC switches + connectors) | NETLIST OK, ERC 0 / 0 |
+| Qwiic deck | `QwiicDeck/tools/gen_schematic.py` (`tools/deck_design.py`) | A4 | NETLIST OK, ERC 0 / 0 |
+| PicoBalancer | `tools/gen_schematic.py` (`tools/design.py`) | 2 x A3 (power path; MCU / IMU / motors) | NETLIST OK, ERC 0 errors (embedded DMG2302U warning) |
+
+The PicoBalancer copy (6 Dec) is the newest: it has every option below, and the deck / FC v01 / frame copies are kept
+identical to it. The drone's old `tools/gen_schematic.py` refuses `fc`, `deck` and `frame` and points to the new ones.
+Shared blocks reuse positions: the frame and the PicoBalancer take the test board's charger, Pico switch, boost and
+BNO086 cells part for part (renumbered refs), which keeps the same circuit looking the same on every board.
 
 **How the generator applies the rules**
 
@@ -338,6 +353,7 @@ by copying the generator and writing a `sch_layout.py`; the design files don't c
 | Rails | `draw_rails`, run **last** (after global labels and local wires, so it bends around them). Symbols are never rotated. Pins of one part on the same side and rail form a group; `rail_join` wires each pin to the group (a Dijkstra search on the 1.27 mm grid, first step straight out of the pin), then `rail_tail` searches from the group's wires to a spot whose last 2.54 mm run is vertical (from below for supplies, from above for GND) and whose symbol and value text are clear. A lone pin pointing the right way takes its symbol 1.27 mm out (`rail_inline`). The search never touches another net's connection point, runs along a wire, enters a body, pin line, field text, note, label box or no-connect mark; it may cross a wire (cost 3 for a signal wire or stub, 20 for another rail's wire). Order: 2-pin parts in line first (a cap's GND right under it), then IC groups with their `decouple` caps joined before the symbol, then the rest. A join longer than the direct distance + 12.7 mm is refused (the pin gets its own symbol). `rotated power symbols: none` in the generator's summary is the check |
 | Decoupling | `decouple={"C12": "U4", ...}` per block in `sch_layout.py`: the cap's supply pin joins the IC's supply group; its GND pin keeps its own GND symbol |
 | Mirror | part option `"mirror"` in `sch_layout.py` writes `(mirror y)`; pin positions and field positions are pre-mirrored (KiCad mirrors the fields too) |
+| Field options | `"below"`: fields under the part (ICs, and horizontal 2-pin parts such as a resistor on a header's last row); `"right"`: fields right of the body (a connector whose pins point left and whose MP pin points down, e.g. the Qwiic J3) |
 | Local nets | Manhattan tree router: 2.54 mm stub from every pin, then L- or Z-shaped joins to the nearest tree point. A path is rejected if it touches any connection point of another net (pin end, stub end, label anchor, wire end), overlaps another net's wire, or ends on one; crossings are allowed; parts' bodies cost extra. Junction dots where three wire ends meet or a wire ends on another of the same net |
 | Global nets | pins of the net inside one block that lie within 30 mm of each other are wired together and get ONE label on a free 2.54 mm horizontal branch (text box checked against parts and other nets); pins farther apart get their own labels |
 | Order | every stub point is reserved first, then rails and global labels are drawn, then local nets (fewest pins first): early wires can never run through a later stub |
@@ -359,6 +375,31 @@ by copying the generator and writing a `sch_layout.py`; the design files don't c
 * A 2-pin part's body box must cover the cap plates (±2 mm across the pin axis), or a wire squeezes past the plate.
 * Place the parts so local nets route without crossings: the netlist check catches shorts, but only a look at the PDF
   catches clutter. Iterate on `sch_layout.py` with `bash check_sch.sh` (netlist + ERC + PDF) and the rendered PNG.
+
+**Lessons from porting the drone boards and the PicoBalancer (6 Dec 2026)**
+
+* Look at every block zoomed in (300 dpi crop of the PDF), not only the whole sheet: field-on-body and label-on-text
+  overlaps are invisible at sheet scale.
+* A power symbol must also clear the **pin number** printed just above a pin line (`sym_free` checks it now): a GND
+  loop over a connector's pin 1 otherwise prints "GND" over the "1".
+* **KiCad flips a field's justification when the part is turned 180 deg** (a resistor at 180, or a horizontal-native
+  part such as an LED drawn upright at 90): the generator writes `right` there so the text still starts at its anchor.
+  `"mirror"` on a 2-pin part does not move its fields off the body; shift the part instead.
+* **Series resistors on a header row:** lay them horizontally on the pin's row, at least 6.35 mm from the pin end. At
+  1.27 mm the two 2.54 mm stubs overlap and leave doubled junction dots.
+* **A pull-up on a row node** stands upright above the node; laid horizontally its rail symbol would have to turn.
+* **A high-side P-FET** reads best turned 90 deg: drain in from the left, source out right to the rail, gate down to its
+  pull-up and driver (PicoBalancer cell protection).
+* **Fans of small parts** off one side of an IC (MP6550 V3P3 / VCC / VISEN / ISET): one upright part per pin, the lowest
+  pin nearest, 10.16 mm apart (three-line capacitor fields need it; 7.62 mm overlaps). Line the connector up so its pins
+  sit level with the IC pins they take (wire pads 5 / 6 = OUT1 / OUT2).
+* A pin-1 GND or a single resistor that wants to reach the MCU from far away: give it a **small block of its own**
+  (User LED, Motor Enable) so both ends are labels instead of a long wire through the MCU's label column.
+* A value that already says `(DNP)` in the design gets it twice (the generator appends it): `sch_design.py` strips it.
+* Nets drawn as plain wires take KiCad's automatic names in the schematic; the PCB keeps the design names, so KiCad's
+  `--schematic-parity` lists them as name differences. Connectivity is what `check_netlist.py` proves.
+* One KiCad job at a time: the `kicad10` wrapper re-copies the repo into the chroot on every call, so a schematic run
+  during a release export corrupts the export.
 
 ## 8. Review checklist
 
