@@ -282,8 +282,8 @@ gvia(7.3, 11.9, 8.56, 11.75)                                                    
 #      a via grid (the frame's 5V1 column, Fig. 39's VOUT / PGND fields).
 #    * SW: pin 2 east -> L2 pad 2 in a small area, 0.3 mm clear of VIN above and PGND below at the pins.
 #    * VIN: pin 3 -> L2 pad 1 -> C15 / C14 in one BAT area. BAT arrives from the cell FETs' BAT bus on a 2.4 mm bottom
-#      trunk (x -12.9 .. -10.2; up to ~4.7 A: 2.44 A CC limit at 5.1 V from 3.0 V at ~90 %), 7 vias at the bus,
-#      12 into the BAT area beside the input caps.
+#      trunk (x -14.4 .. -11.4 below y 13; up to ~4.7 A: 2.44 A CC limit at 5.1 V from 3.0 V at ~90 %), 7 vias at the
+#      bus, 14 into the BAT area beside the input caps.
 #    * CC (4) -> C19 straight up, -> R12 along the row. AGND (5) -> its own via to the plane (Fig. 39: AGND node);
 #      R12 / C19 / R11 grounds by their own vias. FB (6) -> VOUT on the far edge: via north of the pin, bottom, a via
 #      in the 5V1 area. EN (7) -> R11 (pull-down) -> Pico GP3 (BOOST_EN, pin 5) on top, round the block's west side.
@@ -297,14 +297,17 @@ for x in (-17.6, -16.4, -15.2):
         V("GND", x, y)
 Z("BOOST_SW", (-19.3, 45.02), (-18.75, 45.02), (-18.35, 44.7), (-12.7, 44.7), (-12.7, 45.68), (-18.35, 45.68),
   (-18.75, 45.32), (-19.3, 45.32))                                                         # pin 2 -> L2.2
-Z("BAT", (-19.3, 41.6), (-14.25, 41.6), (-14.25, 35.95), (-12.9, 35.95), (-12.9, 34.3), (-10.2, 34.3), (-10.2, 41.6),
-  (-12.6, 41.6), (-12.6, 44.4), (-18.6, 44.4), (-18.95, 44.72), (-19.3, 44.72))            # VIN, L2.1, C14 / C15 and
-#                                                                                            the trunk's via field
-Z("BAT", (-12.9, 5.9), (-9.5, 5.9), (-9.5, 9.0), (-10.2, 9.0), (-10.2, 41.0), (-12.9, 41.0), layer="B")   # BAT trunk
+Z("BAT", (-19.3, 41.6), (-16.45, 41.6), (-16.45, 34.3), (-11.4, 34.3), (-11.4, 44.4), (-18.6, 44.4), (-18.95, 44.72),
+  (-19.3, 44.72))                                   # VIN, L2.1, C14 / C15 (1.8 mm west, user 6 Dec: their BAT pads right
+#                                                     above L2.1, no neck) and the trunk's via field; east edge x -11.4:
+#                                                     a 1.66 mm channel beside the Pico's left row for its wiring
+Z("BAT", (-12.9, 5.9), (-9.5, 5.9), (-9.5, 9.0), (-10.2, 9.0), (-10.2, 12.5), (-11.4, 13.7), (-11.4, 41.6),
+  (-14.4, 41.6), (-14.4, 13.4), (-12.9, 11.9), layer="B")                                  # BAT trunk (west of the
+#                                                                                            Pico's left row below y 13)
 for x, y in ((-11.6, 6.3), (-11.6, 7.15), (-10.7, 7.15), (-9.8, 7.15), (-12.3, 8.3), (-11.4, 8.3), (-10.5, 8.3)):
     V("BAT", x, y)                                                                         # bus -> trunk
-for x in (-12.15, -10.95):
-    for y in (35.2, 36.25, 37.3, 38.35, 39.4, 40.45):
+for x in (-13.8, -12.0):
+    for y in (35.0, 36.0, 37.0, 38.0, 39.0, 40.0, 41.0):
         V("BAT", x, y)                                                                     # trunk -> boost BAT area
 T("BOOST_CC", 0.25, (-19.75, 43.85), (-19.75, 40.47))                                      # CC -> C19.1
 T("BOOST_CC", 0.25, (-19.75, 40.5), (-22.2, 40.5))                                         # -> R12.1
@@ -320,7 +323,7 @@ gvia(-22.6, 44.4, -21.65, 44.53, 0.25)                                          
 for x in (-24.67, -22.2, -19.75):
     gvia(x, 37.9, x, 38.9)                                                                 # R11 / R12 / C19 GND
 for y in (36.7, 39.7):
-    gvia(-16.6, y, -15.41, y)                                                              # C14 / C15 GND
+    gvia(-18.3, y, -17.21, y)                                                              # C14 / C15 GND
 
 
 # ===================================================================================================================

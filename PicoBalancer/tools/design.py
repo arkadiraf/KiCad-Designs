@@ -663,6 +663,9 @@ for _r in ("U1 U5 L2 C14 C15 C16 C17 C18 C19 R11 R12 R10 SW1 R34 U7 D2 C28 C29 R
 for _r in "U7 D2 C28 C29 R21 R22 R23 R24 R26 R27 C30 D3 R25 R35 D4".split():   # switch block and the rows below it 2.5 mm
     _x, _y, _rot = _P[_r]                                                     # lower: room for its title under SW1
     _P[_r] = (_x, round(_y + 2.5, 3), _rot)
+for _r in ("C14", "C15"):                         # boost input caps 1.8 mm west (user 6 Dec): BAT pads right above
+    _x, _y, _rot = _P[_r]                         # L2's BAT pad (wide path), the BAT copper off the Pico's left row
+    _P[_r] = (round(_x - 1.8, 3), _y, _rot)       # (1.07 mm to C19, 2.6 mm to U5)
 
 # Pico W antenna keep-out (Pico W datasheet: no copper near the antenna): the module's last ~9 mm (antenna end, away
 # from the USB), x +-7 mm, plus 1 mm past the module end. Rule area on both copper layers: no tracks, vias, pads, pour.
