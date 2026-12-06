@@ -48,6 +48,7 @@ B = {   # key: (folder, project, layers, fab folder, docs folder, fab?, render s
     "alvik": ("Pico_Alvik_Adapter", "Pico_Alvik_Adapter", 2, "Pico_Alvik_Adapter/fabrication",
               "Pico_Alvik_Adapter/docs", False, (1500, 2400)),
 }
+ISO_ZOOM = {"pico": "0.55"}                     # long boards: zoom out the perspective views so the whole board fits
 COL = {"F.Cu": (200, 40, 40), "In1.Cu": (60, 140, 60), "In2.Cu": (200, 140, 0), "B.Cu": (40, 80, 200)}
 NAME = {"F.Cu": "top", "In1.Cu": "inner 1", "In2.Cu": "inner 2", "B.Cu": "bottom (seen from top)"}
 
@@ -146,7 +147,7 @@ def release(key, renders_only=False):
         s += f"$K pcb export pdf --mode-single -l \"{lay},Edge.Cuts\" -o {T}/d/L_{lay}.pdf {pcb} >/dev/null 2>&1\n"
     for n, a in (("top", "--side top"), ("bottom", "--side bottom"), ("iso_top", "--rotate -40,0,30 --perspective"),
                  ("iso_bottom", "--rotate 140,0,-30 --perspective")):
-        z = "0.95" if "iso" not in n else "0.9"
+        z = "0.95" if "iso" not in n else ISO_ZOOM.get(key, "0.9")
         s += (f"timeout 900 $K pcb render --quality high --background transparent --width {w} --height {h} --zoom {z} "
               f"{a} -o {T}/r/{n}.png {pcb} >/dev/null 2>&1\n")
     print(f"[{key}] kicad-cli ...", flush=True)

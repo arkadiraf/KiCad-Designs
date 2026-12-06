@@ -19,15 +19,15 @@ design doc (block diagram, circuits, pin map, mechanics, parts list, open decisi
 **Datasheets and verification:** [Materials/bom_datasheets/README.md](Materials/bom_datasheets/README.md).
 **Order check:** `python tools/verify_order.py fabrication/DigiKey_order_2026-11-27T093456.xlsx 5` compares the Digi-Key cart with the BOM. Result for the 27 Nov cart (093456): ORDER OK for 5 boards. The Pico WH comes from Mouser / Piitel. Two cart lines are Pico_Alvik_Adapter parts.
 
-## Status: stage 4, ready to order (rev 0.1)
+## Status: stage 3 redone, fab outputs to regenerate (rev 0.1)
 
 | Stage | Content | State |
 |---|---|---|
 | 0 | Folder, datasheets, outline + holes from the DXF (checked against Fusion), placement guides, BOM, design doc | **done** |
 | 1 | Decisions closed (motor, cells, TS fixed, UVLO option, placement); follow-up: BAT fuse | done |
 | 2 | Netlist in `design.py`, KD symbols/footprints (BNO086, MP6550, Pico socket, 1042, USB4235, slide switch, 1812L, wire pads), schematic | **done** |
-| 3 | Placement, silkscreen, routing (2 layers): DRC 0 violations, 0 unconnected | **done** |
-| 4 | Final review, OSH Park fab outputs (Gerbers, drill, top stencil, positions) | **done** |
+| 3 | Placement, silkscreen, routing (2 layers): reworked 5-6 Dec 2026, DRC 0 errors, 0 unconnected | **done** |
+| 4 | Final review, OSH Park fab outputs (Gerbers, drill, top stencil, positions) | to redo for the reworked board |
 
 ![stage 0 guides](docs/board_stage0.png)
 
@@ -125,20 +125,27 @@ python fusion_mcp.py view_top.py && python screenshot.py ../../docs/fusion_revie
 * **ERC (kicad-cli, KiCad 10.0.8): 0 errors, 2 warnings.** Both warnings are `lib_symbol_mismatch` for Q3/Q4: the flattened DMG2302U differs from the derived library symbol, and this is expected.
 * **Shared BQ25606 symbol changed:** the second SW pin and the second SYS pin are now passive, which removes the ERC power-output conflicts. The Drone_1S_Pico2W schematic picks this up when it is regenerated.
 
-## Placement (stage 3, first pass)
+## Placement (stage 3, reworked 5 Dec 2026)
 
-![top render](docs/render_top.png)
+![top render](docs/render/PicoBalancer_render_top.png)
 
-* **Positions:** `PLACEMENT` in `tools/design.py` follows the reviewed Fusion layout. `gen_pcb.py` loads every footprint, assigns its nets and places it.
-* **DRC (KiCad 10.0.8):** 0 violations, no courtyard overlaps. 261 unconnected items remain because nothing is routed yet.
-* **Charger:** U6 is rotated 180° so its SW, BTST, REGN and PMID pins face L1 and the PMID capacitors. The ILIM, ICHG and TS resistors and the STAT LED sit lower in the channel.
-* **IMU pull-ups R1–R7 sit under the socketed Pico.** The sockets hold the module 8.5 mm up, so the socket courtyard covers only the two socket rows. Solder R1–R7 before plugging in the Pico.
-* **Silkscreen for hand assembly** (stencil, reflow, tweezers):
-  * Every resistor and capacitor shows its value next to the part. Its reference is on F.Fab for the assembly drawing.
-  * Every other part shows its reference.
-  * Each label is placed clear of pads and other silkscreen.
-  * Diodes and LEDs get a cathode bar.
-  * Parts with 3 or more pins get a pin-1 dot, unless the footprint already has one.
+Renders with all parts: [top](docs/render/PicoBalancer_render_top.png), [bottom](docs/render/PicoBalancer_render_bottom.png),
+[iso top](docs/render/PicoBalancer_render_iso_top.png), [iso bottom](docs/render/PicoBalancer_render_iso_bottom.png).
+Placement review pictures: `docs/placement/`.
+
+* **Positions:** `PLACEMENT` in `tools/design.py`. The charger, boost and Pico-switch blocks reuse the drone frame's
+  datasheet layouts (BQ25606 Fig. 12-2, TPS61235P Fig. 39), mirrored onto the top side. USB-C at the top centre, the
+  BNO086 at the bottom centre (nearest the wheel axle), the Pico and its neighbours moved up to make room for it.
+* **Spacing (`tools/layout_check.py`):** courtyards >= 1.0 mm between parts, >= 2.0 mm from ICs; parts >= 2.5 mm and
+  MLCCs >= 3 mm from the board edge (placement guideline 20a; the holders and wire pads are exempt); nothing in the
+  Pico W antenna keep-out.
+* **MP6550 drivers** at 0 deg (nSLEEP_HB / VISEN facing up), caps by pin per the datasheet pin table, groups 2 mm in from
+  the edges; OUT1 / OUT2 have crossing-free paths to the wire pads (`docs/placement/pb_motor_paths.png`).
+* **BNO086 crystal guard** (`design.XTAL_GUARD`): top GND pour, no tracks on the bottom, a GND via fence on three sides
+  (open toward the BNO086), DRC rule `PicoBalancer.kicad_dru` (only XIN / XOUT / GND tracks inside).
+* **IMU pull-ups R1-R7 sit near the socketed Pico.** Solder them before plugging in the module.
+* **Silkscreen:** placed the frame way (values on the part's top side, silk boxes, DNP marked, block titles); designators
+  on F.Fab for the machine-assembly drawing.
 * **Keystone 1042 footprint, corrected against the drawing (rev H):**
   * Two Ø3.45 mm peg holes on the 55.20 × 16.00 mm diagonal, plus a Ø2.39 mm hole for the small peg.
   * Orientation follows the + and − moulded on the Fusion 1042P holder (checked against your screenshot): **+ at the top end (USB side), − spring at the board-centre end.** Both holders are rotated 180° on the board. Large + and − silk marks beside each contact stay visible with the holder fitted.
@@ -149,31 +156,44 @@ python fusion_mcp.py view_top.py && python screenshot.py ../../docs/fusion_revie
   * The pad rows were too close together, with centres at ±0.735 mm. They are now at **±0.865 mm**. I had misread the drawing's "0.60" (the peg hole diameter) as the gap between the rows.
   * All 16 pads now match SnapMagic's GCT_USB4235-03-C_REVA exactly. Pin order, pegs and shell slots were already right.
   * The drawing assumes a 1.0 mm board. On our 1.6 mm board the shell tabs don't come through the slots, so solder the slots from the top.
-* **3D models:** KiCad stock models on the holders, Pico sockets, BNO086 (LGA-28) and MP6550 (UQFN-12, which looks the same). The Pico module, USB4235 and slide switch have no model.
+* **3D models:** KiCad stock models, plus KD render models (`Libraries/tools/gen_3d.py`) for the Pico on its sockets, the
+  boost IC, the 1812 fuses, the USB4235 receptacle and the AS12AP slide switch.
 
 ## Options for future designs
 
 * **JST SH motor connectors (J3 / J4):** vertical BM06B-SRSS-G-TB (Mouser 306-6BSRSSGTBLPP), with footprint `Connector_JST:JST_SH_BM06B-SRSS-TB_1x06-1MP_P1.00mm_Vertical`. Pins 1–6 follow the same order as J7 / J8, and MP goes to GND. They take the Pololu 4765 cable without cutting it. Dropped on V01 in favour of soldered wires. Any already bought are spare.
 * **UART0 debug header (J6):** 1×4, 2.54 mm: GND, GP0 TX, GP1 RX, 3V3. Dropped on V01. GP0 / GP1 are spare.
 
-## Routing (stage 3)
+## Routing (stage 3, redone 5-6 Dec 2026)
 
-Two layers, 1.6 mm, all parts on top. DRC (KiCad 10.0.8) shows 0 violations and 0 unconnected items. The schematic-parity warnings are cosmetic (see Fabrication). Copper: [top](docs/cu_f.png), [bottom](docs/cu_b.png).
+Two layers, 1.6 mm, all parts on top. **DRC (KiCad 10): 0 errors, 0 unconnected items**; schematic parity: names only
+(the "/" sheet prefix, no-connect pins, the mounting holes). Copper as filled: [full board](docs/routing/pb_routed_full.png);
+per block in `docs/routing/` (pb_route_1 ... 8).
 
-* **Hand-routed in `tools/routes.py`** (power first, section by section):
-  * **USB-C:** VBUS loop and a 1.2 mm lane down the channel. D+ steps across the row gap, D− crosses on the bottom.
-  * **Charger:** a tight SW → L1 loop, caps fanned out in pin order, 0.3 mm thermal vias under U6. VSET has no copper.
-  * **Cells:** CELL+ 2 mm on both layers, the fuse into the FET drain, then one 1.2 mm BAT bus.
-  * **Boost:** the output loop runs straight across C16–C18, and the FB tie goes through a via.
-  * **Motor drivers:**
-    * 5V1 at 1 mm. The right driver is fed on the bottom along the board edge.
-    * OUT1 → M2 pad and OUT2 → M1 pad, so neither crosses. Firmware inverts the motor direction.
-    * The VISEN filter caps C12 / C13 sit at the Pico ADC pins.
-  * **Pico power path:** VSYS reaches pin 39 on the bottom.
-  * **IMU SPI:** all four lines on the top, crossing-free and with no vias, outside the antenna keep-out. MOSI moved to GP11 for this, and INT to GP15.
-* **Everything else:** `tools/router.py` (2-layer A* on a 0.2 mm grid). It treats the hand-routed copper as existing and joins the groups of each net that are still apart.
-* **GND:** a pour on both layers, plus stitching vias at the caps and pads.
-* **Pico W antenna:** copper keep-out on both layers (rule area).
+Hand-routed in `tools/routes.py`, block by block, each after its datasheet layout; local copper areas (`Z()`) for the
+power nodes; GND pours on both layers.
+
+| Block | Layout |
+|---|---|
+| 1 Charger U6 | BQ25606 12.1 / Fig. 12-2 with the frame's tuned areas (SW, PMID, SYS, BAT), 3 x 3 thermal vias |
+| 2 USB-C J5 | VBUS pairs joined over the connector, 1.5 mm lane; D+ / D- pair on the bottom; CC pull-downs mirrored |
+| 3 Cells | CELLx 2.5 mm under the holders -> fuse -> P-FET; one BAT bus between the FET groups |
+| 4 Boost U5 | TPS61235P Fig. 39: VOUT / PGND loop on top, SW area to L2, BAT area to the input caps; BAT from the bus on a bottom trunk |
+| 5 BNO086 | decoupling at the pins, SPI on top past the antenna keep-out, crystal inside the guard |
+| 6 Motor drivers | 5V1 trunk on the bottom, OUT1 / OUT2 0.8 mm to the wire pads, IN / ISENSE / MOTOR_EN to the Pico |
+| 7 Pico switch | TPS22810 12.1: VIN / VOUT short and wide; VSW area, D2 -> VSYS (pin 39), UVLO divider, VBAT_SENSE |
+| 8 The rest | charger status, encoders and their 3V3, user LED |
+
+Current capacity (IPC-2221, 1 oz outer, about +10 C):
+
+| Path | Current | Copper |
+|---|---|---|
+| VBUS (USB-C -> charger) | <= 3.2 A (ILIM) | 1.5 mm lane |
+| Charger SW / SYS / BAT | 3 A charge (ICHG 2.82 A) | areas >= 1.2 mm; BAT 9 vias + 2.0 mm bottom trunk to the bus |
+| CELLx | <= ~3 A per cell | 2.5 mm |
+| Boost input (BAT) | ~5.7 A at 5.1 V / 3 A out from 3.0 V | 4.2 mm bottom trunk, 7 + 14 vias; SW area 1.55 mm |
+| 5V1 boost -> U3 / U3 -> U4 | 3 A / 1.5 A | 1.5 mm / 1.0 mm (bottom), 4 + 2 + 2 vias |
+| Motor OUT1 / OUT2 | 1.5 A stall | 0.8 mm |
 
 ## Fabrication (OSH Park, stage 4)
 
