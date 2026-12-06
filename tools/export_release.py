@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Release outputs for the finished KiCad boards, the same set for every board (5 Dec 2026).
 
-    python3 tools/export_release.py [board ...]      (boards: testboard frame fc deck alvik; default: all)
+    python3 tools/export_release.py [board ...]      (boards: testboard frame fc deck pico alvik; default: all;
+                                                       --renders: 3D renders only)
 
 Runs kicad-cli inside the KiCad 10 chroot (`kicad10`, tools/setup_kicad10.sh) and post-processes on the host
 (pdfunite, Pillow, zip). Per board:
@@ -43,6 +44,7 @@ B = {   # key: (folder, project, layers, fab folder, docs folder, fab?, render s
            True, (2400, 1800)),
     "deck": ("Drone_1S_Pico2W/QwiicDeck", "Drone_1S_QwiicDeck", 2, "Drone_1S_Pico2W/fabrication/qwiic_deck",
              "Drone_1S_Pico2W/QwiicDeck/docs", True, (1800, 2000)),
+    "pico": ("PicoBalancer", "PicoBalancer", 2, "PicoBalancer/fabrication", "PicoBalancer/docs", True, (1500, 4200)),
     "alvik": ("Pico_Alvik_Adapter", "Pico_Alvik_Adapter", 2, "Pico_Alvik_Adapter/fabrication",
               "Pico_Alvik_Adapter/docs", False, (1500, 2400)),
 }
@@ -109,7 +111,7 @@ def layer_sheet(pdfs, title, dst):
     sheet.save(dst)
 
 
-def release(key):
+def release(key, renders_only=False):
     folder, P, nl, fab, docs, do_fab, size = B[key]
     pcb = f"/work/KiCad-Designs/{folder}/{P}.kicad_pcb"
     sch = f"/work/KiCad-Designs/{folder}/{P}.kicad_sch"
@@ -117,6 +119,8 @@ def release(key):
     cu = ["F.Cu", "In1.Cu", "In2.Cu", "B.Cu"] if nl == 4 else ["F.Cu", "B.Cu"]
     w, h = size
     s = f"rm -rf {T}; mkdir -p {T}/g {T}/s {T}/d {T}/r\n"
+    if renders_only:
+        do_fab = False
     if do_fab:
         s += (f"$K pcb drc --severity-error -o {T}/drc.rpt {pcb} >/dev/null 2>&1 || true\n"
               f"$K pcb export gerbers --layers \"{','.join(cu)},F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts\" "
@@ -134,11 +138,11 @@ def release(key):
     # assembly: hand = values on the silkscreen, machine = designators on Fab (rule 32); top + mirrored bottom
     # (black and white, scaled to the page, with the title block; machine sheets: pad outlines, DNP parts crossed out)
     opt = "--black-and-white --scale 0 --include-border-title"
-    for kind, lt, lb, ex in (("hand", "F.Mask,F.Silkscreen", "B.Mask,B.Silkscreen", ""),
+    for kind, lt, lb, ex in () if renders_only else (("hand", "F.Mask,F.Silkscreen", "B.Mask,B.Silkscreen", ""),
                              ("machine", "F.Fab", "B.Fab", "--sketch-pads-on-fab-layers --crossout-DNP-footprints-on-fab-layers")):
         s += (f"$K pcb export pdf --mode-single {opt} {ex} -l \"Edge.Cuts,{lt}\" -o {T}/d/asm_{kind}_top.pdf {pcb} >/dev/null 2>&1\n"
               f"$K pcb export pdf --mode-single --mirror {opt} {ex} -l \"Edge.Cuts,{lb}\" -o {T}/d/asm_{kind}_bot.pdf {pcb} >/dev/null 2>&1\n")
-    for lay in cu:                                   # layer sheet inputs (top view)
+    for lay in ([] if renders_only else cu):         # layer sheet inputs (top view)
         s += f"$K pcb export pdf --mode-single -l \"{lay},Edge.Cuts\" -o {T}/d/L_{lay}.pdf {pcb} >/dev/null 2>&1\n"
     for n, a in (("top", "--side top"), ("bottom", "--side bottom"), ("iso_top", "--rotate -40,0,30 --perspective"),
                  ("iso_bottom", "--rotate 140,0,-30 --perspective")):
@@ -182,16 +186,18 @@ def release(key):
                 shutil.copy(f"{H}/d/{f}", os.path.join(F, "docs", f"{P}_{f}"))
         if os.path.exists(f"{H}/d/schematic.pdf"):
             shutil.copy(f"{H}/d/schematic.pdf", os.path.join(F, "docs", f"{P}_schematic.pdf"))
-    for kind in ("hand", "machine"):
+    for kind in (() if renders_only else ("hand", "machine")):
         subprocess.run(["pdfunite", f"{H}/d/asm_{kind}_top.pdf", f"{H}/d/asm_{kind}_bot.pdf",
                         os.path.join(F, "docs", f"{P}_assembly_{kind}.pdf")], check=True)
-    layer_sheet([(lay, f"{H}/d/L_{lay}.pdf") for lay in cu], f"{P}: copper layers (top view)",
-                os.path.join(D, f"{P}_layers.png"))
+    if not renders_only:
+        layer_sheet([(lay, f"{H}/d/L_{lay}.pdf") for lay in cu], f"{P}: copper layers (top view)",
+                    os.path.join(D, f"{P}_layers.png"))
     for n in ("top", "bottom", "iso_top", "iso_bottom"):
         crop_png(f"{H}/r/{n}.png", os.path.join(D, "render", f"{P}_render_{n}.png"))
     print(f"[{key}] done: {fab}, {docs}", flush=True)
 
 
 if __name__ == "__main__":
-    for k in (sys.argv[1:] or list(B)):
-        release(k)
+    ro = "--renders" in sys.argv                       # 3D renders only (6 Dec)
+    for k in ([a for a in sys.argv[1:] if not a.startswith("--")] or list(B)):
+        release(k, ro)

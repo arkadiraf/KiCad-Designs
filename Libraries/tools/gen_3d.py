@@ -57,6 +57,19 @@ MODELS = {
     "Sullins_NPPN101BFLD_1x10": [cbox(0, 0, 20.5, 2.4, 0, 4.4, "black")] +
         [cbox(-9 + 2 * i, 0, 0.8, 0.8, 4.4, 4.41, "grey") for i in range(10)] +
         [cbox(-9 + 2 * i, 1.6 if i % 2 == 0 else -1.6, 0.6, 1.6, 0, 0.15, "gold") for i in range(10)],
+    # PicoBalancer (6 Dec): Pico W / Pico 2 W on two 1x20 female sockets (8.5 mm) through its soldered male headers
+    # (2.5 mm plastic): module bottom at z 11.0; headers at x +-8.89, pads 1 / 40 at the micro-USB end (-y)
+    "RPi_Pico_W_on_sockets": [cbox(x, 0, 2.54, 50.8, 8.5, 11.0, "black") for x in (-8.89, 8.89)] +
+        [cbox(0, 0, 21.0, 51.0, 11.0, 12.0, "pcb"), cbox(0, -24.0, 7.5, 5.6, 12.0, 14.7, "metal"),
+         cbox(0, -6.0, 7.0, 7.0, 12.0, 12.9, "black"), cbox(0, -14.5, 3.0, 2.0, 12.0, 12.8, "black"),
+         cbox(-5.0, -13.0, 3.5, 4.5, 12.0, 13.4, "white"), cbox(0, 9.5, 11.0, 10.0, 12.0, 13.6, "metal"),
+         cbox(5.5, -1.0, 2.5, 2.5, 12.0, 13.2, "grey")],
+    # Littelfuse 1812L PPTC: 4.6 x 3.4 x 1.0 mm, tinned ends along x
+    "Littelfuse_1812L": [cbox(0, 0, 3.6, 3.4, 0, 1.0, "grey")] + [cbox(sx * 2.05, 0, 0.5, 3.4, 0, 1.0, "metal") for sx in (-1, 1)],
+    # GCT USB4235-03-C vertical USB-C receptacle: shell 8.94 x 3.16 mm, 6.6 mm tall, plug opening on top
+    "GCT_USB4235_Vertical": [cbox(0, 0, 8.94, 3.16, 0, 6.6, "metal"), cbox(0, 0, 8.2, 2.4, 6.6, 6.61, "black")],
+    # NKK AS12AP subminiature slide switch (vertical, 3 pins at 2.54 mm along y): body 4.4 x 8.6 x 4.6 mm + actuator
+    "NKK_AS12AP": [cbox(0, 0, 4.4, 8.6, 0, 4.6, "black"), cbox(0, 0, 2.0, 2.0, 4.6, 7.1, "white")],
 }
 
 if __name__ == "__main__":

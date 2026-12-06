@@ -101,6 +101,24 @@ STOCK_FP = next(p for p in ("C:/Program Files/KiCad/10.0/share/kicad/footprints"
                 if os.path.isdir(p))
 
 
+# render models for the parts without a stock KiCad model (Libraries/tools/gen_3d.py, 6 Dec): ref -> (model, keep stock?)
+KD_MODELS = {"U5": ("TI_RWL0009A_VQFN-HR-9", False), "F1": ("Littelfuse_1812L", False), "F2": ("Littelfuse_1812L", False),
+             "J5": ("GCT_USB4235_Vertical", False), "SW1": ("NKK_AS12AP", False),
+             "U1": ("RPi_Pico_W_on_sockets", True)}          # U1: the module on top of the two stock socket models
+
+
+def add_models(board):
+    for fp in board.GetFootprints():
+        r = fp.GetReference()
+        if r in KD_MODELS:
+            name, keep = KD_MODELS[r]
+            m = pcbnew.FP_3DMODEL()
+            m.m_Filename = "${KIPRJMOD}/../Libraries/3dmodels/KD_3D.3dshapes/" + name + ".wrl"
+            if not keep:
+                fp.Models().clear()
+            fp.Models().push_back(m)
+
+
 def place_parts(board):
     """Load every BOM footprint (except bought-only lines), place it per design.PLACEMENT and assign pad nets."""
     netmap = {}
@@ -533,6 +551,7 @@ def main():
     text(board, "encoder connectors (on motors)", 0, 108, pcbnew.Dwgs_User, 1.2)
     # (board title: silk_pass, rule-31 size, 5 Dec)
     n_parts = place_parts(board)
+    add_models(board)
     antenna_keepout(board)
     xtal_guard(board)
     if "place" in sys.argv:                          # placement review: no copper (routes follow the new placement)
