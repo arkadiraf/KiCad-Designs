@@ -244,7 +244,7 @@ BOM = [
     ("R24", "0R (DNP)", "Device:R", _R, "D2 bypass option"),
     ("D3", "LED green 0805", "Device:LED", _LED, "power on (VSYS)"),
     ("R25", "1k", "Device:R", _R, "power LED series"),
-    ("R26 R27", "100k", "Device:R", _R, "VBAT_SENSE divider VSW / 2 -> GP28 (switched rail: no drain when off)"),
+    ("R26 R27", "100k", "Device:R", _R, "VBAT_SENSE divider BAT / 2 -> GP28 (6 Dec: on BAT for the true cell voltage in every state, ~21 uA always)"),
     ("C30", "100nF 16V", "Device:C", _C, "VBAT_SENSE filter"),
     # --- cells, connectors, mechanics ---
     # Default Keystone 1042 (not polarized, for the stock plain cells; user 2026-11-27), alternative 1042P (polarized):
@@ -493,7 +493,7 @@ def build_nets():
     add("PWR_LED", "D3", 2), add("GND", "D3", 1)
     # VBAT divider from the switched rail VSW (= BAT - ~8 mV through the TPS22810 when on): no drain and no back-feed
     # into the unpowered Pico ADC with the slide switch off (user 2026-11-27; was BAT: ~21 uA always + ~30 uA back-feed)
-    add("VSW", "R26", 1), add("VBAT_SENSE", "R26", 2)
+    add("BAT", "R26", 1), add("VBAT_SENSE", "R26", 2)
     add("VBAT_SENSE", "R27", 1), add("GND", "R27", 2)
     add("VBAT_SENSE", "C30", 1), add("GND", "C30", 2)
     # --- cells: holder -> PPTC -> P-FET (drain) -> BAT (source); N-FET enables the gate from its own cell ---

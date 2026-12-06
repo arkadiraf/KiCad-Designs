@@ -503,14 +503,16 @@ gvia(13.6, 41.82, 12.6, 41.82)                                                  
 # ===================================================================================================================
 # 7. Pico switch (right column): SYS -> TPS22810 U7 (SOT-23-6, (20.25, 39.1); left VIN 1 / GND 2 / EN 3, right VOUT 6 /
 #    QOD 5 (tied to VOUT) / CT 4 (NC)) -> VSW -> Schottky D2 -> VSYS (Pico pin 39). Slide switch SW1 (throws SYS via
-#    R34 / GND, common -> R21 -> EN: UVLO divider R21 / R22, hysteresis R23 from VSW). VBAT_SENSE = VSW / 2 (R26 /
+#    R34 / GND, common -> R21 -> EN: UVLO divider R21 / R22, hysteresis R23 from VSW). VBAT_SENSE = BAT / 2 (R26 /
 #    R27, C30) -> GP28 (pin 34); power LED D3 / R25 on VSYS; user LED D4 / R35.
 #    TPS22810 datasheet 12.1: VIN / VOUT short and wide, the 1 uF VIN cap close to the pins.
 #    * SYS (review decision 5, 6 Dec: U7 on the charger's SYS output, so the Pico runs from USB with flat or missing
 #      cells; was BAT): 2 vias in the charger's SYS area east of C23, on the bottom east along y -41.2 and south down
 #      x 16.5 (west of the holder - pad vias), x 17.5 from y 5 (0.8 mm) to vias at R34 (SW1 leg) and at U7 / C28 (input cap at the pin).
-#    * VSW: U7 pins 5 / 6 -> D2 anode, C29, R24 in one area (wide, short); -> R23 (hysteresis) down x 24.0, and by a
-#      bottom hop under the LED row to R26 (VBAT divider top).
+#    * VSW: U7 pins 5 / 6 -> D2 anode, C29, R24 in one area (wide, short); -> R23 (hysteresis) down x 24.0.
+#    * VBAT_SENSE divider top on BAT (6 Dec, true cell voltage in every state): a via in the BAT bus, 0.25 mm on the
+#      bottom down x 16.4 (between MOTOR_EN at x 14.6 and the SYS run, east of C28's GND via), x 15.5 below the SYS
+#      via (west of the SW_COM via) to R26.
 #    * VSYS: D2 cathode -> Pico pin 39 (0.5 mm) north of C28 / east of the Pico's top end; -> R24 (DNP bypass) and on
 #      down the east edge to R25.
 #    * EN_UVLO: U7 pin 3 -> R21 / R23 (north pads) over the row, -> R22 (south pad) down between R21 and R22.
@@ -533,11 +535,10 @@ T("SW_COM", 0.25, (16.9, 45.09), (17.8, 45.09))                                 
 Z("VSW", (20.55, 33.5), (21.65, 33.5), (21.65, 34.1), (26.7, 34.1), (26.7, 35.45), (22.3, 35.45), (22.3, 39.45),
   (20.75, 39.45), (20.75, 35.0), (20.55, 35.0))                                            # U7 5/6, D2, C29, R24
 T("VSW", 0.5, (24.0, 35.4), (24.0, 45.09), (22.7, 45.09))                                  # -> R23 (hysteresis)
-T("VSW", 0.3, (24.0, 45.09), (24.6, 45.7), (24.6, 46.4))
-V("VSW", 24.6, 46.4)
-T("VSW", 0.3, (24.6, 46.4), (24.6, 51.5), (16.3, 51.5), (15.5, 50.7), layer="B")          # under the LED row
-V("VSW", 15.5, 50.7)
-T("VSW", 0.3, (15.5, 50.7), (15.5, 49.43))                                                 # -> R26 (VBAT divider)
+V("BAT", 12.2, 5.5)                                                                        # BAT bus -> bottom (sense)
+T("BAT", 0.25, (12.2, 5.5), (15.0, 8.3), (16.4, 8.3), (16.4, 38.0), (15.5, 38.9), (15.5, 50.7), layer="B")   # VBAT_SENSE divider top
+V("BAT", 15.5, 50.7)
+T("BAT", 0.25, (15.5, 50.7), (15.5, 49.43))                                                # -> R26 (BAT / 2 divider)
 T("VSYS", 0.5, (18.25, 34.01), (18.25, 30.5), (14.0, 30.5), (10.6, 27.1), (10.6, 26.4), (10.1, 25.91), (8.89, 25.91))
 T("VSYS", 0.5, (18.25, 32.3), (26.2, 32.3), (26.2, 33.19))                                 # -> R24 (DNP bypass)
 T("VSYS", 0.3, (26.2, 32.3), (27.6, 32.3), (27.6, 50.3), (26.95, 50.3), (26.7, 49.83))    # -> R25 (power LED)
