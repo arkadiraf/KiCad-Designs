@@ -2183,9 +2183,9 @@ def build_deck():
             v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetNet(board.FindNet(net))
             board.Add(v)
         if "finish" in sys.argv:
-            print(f"  GND stitching vias: {stitch_vias(board, spacing=3.5)}")
+            print(f"  GND stitching vias: {stitch_vias(board, spacing=3.5, off_parts=('J1', 'J2', 'J3', 'C1'))}")   # none under parts (review 29)
             gnd_pours(board)
-    silk_pass(board, deck_outline_pts(), labels={"J3": ""})
+    silk_pass(board, deck_outline_pts(), **DECK_SILK)
     return finish(board, pcb, name)
 
 

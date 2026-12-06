@@ -22,7 +22,7 @@ FILLET = 1.0
 ROW_Y = 11.0                           # deck rows at y = +-11 (22.0 mm apart)
 THICKNESS = 1.6                        # OSH Park prototype (0.8 mm later)
 QWIIC_POS = (-7.2, 0.0)                # footprint origin, BOTTOM; opening toward the rear edge (x = -10.54), MP pads 0.46 mm in
-C1_POS = (-2.0, -2.0)                  # 3V3 decoupling, bottom, under the Qwiic 3V3 line
+C1_POS = (-1.0, -2.0)                  # 3V3 decoupling, bottom, under the Qwiic 3V3 line (6 Dec: 1 mm east, 1.35 mm courtyard gap to J3, review 31)
 
 DECK_P1 = {1: "3V3", 4: "I2C_SDA", 5: "I2C_SCL", 10: "GND"}   # left row (Crazyflie VCC_3V, SDA, SCL, GND)
 

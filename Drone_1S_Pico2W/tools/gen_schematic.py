@@ -18,6 +18,8 @@ import importlib
 from design import SHARED_LIBS, uid
 
 # board: gen_schematic.py [fc|deck|frame]  (fc_design.py / deck_design.py / frame_design.py)
+if (sys.argv[1:] or ["fc"])[0] == "deck":      # 6 Dec (review 30): the deck has its SparkFun-style generator
+    sys.exit("the Qwiic deck schematic is drawn by QwiicDeck/tools/gen_schematic.py (SparkFun style)")
 _M = importlib.import_module({"fc": "fc_design", "deck": "deck_design", "frame": "frame_design"}[(sys.argv[1:] or ["fc"])[0]])
 BOM, DATE, DNP, NO_CONNECT, PINMAP, PROJECT, REVISION, VALUES, build_nets = (
     _M.BOM, _M.DATE, _M.DNP, _M.NO_CONNECT, _M.PINMAP, _M.PROJECT, _M.REVISION, _M.VALUES, _M.build_nets)
