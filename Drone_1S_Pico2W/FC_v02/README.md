@@ -122,8 +122,9 @@ no series termination at these speeds.
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
 - [x] **Placement follows the 7 Dec schematic** (7 Dec): edge-only Pico, SW1 / R10 gone, every resistor at the Pico pad
       of its GPIO in the rows under the pad rows (2.56 mm pitch: 1.0 mm courtyard gaps), R13 under J1.6, R5 1.9 mm in
-      from the rear ear, R8 behind C9 (2 mm from U4 / U5); `layout_check.py`: flip180 none, 0 gaps < 0.5 mm, nothing
-      within 2 mm of a sensor, 0 vias under parts; DRC 0. Picture: `docs/resistor_layout_ldo_options.png`.
-- [ ] **LDO position** (user to decide): A rear corner (default) or B `LDO=mid` (row on the top cap row next to C11:
-      1V8 33.9 -> 25.1 mm air wire). Then re-route.
+      from the rear ear, R8 + R7 (SENS_EN pull-down, user 7 Dec) in a row behind C9 (2 mm from U4 / U5);
+      **LDO option B** (user 7 Dec): U6 row on the top cap row, C17 1 mm from C11 (1V8 air wire 33.9 -> 25.1 mm;
+      `LDO=rear` rebuilds the old corner position). `layout_check.py`: flip180 none, 0 gaps < 0.5 mm, nothing within
+      2 mm of a sensor, 0 vias under parts; DRC 0. Picture: `docs/placement_resistors_ldo.png`.
+- [ ] Re-route (U6 / C16 GND and the camera centre pad by hand: no automatic fan-out spot).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
