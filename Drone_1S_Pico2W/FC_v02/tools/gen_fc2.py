@@ -189,13 +189,17 @@ def build():
             p.SetDrillSize(pcbnew.VECTOR2I(mm(G.B2B["male_hole"]), mm(G.B2B["male_hole"])))
         fp.Value().SetVisible(False)
         fp.Reference().SetLayer(pcbnew.F_Fab)
+        for p in fp.Pads():          # frame GND pins: solid to the pours (7 Dec: spokes cut by the bump edge, starved)
+            if p.GetNetname() == "GND" or p.GetNumber() in ("1", "2"):
+                p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
     for ref, lib, fpn, xy, rot in BOTTOM:
         place_bottom(board, ref, lib, fpn, xy, rot)
     # SW1 BOOTSEL removed (user 7 Dec, as v01): BOOTSEL / SWD on the Pico's own button and pads; its rear -y corner is free
     add_models(board)
     silk(board)
     electrical(board)
-    return G.finish(board, PCB, D.PROJECT)
+    return G.finish(board, PCB, D.PROJECT, prune_vias=os.environ.get("PRUNE", "0") == "1")   # 7 Dec: off (it judged islands on F / B only and
+    # removed the vias feeding the In2 pour)
 
 
 # ---- silkscreen (PLACEMENT_GUIDELINES section 5, as FC v01: user 7 Dec; replaces the 4 Dec "Compact" table) ----------
@@ -398,7 +402,7 @@ def zones(board):
 #             3V3_SENS copper (In2 is the layer next to B: unfiltered 3V3 under the filtered rail would bypass L1); it
 #             crosses the y -5.47 3V3_SENS track only, at right angles.
 # Fill keeps the edge clearance itself; foreign vias get their own clearance holes.
-V3_STRIP = [(-18.0, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (12.2, -3.8), (12.2, 5.2), (-17.0, 5.2), (-17.0, 6.6), (-18.0, 6.6)]
+V3_STRIP = [(-18.0, 7.6), (13.45, 7.6), (13.45, -5.8), (8.0, -5.8), (8.0, -3.8), (12.2, -3.8), (12.2, 5.2), (-17.0, 5.2), (-17.0, 6.6), (-18.0, 6.6)]
 V3_IMU = [(-17.6, 4.6), (-16.6, 4.6), (-16.6, -5.8), (-14.0, -5.8), (-14.0, -7.4), (-17.6, -7.4)]
 
 
@@ -417,6 +421,24 @@ def v3_strip(board):
         for p in poly:
             ol.Append(VS(*p))
         board.Add(z)
+
+
+def _grown(pts_kicad, d):
+    sp = pcbnew.SHAPE_POLY_SET()
+    sp.NewOutline()
+    for x, y in pts_kicad:
+        sp.Append(mm(x), mm(y))
+    sp.Inflate(mm(d), pcbnew.CORNER_STRATEGY_CHAMFER_ALL_CORNERS, mm(0.01))
+    o = sp.Outline(0)
+    return [(pcbnew.ToMM(o.CPoint(i).x), pcbnew.ToMM(o.CPoint(i).y)) for i in range(o.PointCount())]
+
+
+def stitch_avoid(board):
+    """Polygons (KiCad mm) no stitching-via centre may enter: the In2 3V3 strips grown by via radius + 0.3, the Pico
+    test pads grown by via radius + 0.15."""
+    out = [_grown([G.to_kicad(x, y) for x, y in poly], 0.6) for poly in (V3_STRIP, V3_IMU)]
+    out += [_grown(k["pts"], 0.45) for k in pico_test_pads(board, 0.0)]
+    return out
 
 
 def router_areas():
@@ -510,10 +532,12 @@ def electrical(board):
                              "VSYS": {"width": 0.5}})  # frame -> Pico VSYS: Pico 2 W + WiFi peaks ~0.3 A (ROUTING 1.1)
         add_via_keepouts(board, GEOM)
     if "finish" in sys.argv:
-        G.import_routes(board, ROUTES)
-        if os.path.exists(ROUTES.replace("fc2_", "fc2inc_")):
-            G.import_routes(board, ROUTES.replace("fc2_", "fc2inc_"))
-        print(f"  GND stitching vias: {G.stitch_vias(board)}")
+        if not FROZEN:                        # routed in frozen steps since 7 Dec (loaded above); else the last router run
+            G.import_routes(board, ROUTES)
+        # stitching (7 Dec): not in the B parts' courtyards (vias under parts), not on the Pico test pads, not in the In2
+        # 3V3 strips (a via's clearance hole would cut the 1.0 mm IMU feed)
+        bottom = {r for r, *_ in BOTTOM}
+        print(f"  GND stitching vias: {G.stitch_vias(board, avoid=stitch_avoid(board), off_parts=bottom)}")
         zones(board)
 
 

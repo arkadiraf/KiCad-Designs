@@ -169,5 +169,12 @@ no series termination at these speeds.
         pass, frozen. Router edge margin 0.4 -> 0.5 mm (the board rule). All nets but GND connected (GND: pours);
         DRC 0 with the zones filled, vias under parts 0, no via on the Pico test pads.
         Pictures: `docs/routing_signals_top.png` (F), `docs/routing_signals_bottom.png` (B + In2, bottom view).
-  - [ ] GND pours (finish) and the silk re-run (the camera's SPI vias sit under the U5 name).
+  - [x] **GND pours** (`gen_fc2.py finish`, 7 Dec): GND pour on F / In2 / B round the copper, solid In1 plane, 80
+        stitching vias (kept out of the B courtyards, the Pico test pads and the In2 3V3 strips), J1 / J2 GND pins solid
+        to the pours. Via pruning off for this board (it judged pour islands on F / B only and removed the vias that fed
+        In2, leaving the rear half of In2 unpoured). **DRC with the project rules: 0 errors, 0 unconnected, 0 footprint
+        errors**; 18 warnings = the 0.5 mm cap values (agreed, below the 0.6 mm project minimum). The committed
+        `.kicad_pro` is now the generated one (it was a stub: KiCad would have checked against default rules).
+        Pictures: `docs/routing_layers.png` (all four layers), `docs/routing_bottom_silk.png`.
+  - [ ] Silk re-run against the copper (labels now over vias / tracks: U5 name, BOTTOM, R7 / R8 values).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
