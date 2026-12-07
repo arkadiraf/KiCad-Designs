@@ -17,7 +17,7 @@ Checks, all in `../../FC_v02/README.md`:
 | `production_oshpark/` | The zip's contents. RS-274X, no X2, Protel names. Layers: `.GTL` top, `.G2L` In1 (solid GND plane), `.G3L` In2 (3V3 / 1V8 / VSYS, signals, GND pour), `.GBL` bottom. Mask `.GTS` / `.GBS`, silk `.GTO` / `.GBO`, outline `.GKO`. Drill `.XLN`: inch, PTH + NPTH merged. |
 | `Drone_1S_FC_v02_stencil_bottom.zip` | Bottom paste (sensors, LDO, passives) + outline |
 | `Drone_1S_FC_v02_stencil_top.zip` | Top paste: only the Pico 2 W castellation pads. Only needed if the Pico is reflowed (machine assembly). |
-| `Drone_1S_FC_v02_BOM.csv` | Grouped BOM: value, designators, quantity, footprint, manufacturer / MPN, side, process (SMT reflow or hand), role. MPNs marked "suggested" are picks to confirm. |
+| `Drone_1S_FC_v02_BOM.csv` | Grouped BOM: value, designators, quantity, footprint, manufacturer, MPN, **Digi-Key part number**, source note, side, process (SMT reflow or hand), role. The Digi-Key numbers are reused from the other designs (`../BOM_DigiKey.csv`, `Pico2W_TestBoard`); see **Ordering** below for what is missing. |
 | `Drone_1S_FC_v02_CPL.csv` | Pick-and-place for an assembly service. The 35 SMD parts, all on the bottom. Centres are in mm from the board's lower-left corner (X right, Y up, seen from the top), with KiCad rotations. U1 / J1 / J2 are hand work. |
 | `Drone_1S_FC_v02_positions.csv` | The raw KiCad position file (page coordinates, both sides) |
 | `Drone_1S_FC_v02_drc.rpt` | KiCad DRC report |
@@ -26,6 +26,28 @@ Checks, all in `../../FC_v02/README.md`:
 | `docs/Drone_1S_FC_v02_pcb_{top,in1,in2,bottom}.pdf`, `docs/Drone_1S_FC_v02_schematic.pdf` | Per-layer PDFs and the schematic |
 
 Layer sheet and 3D renders: `../../FC_v02/docs/Drone_1S_FC_v02_layers.png`, `../../FC_v02/docs/render/`.
+
+## Ordering
+
+Most lines reuse a Digi-Key number from FC v01, the frame or the test board. The resistor, 100 nF and 4.7 uF numbers
+were noted there as "by pattern" or "to confirm".
+
+**Missing, look these up before ordering:**
+
+| Part | Status |
+|---|---|
+| U5 PMW3901MB-TXQT | Not at Digi-Key. Order from **LCSC C43496881**: https://www.lcsc.com/product-detail/C43496881.html |
+| U5 lens LN03-ZSZ | Confirm with LCSC that it ships with the sensor, otherwise there is no source yet. Fallback: PAW3903E1-TXQT + L214-ZSZ (EPS Global sells a 5-piece sample kit with lenses; the board takes it with pin 20 to GND). |
+| U6 TLV70218DBVR | No Digi-Key number in any design yet |
+| C9 2.2 uF >= 10 V X7R 0603 | No Digi-Key number in any design yet (suggested Murata GRM188R71A225KE15D) |
+
+**Substitutions to match the other designs:**
+
+* 100 nF: Murata GRM188R71C104KA01D (16 V X7R), as the test board.
+* 1 uF: Taiyo Yuden UMK107AB7105KA-T (50 V X7R, your pick of 2 Dec).
+* 10 uF: Murata GRM21BR61E106KA73L (25 V X5R 0805), as the frame.
+
+All of these meet or exceed the BOM values.
 
 ## Board
 
