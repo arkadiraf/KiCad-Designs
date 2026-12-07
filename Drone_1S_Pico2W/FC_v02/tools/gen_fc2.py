@@ -385,7 +385,8 @@ def zones(board):
 # pulses must not share copper with the IMU feed). Two strip polygons over the In2 GND pour (priority 1), touching only
 # at that via:
 #   V3_STRIP  trunk: from the via along +y (y 5.2-7.6) to the ToF and down the notch side to its bottom row; also the
-#             LDO input via (-16.025, 5.3) and the camera VDDIO via (-2.5, 5.4). Starts at the via (no stub to the rear,
+#             LDO input via (-16.025, 5.3) and the camera VDDIO via (-2.5, 5.4). Notch-side branch x 12.2 .. 13.6 (1.4 mm,
+#             was 2.0): room for the ToF signal vias at x 11.6 (7 Dec). Starts at the via (no stub to the rear,
 #             which also ended 0.4 mm from the edge).
 #   V3_IMU    IMU feed to the L1 input via (-14.8, -6.6) only (L1 + C4 / C2 then make 3V3_SENS): a 1.0 mm column at
 #             x -17.6 .. -16.6 below the trunk, clear of the LDO input via, then across to the L1 via. Joined to the star
@@ -393,7 +394,7 @@ def zones(board):
 #             3V3_SENS copper (In2 is the layer next to B: unfiltered 3V3 under the filtered rail would bypass L1); it
 #             crosses the y -5.47 3V3_SENS track only, at right angles.
 # Fill keeps the edge clearance itself; foreign vias get their own clearance holes.
-V3_STRIP = [(-18.0, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (11.6, -3.8), (11.6, 5.2), (-17.0, 5.2), (-17.0, 6.6), (-18.0, 6.6)]
+V3_STRIP = [(-18.0, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (12.2, -3.8), (12.2, 5.2), (-17.0, 5.2), (-17.0, 6.6), (-18.0, 6.6)]
 V3_IMU = [(-17.6, 4.6), (-16.6, 4.6), (-16.6, -5.8), (-14.0, -5.8), (-14.0, -7.4), (-17.6, -7.4)]
 
 

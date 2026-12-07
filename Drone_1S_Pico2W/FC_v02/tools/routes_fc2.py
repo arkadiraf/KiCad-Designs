@@ -238,3 +238,32 @@ T("3V3_SENS", 0.5, (-12.6, -5.47), (-20.225, -5.47), (-20.225, -4.1))
 # 0.25 mm track from its -y edge between FLOW_CS (pin 19) and the GND pins down to pin 20, whose fan-out via goes to In1
 T("GND", 0.25, (-0.5, -1.0), (-1.3, -1.8), (-1.3, -2.65))
 SERVED |= {("U5", "29")}
+
+
+# ------------------------------------------------------------------ sensor I/O via stubs (7 Dec) --------------------
+# Every used sensor I/O pin ends in a short stub and a via (user 7 Dec), so the SPI / control routing can take any layer
+# from there. BMI088: all pins already end in vias (above). Vias 0.6 / 0.3, stubs 0.2; staggered where the pin pitch
+# (0.65 / 0.7 mm) is below the via size; every via outside the sensor courtyards.
+# BMP581: the free stub ends above get their vias (MOSI / MISO / CS / SCK)
+Tb("SPI0_MOSI", W, (-7.8, 0.0), (-8.1, 0.0));                                   Vb("SPI0_MOSI", -8.1, 0.0)
+Tb("SPI0_MISO", W, (-7.6, 1.6), (-7.6, 1.9));                                   Vb("SPI0_MISO", -7.6, 1.9)
+Tb("BARO_CS", W, (-6.25, 1.8), (-6.25, 2.2));                                   Vb("BARO_CS", -6.25, 2.2)
+Tb("SPI0_SCK", W, (-6.25, -2.0), (-6.25, -2.3));                                Vb("SPI0_SCK", -6.25, -2.3)
+# TMF8829 outer column (x 9.89, toward the notch): EN / INT / MOSI / CS. INT and MOSI to a via pair at x 10.75
+# (+-0.55), EN and CS round them to x 11.6 (+-1.35); the 3V3 trunk's notch branch starts at x 12.2.
+T("SENS_EN", W, (9.89, 1.05), (10.3, 1.05), (10.6, 1.35), (11.6, 1.35));       V("SENS_EN", 11.6, 1.35)
+T("TOF_INT", W, (9.89, 0.35), (10.55, 0.35), (10.75, 0.55));                   V("TOF_INT", 10.75, 0.55)
+T("SPI1_MOSI", W, (9.89, -0.35), (10.55, -0.35), (10.75, -0.55));              V("SPI1_MOSI", 10.75, -0.55)
+T("TOF_CS", W, (9.89, -1.05), (10.3, -1.05), (10.6, -1.35), (11.6, -1.35));    V("TOF_CS", 11.6, -1.35)
+# TMF8829 inner column (x 7.81, toward the camera): MISO / SCK to x 6.95, below the VDDD (1V8) stub at y 1.05
+T("SPI1_MISO", W, (7.81, 0.35), (6.95, 0.35));                                  V("SPI1_MISO", 6.95, 0.35)
+T("SPI1_SCK", W, (7.81, -0.35), (7.35, -0.35), (7.15, -0.55), (6.95, -0.55));  V("SPI1_SCK", 6.95, -0.55)
+# PMW3901 SPI row (y -2.65, pitch 0.65): straight down, vias alternating y -3.75 / -4.65 (0.25 mm stub-to-via gaps)
+for _x, _n, _y in ((1.3, "SPI1_MOSI", -3.75), (0.65, "SPI1_SCK", -4.65), (0.0, "SPI1_MISO", -3.75),
+                   (-0.65, "FLOW_CS", -4.65)):
+    T(_n, W, (_x, -2.65), (_x, _y));                                            V(_n, _x, _y)
+# PMW3901 NRESET (pin 7, SENS_EN): straight up beside the VREG track, via below the In2 1V8 track (y 4.6)
+T("SENS_EN", W, (1.95, 2.65), (1.95, 3.75));                                    V("SENS_EN", 1.95, 3.75)
+# TMF8829 GND pin 11 (boxed in by the SCK via and pin 10): to the package's GND pad 18 (8.85, -1.6) and its fan-out via
+T("GND", W, (7.81, -1.05), (8.85, -1.6))
+SERVED |= {("U4", "11")}
