@@ -1,4 +1,4 @@
-# Drone 1S flight controller v02 (design in progress)
+# Drone 1S flight controller v02 (routed, fabrication outputs ready 7 Dec 2026)
 
 Successor of the v01 FC (`../FC/`, `../tools/fc_design.py`; v01 files and fab outputs stay as they are). v02 puts an
 **optical-flow sensor** and a **multi-zone time-of-flight sensor** on the FC itself, both on SPI, both on the bottom
@@ -132,7 +132,7 @@ no series termination at these speeds.
       `U5 PMW3901` (no 1.0 mm spot for `/PAW3903`). R7 + R8 now a pair in the bottom resistor row (pads 11 / 12).
       Capacitor / L1 values (agreed exception for this design, 7 Dec): 0.5 mm text, 0.15 stroke, vertical on the
       part's left like the resistors (rule 27), so they fit the 1.0 mm cap-row gaps. 47 labels placed cleanly. Pictures: `docs/silk_bottom.png`, `docs/silk_top.png`.
-- [ ] Re-route (user 7 Dec): 4 layers, In1 solid GND plane; F / In2 / B routed, each with a GND pour (In2 also carries
+- [x] Re-route (user 7 Dec): 4 layers, In1 solid GND plane; F / In2 / B routed, each with a GND pour (In2 also carries
       the 3V3 strip). Order per ROUTING_GUIDELINES.
   - [x] **Step 2, decoupling caps** (`routes_fc2.py`, hand copper on B): C8 -> TMF8829 VDDD (pin 14), C11 -> PMW3901 VDD
         (pin 2, under the 3V3 bar), PMW3901 VREG pin 4 -> C15 -> C14, C18 -> BMP581 VDDIO (from the pin 1 / 10 junction,
@@ -175,7 +175,7 @@ no series termination at these speeds.
         In2, leaving the rear half of In2 unpoured). **DRC with the project rules: 0 errors, 0 unconnected, 0 footprint
         errors, 0 warnings** (silk text minimum 0.5 mm for this board, user 7 Dec: the agreed cap values). The committed
         `.kicad_pro` is now the generated one (it was a stub: KiCad would have checked against default rules).
-        Pictures: `docs/routing_layers.png` (all four layers), `docs/routing_bottom_silk.png`.
+        Pictures: `docs/Drone_1S_FC_v02_layers.png` (all four layers, current), `docs/routing_bottom_silk.png`.
   - [x] Silk against the copper: approved as is by the user (7 Dec), no re-run.
   - [x] **Routing review** (`tools/routing_review.py`, against `docs/routing_guidelines/ROUTING_GUIDELINES.md`):
     - SPI stubs (rule 2): branched, not daisy-chained. Longest stub 20 mm (SPI0_MOSI to U3). At 2 ns edges a stub
@@ -207,7 +207,7 @@ no series termination at these speeds.
   - [x] **OSH Park 4-layer check** (`tools/fab_check.py`; limits 5 / 5 mil trace / space, 10 mil drill, 4 mil ring,
         15 mil copper to edge, 1 oz outer / 0.5 oz inner, 1.6 mm). 0 failures:
     - Tracks are at least 0.20 mm, and the clearance rule is 0.15 mm with 0 DRC violations.
-    - All 185 vias are 0.6 / 0.3 mm (ring 0.15). PTH holes are 0.9 mm (ring 0.225). NPTH: 4 x 2.2 mm M2 holes.
+    - All vias are 0.6 / 0.3 mm (ring 0.15): 185 at the check, 192 after the review fixes. PTH holes are 0.9 mm (ring 0.225). NPTH: 4 x 2.2 mm M2 holes.
     - Nearest copper to the outline is 0.400 mm (GND pour). The Pico pads are 0.57 mm in.
     - Mask web at least 0.20 mm (U5). Pad mask expansion 0 (0.05 on 28 pads).
     - Inner 0.5 oz copper: the In2 VSYS track (0.6 mm) carries 0.5 A at a 10 C rise, against 0.3 A needed;
@@ -219,4 +219,14 @@ no series termination at these speeds.
       eats into the 1.0 mm cap-row gaps.
     - The .kicad_pcb has no stack-up defined. OSH Park's stack-up is fixed (prepreg 0.17 mm, core 1.2 mm), so the
       file doesn't need one.
-- [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
+- [x] **Fabrication outputs** (7 Dec): `../fabrication/fc_v02/` (see its README).
+  - OSH Park 4-layer Gerber zip, bottom stencil, and a top stencil (Pico pads, only for a reflowed Pico).
+  - DRC report: 0 / 0 / 0.
+  - Assembly layouts: `docs/*_assembly_hand.pdf` (values) and `*_assembly_machine.pdf` (designators).
+  - Machine-assembly BOM + CPL: `tools/export_assembly_fc2.py`, 35 SMD parts, all on the bottom.
+  - Layer and schematic PDFs.
+  - Here: layer sheet `docs/Drone_1S_FC_v02_layers.png` and 3D renders `docs/render/Drone_1S_FC_v02_render_*.png`.
+  - Clean-up: removed the superseded renders (`docs/render/r3d_*`, `docs/render_3d_*`), the pre-routing air-wire
+    pictures (`placement_bottom`, `L1_connections`, `power_connections`) with `tools/show_l1.py`, the old schematic
+    export (the current one is in the fab docs) and `routing_layers.png` (replaced by the layer sheet).
+- [x] 1.8 V LDO part choice (from 3V3, < 150 mA): TLV70218DBV (U6).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release outputs for the finished KiCad boards, the same set for every board (5 Dec 2026).
 
-    python3 tools/export_release.py [board ...]      (boards: testboard frame fc deck pico alvik; default: all;
+    python3 tools/export_release.py [board ...]      (boards: testboard frame fc fc2 deck pico alvik; default: all;
                                                        --renders: 3D renders only)
 
 Runs kicad-cli inside the KiCad 10 chroot (`kicad10`, tools/setup_kicad10.sh) and post-processes on the host
@@ -42,6 +42,8 @@ B = {   # key: (folder, project, layers, fab folder, docs folder, fab?, render s
               "Drone_1S_Pico2W/Frame/docs", True, (2400, 2400)),
     "fc": ("Drone_1S_Pico2W/FC", "Drone_1S_FC", 4, "Drone_1S_Pico2W/fabrication/fc", "Drone_1S_Pico2W/FC/docs",
            True, (2400, 1800)),
+    "fc2": ("Drone_1S_Pico2W/FC_v02", "Drone_1S_FC_v02", 4, "Drone_1S_Pico2W/fabrication/fc_v02",
+            "Drone_1S_Pico2W/FC_v02/docs", True, (2400, 1800)),
     "deck": ("Drone_1S_Pico2W/QwiicDeck", "Drone_1S_QwiicDeck", 2, "Drone_1S_Pico2W/fabrication/qwiic_deck",
              "Drone_1S_Pico2W/QwiicDeck/docs", True, (1800, 2000)),
     "pico": ("PicoBalancer", "PicoBalancer", 2, "PicoBalancer/fabrication", "PicoBalancer/docs", True, (1500, 4200)),
