@@ -153,5 +153,15 @@ no series termination at these speeds.
         3V3_SENS copper (In2 sits next to B: unfiltered 3V3 under the filtered rail would bypass L1): a 1 mm column at
         x -17.6 .. -16.6, crossing the rail once at right angles.
   - [x] Camera centre pad U5.29: 0.25 mm track to GND pin 20 (its fan-out via). Plane fan-out: no failures.
-  - [ ] Fast lines (SPI0 / SPI1, DShot); the rest.
+  - [x] **Sensor I/O via stubs** (user 7 Dec): every used sensor pin ends in a stub + via (`routes_fc2.py`): ToF
+        EN / INT / MOSI / CS staggered at x 10.75 / 11.6 (3V3 trunk notch branch narrowed to x 12.2 .. 13.6), ToF
+        MISO / SCK at x 6.95, camera SPI row alternating y -3.75 / -4.65, camera NRESET, barometer stub ends. ToF GND
+        pin 11 (boxed in) tied to its GND pad 18. No via on the Pico 2 W underside test pads (TP1-6, SWD; checked).
+  - [x] **SPI** (7 Dec): SPI0 / SPI1 SCK, MOSI, MISO and the five CS lines by `router.py` (SCK first), all on the
+        first pass; frozen in `tools/routes_fc2_spi.json` (loaded as fixed copper after the plane fan-out, so later
+        steps keep it). Router input now carries the In2 3V3 strips (areas), the part courtyards (via keep-outs) and the
+        Pico test pads (F keep-outs). DRC 0, vias under parts 0, both 3V3 strips one piece each, fan-out complete.
+        Pictures: `docs/routing_spi_top.png` (F), `docs/routing_spi_bottom.png` (B + In2, bottom view).
+  - [ ] DShot (4 lines via R3 / R4 / R5 / R6), control / pull-ups (SENS_EN, TOF_INT, PI_INT, ON1-4, ...), UART, then
+        GND pours (finish) and the silk re-run (the camera's SPI vias sit under the U5 name).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).

@@ -245,7 +245,8 @@ SERVED |= {("U5", "29")}
 # from there. BMI088: all pins already end in vias (above). Vias 0.6 / 0.3, stubs 0.2; staggered where the pin pitch
 # (0.65 / 0.7 mm) is below the via size; every via outside the sensor courtyards.
 # BMP581: the free stub ends above get their vias (MOSI / MISO / CS / SCK)
-Tb("SPI0_MOSI", W, (-7.8, 0.0), (-8.1, 0.0));                                   Vb("SPI0_MOSI", -8.1, 0.0)
+# MOSI via below the stub end: (-23.1, 0) would sit on the Pico's underside test pad TP1 (F side)
+Tb("SPI0_MOSI", W, (-7.8, 0.0), (-8.0, -0.5), (-8.0, -1.6));                     Vb("SPI0_MOSI", -8.0, -1.6)
 Tb("SPI0_MISO", W, (-7.6, 1.6), (-7.6, 1.9));                                   Vb("SPI0_MISO", -7.6, 1.9)
 Tb("BARO_CS", W, (-6.25, 1.8), (-6.25, 2.2));                                   Vb("BARO_CS", -6.25, 2.2)
 Tb("SPI0_SCK", W, (-6.25, -2.0), (-6.25, -2.3));                                Vb("SPI0_SCK", -6.25, -2.3)
@@ -262,8 +263,9 @@ T("SPI1_SCK", W, (7.81, -0.35), (7.35, -0.35), (7.15, -0.55), (6.95, -0.55));  V
 for _x, _n, _y in ((1.3, "SPI1_MOSI", -3.75), (0.65, "SPI1_SCK", -4.65), (0.0, "SPI1_MISO", -3.75),
                    (-0.65, "FLOW_CS", -4.65)):
     T(_n, W, (_x, -2.65), (_x, _y));                                            V(_n, _x, _y)
-# PMW3901 NRESET (pin 7, SENS_EN): straight up beside the VREG track, via below the In2 1V8 track (y 4.6)
-T("SENS_EN", W, (1.95, 2.65), (1.95, 3.75));                                    V("SENS_EN", 1.95, 3.75)
+# PMW3901 NRESET (pin 7, SENS_EN): up beside the VREG track, via below the In2 1V8 track (y 4.6)
+# (via 0.35 mm left of the pin column: 0.48 mm from the Pico's SWD test pads above it on F; y 3.65 off the courtyard)
+T("SENS_EN", W, (1.95, 2.65), (1.95, 3.3), (1.6, 3.65));                       V("SENS_EN", 1.6, 3.65)
 # TMF8829 GND pin 11 (boxed in by the SCK via and pin 10): to the package's GND pad 18 (8.85, -1.6) and its fan-out via
 T("GND", W, (7.81, -1.05), (8.85, -1.6))
 SERVED |= {("U4", "11")}

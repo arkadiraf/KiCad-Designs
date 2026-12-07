@@ -356,6 +356,10 @@ def add_models(board):
             fp.Models().push_back(m)
 
 
+# routing steps already done by router.py and checked (tools/<file>, copied from build/fc2_routes.json): fixed copper
+FROZEN = [f for f in ("routes_fc2_spi.json",) if os.path.exists(os.path.join(HERE, f))]
+
+
 PLANES = ("GND",)               # stack-up (user 3 Dec): F / In2 / B = 3 routing layers, In1 = the one GND plane; 3V3 routed
 G.GEOM_IN2 = True                # router.py (from Pico2W_TestBoard) routes F / In2 / B
 
@@ -415,6 +419,38 @@ def v3_strip(board):
         board.Add(z)
 
 
+def router_areas():
+    """The In2 3V3 strips as router copper areas (router.py "areas"): obstacles for every other net (7 Dec: the first
+    SPI run cut the IMU feed in two)."""
+    return [{"net": "3V3", "layer": "I", "pts": [list(G.to_kicad(x, y)) for x, y in poly]} for poly in (V3_STRIP, V3_IMU)]
+
+
+def pico_test_pads(board, grow=0.25):
+    """F keep-outs for the router: the Pico 2 W's bare underside test pads (TP1-TP6, SWD; drawn on U1's F.Fab) sit on
+    the board's F mask, so no F track under them (7 Dec: the first SPI run crossed TP1, TP4-6 and SWD)."""
+    out = []
+    u1 = board.FindFootprintByReference("U1")
+    for g in u1.GraphicalItems():
+        if g.GetLayer() != pcbnew.F_Fab or g.GetClass() == "PCB_TEXT":
+            continue
+        bb = g.GetBoundingBox()
+        x0, y0, x1, y1 = (pcbnew.ToMM(v) for v in (bb.GetLeft(), bb.GetTop(), bb.GetRight(), bb.GetBottom()))
+        if x1 - x0 < 3 and y1 - y0 < 3:
+            x0, y0, x1, y1 = x0 - grow, y0 - grow, x1 + grow, y1 + grow
+            out.append({"pts": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "layers": ["F"]})
+    return out
+
+
+def add_via_keepouts(board, path):
+    """No router via inside a part courtyard (layout_check 'vias under parts'; 7 Dec: one SPI0_MISO via under the
+    BMI088): router.py reads "via_keepouts" [x0, y0, x1, y1] KiCad mm and grows them by the via radius, so shrink by it
+    to match the check (via centre outside the courtyard)."""
+    import json
+    js = json.load(open(path))
+    js["via_keepouts"] = [[x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3] for x0, y0, x1, y1 in courtyards(board)]
+    json.dump(js, open(path, "w"))
+
+
 def courtyards(board):
     out = []
     for fp in board.GetFootprints():
@@ -446,8 +482,19 @@ def electrical(board):
     # plane nets: a via beside every SMD pad (Bosch pads already escaped by hand are skipped)
     skip = {(r, p) for r in ("U2", "U3") for n_, conns in nets.items() for (rr, p) in conns if rr == r}
     skip |= getattr(R, "SERVED", set())               # GND pads already given a hand via
-    nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board))
+    tps = [(k["pts"][0][0], k["pts"][0][1], k["pts"][2][0], k["pts"][2][1]) for k in pico_test_pads(board, 0.15)]
+    nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board) + tps)
     print(f"  plane fan-out: {nv} vias, failed {failed}")
+    # frozen router steps (committed, so a later step does not re-route them: router.py is not reproducible), in order;
+    # after the fan-out, so its GND vias land where the router saw them
+    for f in FROZEN:
+        G.import_routes(board, os.path.join(HERE, f))
+        print(f"  frozen routes: {f}")
+    bad = [f"{t.GetNetname()} ({pcbnew.ToMM(t.GetPosition().x) - 150:.2f}, {100 - pcbnew.ToMM(t.GetPosition().y):.2f})"
+           for t in board.GetTracks() if t.GetClass() == "PCB_VIA"
+           for x0, y0, x1, y1 in tps
+           if x0 - 0.3 < pcbnew.ToMM(t.GetPosition().x) < x1 + 0.3 and y0 - 0.3 < pcbnew.ToMM(t.GetPosition().y) < y1 + 0.3]
+    print(f"  vias on Pico test pads (0.15 mm margin): {bad or 'none'}")
     if "inc" in sys.argv:                     # incremental: the stored routes become fixed copper, route the misses
         G.import_routes(board, ROUTES)
         G.BUILD = BUILD
@@ -456,10 +503,11 @@ def electrical(board):
         return
     if "geom" in sys.argv:
         G.BUILD = BUILD
-        G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0,
+        G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0, areas=router_areas(), keepouts=pico_test_pads(board),
                       widths={"signal": 0.2},        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
                       extra={"1V8": {"width": 0.25},   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
                              "3V3": {"width": 0.3}})   # routed now (no 3V3 plane): ToF ~117 mA peaks; 0.35 mm pads
+        add_via_keepouts(board, GEOM)
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)
         if os.path.exists(ROUTES.replace("fc2_", "fc2inc_")):
