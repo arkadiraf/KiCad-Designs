@@ -146,6 +146,8 @@ no series termination at these speeds.
         0.5 mm In2 track at the via only) to the L1 input, so the ToF's ~117 mA ranging pulses share no copper with the
         IMU / barometer supply. C4 - L1 - C2 3V3_SENS bar 0.3 -> 0.8 mm. DRC 0 with the zones filled (the old In2 edge
         error went with the trunk's rear stub).
-  - [ ] Camera centre pad (U5.29) GND by hand (no fan-out spot); power paths (1V8 C11 -> C8, 3V3_SENS to U2 / U3);
+  - [x] **1V8 rail** (user 7 Dec): U6 VOUT -> C17 -> C11 -> PMW3901 VDD on B, then a 0.4 mm In2 track under the 3V3
+        trunk (y 4.6, via to via) to the C8 -> TMF8829 VDDD column (load < 110 mA). 1V8 fully connected, DRC 0.
+  - [ ] Camera centre pad (U5.29) GND by hand (no fan-out spot); power paths (3V3_SENS to U2 / U3);
         fast lines (SPI0 / SPI1, DShot); the rest.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).

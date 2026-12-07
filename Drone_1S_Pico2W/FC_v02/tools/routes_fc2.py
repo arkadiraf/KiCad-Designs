@@ -214,3 +214,13 @@ T("3V3_SENS", 0.8, (-12.6, -5.47), (-8.2, -5.47))
 T("3V3_SENS", 0.25, (-6.7, -0.5), (-7.6, -1.4), (-7.6, -3.6), (-8.2, -4.2), (-8.2, -4.3), layer="I")
 V("3V3_SENS", -8.2, -4.3)
 T("3V3_SENS", 0.25, (-8.2, -4.3), (-8.2, -5.47))
+
+
+# ------------------------------------------------------------------ 1V8 rail (routing step 1, power, 7 Dec) ---------
+# U6 VOUT -> C17 -> C11 -> PMW3901 VDD (above) and on to the TMF8829 VDDD cap C8. On B the camera's 3V3 (pin 3) and
+# VREG (pin 4 -> C15 -> C14) copper lies between, so In2, under the 3V3 trunk (trunk edge y 5.2; track edge 4.8, the
+# fill keeps 0.25): a via on the camera's 1V8 bar (y 4.6) to a via on the C8 -> pin 14 column (x 5.475), 1.9 mm below
+# C8. Load < 110 mA (ToF VDDD + camera VDD): 0.4 mm on the 0.5 oz inner layer (ROUTING 1.1: 0.39 mm per 0.5 A).
+V("1V8", -4.8, 4.6)
+T("1V8", 0.4, (-4.8, 4.6), (5.475, 4.6), layer="I")
+V("1V8", 5.475, 4.6)
