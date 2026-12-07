@@ -357,7 +357,7 @@ def add_models(board):
 
 
 # routing steps already done by router.py and checked (tools/<file>, copied from build/fc2_routes.json): fixed copper
-FROZEN = [f for f in ("routes_fc2_spi.json",) if os.path.exists(os.path.join(HERE, f))]
+FROZEN = [f for f in ("routes_fc2_spi.json", "routes_fc2_dshot.json", "routes_fc2_ctrl.json") if os.path.exists(os.path.join(HERE, f))]
 
 
 PLANES = ("GND",)               # stack-up (user 3 Dec): F / In2 / B = 3 routing layers, In1 = the one GND plane; 3V3 routed
@@ -506,7 +506,8 @@ def electrical(board):
         G.export_geom(board, nets, GEOM, power=D.POWER_NETS, planes=PLANES, grid=0.1, diag=0.0, areas=router_areas(), keepouts=pico_test_pads(board),
                       widths={"signal": 0.2},        # 0.65 / 0.7 mm-pitch ToF + flow pads (as the frame QFNs)
                       extra={"1V8": {"width": 0.25},   # < 110 mA; 0.4 cannot enter the TMF8829 VDDD pad
-                             "3V3": {"width": 0.3}})   # routed now (no 3V3 plane): ToF ~117 mA peaks; 0.35 mm pads
+                             "3V3": {"width": 0.3},    # routed now (no 3V3 plane): ToF ~117 mA peaks; 0.35 mm pads
+                             "VSYS": {"width": 0.5}})  # frame -> Pico VSYS: Pico 2 W + WiFi peaks ~0.3 A (ROUTING 1.1)
         add_via_keepouts(board, GEOM)
     if "finish" in sys.argv:
         G.import_routes(board, ROUTES)

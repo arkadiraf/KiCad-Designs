@@ -161,7 +161,13 @@ no series termination at these speeds.
         first pass; frozen in `tools/routes_fc2_spi.json` (loaded as fixed copper after the plane fan-out, so later
         steps keep it). Router input now carries the In2 3V3 strips (areas), the part courtyards (via keep-outs) and the
         Pico test pads (F keep-outs). DRC 0, vias under parts 0, both 3V3 strips one piece each, fan-out complete.
-        Pictures: `docs/routing_spi_top.png` (F), `docs/routing_spi_bottom.png` (B + In2, bottom view).
-  - [ ] DShot (4 lines via R3 / R4 / R5 / R6), control / pull-ups (SENS_EN, TOF_INT, PI_INT, ON1-4, ...), UART, then
-        GND pours (finish) and the silk re-run (the camera's SPI vias sit under the U5 name).
+  - [x] **VSYS** (7 Dec, by hand): J2.5 / J2.6 -> In2 0.6 mm along the -y edge (y -13.6 inside the J2 bump, -12.4
+        past it) and up the rear edge (x -25.5) -> via under Pico pad 39. The router's shortest path ran beside the BMI088
+        and under the L1 / 3V3_SENS row; this one keeps >= 4 mm from every sensor.
+  - [x] **DShot + control** (7 Dec): DShot 1-4 through R3-R6 (`routes_fc2_dshot.json`), then the pull-up 3V3 ends,
+        SENS_EN, PI_INT, TOF_INT, IMU_INT_GYR, ON1-4, CHG_PG, BOOST_EN, UART0 (`routes_fc2_ctrl.json`), all first
+        pass, frozen. Router edge margin 0.4 -> 0.5 mm (the board rule). All nets but GND connected (GND: pours);
+        DRC 0 with the zones filled, vias under parts 0, no via on the Pico test pads.
+        Pictures: `docs/routing_signals_top.png` (F), `docs/routing_signals_bottom.png` (B + In2, bottom view).
+  - [ ] GND pours (finish) and the silk re-run (the camera's SPI vias sit under the U5 name).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).

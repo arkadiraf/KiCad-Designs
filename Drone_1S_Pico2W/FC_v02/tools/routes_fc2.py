@@ -269,3 +269,18 @@ T("SENS_EN", W, (1.95, 2.65), (1.95, 3.3), (1.6, 3.65));                       V
 # TMF8829 GND pin 11 (boxed in by the SCK via and pin 10): to the package's GND pad 18 (8.85, -1.6) and its fan-out via
 T("GND", W, (7.81, -1.05), (8.85, -1.6))
 SERVED |= {("U4", "11")}
+
+
+# ------------------------------------------------------------------ VSYS (routing step 1, power, 7 Dec) -------------
+# Frame J2.5 / J2.6 -> Pico VSYS (pad 39, rear +y corner): by hand, kept away from the sensors (the router's shortest path
+# ran on In2 beside the BMI088, under C1 and the L1 / 3V3_SENS row: VSYS is the frame's battery / boost rail).
+# In2 (next to the In1 GND plane) along the -y edge and up the rear edge (x -25.5,
+# >= 4 mm from the BMP581 and its caps) to a via under pad 39, F up into the pad. Pico 2 W + WiFi peaks ~0.3 A: 0.6 mm on
+# the 0.5 oz inner layer (ROUTING 1.1: 0.39 mm per 0.5 A).
+# Inside the J2 bump the run sits on y -13.6 (0.4 mm above the J2 pads, below the R7 / R8 row: R7's GND pad keeps its
+# fan-out via), then steps up to y -12.4 past the bump corner.
+T("VSYS", 0.6, (1.0, -15.0), (1.0, -13.6), (-12.6, -13.6), (-13.8, -12.4), (-25.5, -12.4), (-25.5, 6.6), (-24.09, 7.2),
+  layer="I")
+T("VSYS", 0.6, (-1.0, -15.0), (-1.0, -13.6), layer="I")
+V("VSYS", -24.09, 7.2)
+T("VSYS", 0.6, (-24.09, 7.2), (-24.09, 8.6), layer="F")
