@@ -148,7 +148,7 @@ def TL(net, w, *pts):
 # courtyard; F under the Pico, where the edge-only footprint has no copper)
 if _LDO_MID:
     T("3V3", W3, (-16.47, 8.6), (-17.6, 8.6), (-17.6, 7.3), layer="F");       V("3V3", -17.6, 7.3)
-    T("3V3", 0.5, (-17.6, 7.3), (-18.9, 7.3), layer="I")       # star: the IMU feed (gen_fc2.V3_IMU) joins here only
+    T("3V3", 0.5, (-17.6, 7.3), (-18.6, 7.3), (-18.6, 4.3), (-17.1, 4.3), layer="I")   # star: IMU feed (gen_fc2.V3_IMU) joins here only
 else:
     T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                   V("3V3", -16.47, 7.3)
 # 1.8 V LDO U6 (routing step 2, decoupling, 7 Dec): drawn round the U6 centre, so it follows LDO=mid / rear.
@@ -224,3 +224,17 @@ T("3V3_SENS", 0.25, (-8.2, -4.3), (-8.2, -5.47))
 V("1V8", -4.8, 4.6)
 T("1V8", 0.4, (-4.8, 4.6), (5.475, 4.6), layer="I")
 V("1V8", 5.475, 4.6)
+
+
+# ------------------------------------------------------------------ 3V3_SENS rail (routing step 1, power, 7 Dec) ----
+# L1 out -> C4 (bulk) -> each sensor's cap (ROUTING 14b: the rail lands on the cap, the cap then feeds the pin):
+#   up to C1 pad 1 (BMI088 VDD, pin 3), clear of the IMU_CS_GYR via (-11.3, -2.4);
+#   along y -5.47 to C18 pad 1 (BMP581 VDDIO; the x -19 column carries it on to pins 1 / 10 and C3).
+# Load a few mA (IMU ~5 mA, barometer < 1 mA): 0.5 mm, low impedance after the L1 filter.
+T("3V3_SENS", 0.5, (-12.6, -5.47), (-12.6, -1.0), (-13.94, -0.3), (-13.94, 0.5))
+T("3V3_SENS", 0.5, (-12.6, -5.47), (-20.225, -5.47), (-20.225, -4.1))
+
+# PMW3901 centre pad 29 (GND, 1.9 x 2.4: below the fan-out's via-grid size, and no stub spot past the pad ring): a
+# 0.25 mm track from its -y edge between FLOW_CS (pin 19) and the GND pins down to pin 20, whose fan-out via goes to In1
+T("GND", 0.25, (-0.5, -1.0), (-1.3, -1.8), (-1.3, -2.65))
+SERVED |= {("U5", "29")}

@@ -148,6 +148,10 @@ no series termination at these speeds.
         error went with the trunk's rear stub).
   - [x] **1V8 rail** (user 7 Dec): U6 VOUT -> C17 -> C11 -> PMW3901 VDD on B, then a 0.4 mm In2 track under the 3V3
         trunk (y 4.6, via to via) to the C8 -> TMF8829 VDDD column (load < 110 mA). 1V8 fully connected, DRC 0.
-  - [ ] Camera centre pad (U5.29) GND by hand (no fan-out spot); power paths (3V3_SENS to U2 / U3);
-        fast lines (SPI0 / SPI1, DShot); the rest.
+  - [x] **3V3_SENS rail** (7 Dec): L1 -> C4 -> up to C1 (BMI088 VDD) and along y -5.47 to C18 (BMP581; the x -19
+        column on to pins 1 / 10 and C3), 0.5 mm; each lands on its cap. The In2 IMU feed (`V3_IMU`) moved off the B
+        3V3_SENS copper (In2 sits next to B: unfiltered 3V3 under the filtered rail would bypass L1): a 1 mm column at
+        x -17.6 .. -16.6, crossing the rail once at right angles.
+  - [x] Camera centre pad U5.29: 0.25 mm track to GND pin 20 (its fan-out via). Plane fan-out: no failures.
+  - [ ] Fast lines (SPI0 / SPI1, DShot); the rest.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
