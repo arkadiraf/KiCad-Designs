@@ -136,7 +136,7 @@ for _sx in (1, -1):
 # the strip, short 0.3 mm drops on B to its pins and caps.
 W3 = 0.3
 # 1.8 V LDO row position: rear corner (default) or LDO=mid (gen_fc2._LDO: on the top cap row, C17 1 mm behind C11)
-_LDO_MID = os.environ.get("LDO", "rear") == "mid"
+_LDO_MID = os.environ.get("LDO", "mid") == "mid"        # user 7 Dec: option B
 _lx, _ly = (8.575, -2.2) if _LDO_MID else (0.0, 0.0)          # shift from the rear row (U6 at (-21, 9.5))
 
 

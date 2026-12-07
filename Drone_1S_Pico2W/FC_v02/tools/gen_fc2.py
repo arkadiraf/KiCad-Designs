@@ -71,7 +71,7 @@ def ROW_X(k, mid):
 
 
 _RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU      # top row on y 7.3 with the flow camera row (user 3 Dec)
-LDO = os.environ.get("LDO", "rear")
+LDO = os.environ.get("LDO", "mid")              # user 7 Dec: option B (mid); LDO=rear rebuilds option A
 # C17 courtyard (0.775 half-width) 1.0 mm behind C11's (x -7.05): centre x = -7.05 - 1.0 - 0.775 - 3.6
 _LDO = (BMP_C[0], 9.5) if LDO == "rear" else (round(_px - 6.275 - 0.775 - 1.0 - 0.775 - 3.6, 3), _RT)
 BOTTOM = [
@@ -124,12 +124,14 @@ BOTTOM = [
     # -y row (pads 1-20): pad 1 at x -26.63, pad k at -26.63 + 2.54 (k - 1)
     ("R5", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(4), -9.7), 270),          # DSHOT3 series, GP2 (pad 4); 1.9 mm
                                                                                   # in from the row: 0.6 mm from the rear ear's edge at y -11.6
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(11), _RY2), 270),          # SENS_EN pull-down, GP8 (pad 11)
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(20), _RY2), 270),          # DSHOT2 series, GP15 (pad 20)
     # TOF_INT pull-up (not a Pico line any more: polled). Front of U4 (INT pad 4 is mid front column) leaves no room for
     # 2 mm to the ToF before the notch, the top row ends at C14; so behind C9 in the bottom row: 1.0 mm from C9, 2.15 mm
     # from U4, 0.2 mm below the row for 2.07 mm to the flow camera U5
     ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx - 4.675, _RB - 0.2), 90),
+    # SENS_EN pull-down in R8's row (user 7 Dec), 1.0 mm behind it: between Pico GP8 (pad 11, x -1.23), the camera's
+    # NRESET and the ToF EN; 2.07 mm from U5 like R8
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx - 4.675 - 2.55, _RB - 0.2), 270),
 ]
 
 
