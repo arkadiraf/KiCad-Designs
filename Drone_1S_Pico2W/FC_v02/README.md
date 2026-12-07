@@ -141,6 +141,11 @@ no series termination at these speeds.
         GND pin 2 + C16 pad 2 to one hand via (the fan-out had no spot), VOUT -> C17 -> C11. Already there: C1, C3, C5 /
         C6 / C7 / C9 / C10, C12 / C13. Cap GND pads: plane fan-out vias to In1. DRC 0, vias under parts 0.
         Picture: `docs/routing_decoupling.png` (bottom view, B blue, In2 orange).
+  - [x] **3V3 star + wider 3V3_SENS** (user 7 Dec): the In2 3V3 strip is split at the Pico 3V3 via (-17.6, 7.3) into the
+        trunk (`V3_STRIP`: ToF top / bottom, camera VDDIO, LDO input) and a separate IMU feed (`V3_IMU`, joined by a
+        0.5 mm In2 track at the via only) to the L1 input, so the ToF's ~117 mA ranging pulses share no copper with the
+        IMU / barometer supply. C4 - L1 - C2 3V3_SENS bar 0.3 -> 0.8 mm. DRC 0 with the zones filled (the old In2 edge
+        error went with the trunk's rear stub).
   - [ ] Camera centre pad (U5.29) GND by hand (no fan-out spot); power paths (1V8 C11 -> C8, 3V3_SENS to U2 / U3);
         fast lines (SPI0 / SPI1, DShot); the rest.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).

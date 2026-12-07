@@ -131,7 +131,7 @@ for _sx in (1, -1):
 
 
 # ------------------------------------------------------------------ 3V3 feed (user 3 Dec) ---------------------------
-# 3V3 trunk = a 3V3 copper strip on In2 (gen_fc2.V3_STRIP, 2.0-2.4 mm, over the In2 GND pour): a via of another net
+# 3V3 trunk = 3V3 copper strips on In2 (gen_fc2.V3_STRIP ToF / camera / LDO, V3_IMU to L1: a star at the Pico via; 2.0-2.4 mm, over the In2 GND pour): a via of another net
 # only cuts a ~1.1 mm hole and >= 0.9 mm stays (0.3 A needs ~0.3 mm on 0.5 oz inner copper). Each load: one via into
 # the strip, short 0.3 mm drops on B to its pins and caps.
 W3 = 0.3
@@ -148,6 +148,7 @@ def TL(net, w, *pts):
 # courtyard; F under the Pico, where the edge-only footprint has no copper)
 if _LDO_MID:
     T("3V3", W3, (-16.47, 8.6), (-17.6, 8.6), (-17.6, 7.3), layer="F");       V("3V3", -17.6, 7.3)
+    T("3V3", 0.5, (-17.6, 7.3), (-18.9, 7.3), layer="I")       # star: the IMU feed (gen_fc2.V3_IMU) joins here only
 else:
     T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                   V("3V3", -16.47, 7.3)
 # 1.8 V LDO U6 (routing step 2, decoupling, 7 Dec): drawn round the U6 centre, so it follows LDO=mid / rear.
@@ -204,8 +205,9 @@ T("FLOW_VREG", W3, (0.0, 2.65), (0.0, 4.0), (0.975, 4.975), (0.975, 6.525), (3.2
 T("1V8", 0.25, (7.81, 1.05), (6.7, 1.05), (5.475, 2.275), (5.475, 6.525))
 # BMP581 VDDIO pin 1 -> C18: from the pin 1 / 10 junction at (-19.0, -1.0) down the +x side, as C3 goes up
 T("3V3_SENS", 0.25, (-19.0, -1.0), (-19.0, -4.1), (-20.225, -4.1))
-# 3V3_SENS bar on the C4 / L1 / C2 row (pads 1 all on y -5.47): C4 bulk - L1 out - C2
-T("3V3_SENS", W3, (-12.6, -5.47), (-8.2, -5.47))
+# 3V3_SENS bar on the C4 / L1 / C2 row (pads 1 all on y -5.47): C4 bulk - L1 out - C2; 0.8 mm (user 7 Dec: wider L1 ->
+# 3V3_SENS path; pad height 0.9, 0.7 mm to the 3V3 / GND pads below)
+T("3V3_SENS", 0.8, (-12.6, -5.47), (-8.2, -5.47))
 # BMI088 VDDIO pin 11 -> C2: pin 11's escape via (-6.7, -0.5) is on the signal side, boxed by the SPI escapes on B, so
 # In2 (GND pour there; 3V3 strip is elsewhere) down past the MOSI via to a via above C2 (an exception to "no via between
 # pin and cap", ROUTING 14a: C2 sits below the IMU, the signal row is between)

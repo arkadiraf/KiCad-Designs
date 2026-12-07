@@ -381,27 +381,35 @@ def zones(board):
         board.Add(z)
 
 
-# 3V3 trunk on In2 (user 3 Dec): one strip polygon over the In2 GND pour (priority 1): main run along +y (y 5.2-7.6)
-# from the LDO past the Pico 3V3 pad to the ToF, branch down to the L1 via, branch down the notch side to the ToF's
-# bottom row. Fill keeps the edge clearance itself; foreign vias get their own clearance holes.
-V3_STRIP = [(-24.5, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (11.6, -3.8), (11.6, 5.2),
-            (-13.8, 5.2), (-13.8, -7.6), (-15.8, -7.6), (-15.8, 5.2), (-24.5, 5.2)]
+# 3V3 on In2 (user 3 Dec), split into a star at the Pico 3V3 via (-17.6, 7.3) (user 7 Dec: the ToF's ~117 mA ranging
+# pulses must not share copper with the IMU feed). Two strip polygons over the In2 GND pour (priority 1), touching only
+# at that via:
+#   V3_STRIP  trunk: from the via along +y (y 5.2-7.6) to the ToF and down the notch side to its bottom row; also the
+#             LDO input via (-16.025, 5.3) and the camera VDDIO via (-2.5, 5.4). Starts at the via (no stub to the rear,
+#             which also ended 0.4 mm from the edge).
+#   V3_IMU    IMU feed: from the via to the rear, down past the barometer and across to the L1 input via (-14.8, -6.6)
+#             only (L1 + C4 / C2 then make 3V3_SENS). 0.3 mm from the trunk (zones may not overlap); joined to the via by a
+#             0.5 mm In2 track (routes_fc2.py).
+# Fill keeps the edge clearance itself; foreign vias get their own clearance holes.
+V3_STRIP = [(-18.0, 7.6), (13.6, 7.6), (13.6, -5.8), (8.0, -5.8), (8.0, -3.8), (11.6, -3.8), (11.6, 5.2), (-17.0, 5.2), (-17.0, 6.6), (-18.0, 6.6)]
+V3_IMU = [(-19.6, 7.6), (-18.3, 7.6), (-18.3, -5.8), (-14.0, -5.8), (-14.0, -7.4), (-19.6, -7.4)]
 
 
 def v3_strip(board):
-    z = pcbnew.ZONE(board)
-    z.SetLayer(pcbnew.In2_Cu)
-    z.SetNet(board.FindNet("3V3"))
-    z.SetAssignedPriority(1)
-    z.SetLocalClearance(mm(0.25))
-    z.SetMinThickness(mm(0.25))
-    z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-    z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
-    ol = z.Outline()
-    ol.NewOutline()
-    for p in V3_STRIP:
-        ol.Append(VS(*p))
-    board.Add(z)
+    for poly in (V3_STRIP, V3_IMU):
+        z = pcbnew.ZONE(board)
+        z.SetLayer(pcbnew.In2_Cu)
+        z.SetNet(board.FindNet("3V3"))
+        z.SetAssignedPriority(1)
+        z.SetLocalClearance(mm(0.25))
+        z.SetMinThickness(mm(0.25))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for p in poly:
+            ol.Append(VS(*p))
+        board.Add(z)
 
 
 def courtyards(board):
