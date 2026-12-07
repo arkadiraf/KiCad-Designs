@@ -18,8 +18,8 @@ rails as power symbols; `docs/schematic_style/SCHEMATIC_STYLE.md`).
 
 **Review (30 Nov 2026):** pin map, footprints and fab outputs verified. v1.8 adds the review's to-dos: **R1 470 Ω in
 D1/TX** (the Nano ESP32 has 499 Ω), the hand-assembly silkscreen (header pin names, pin-1 dots, values), a second via
-on each power net, courtyard gaps ≥ 1.9 mm and the redrawn schematic. Details:
-[../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md), sections 4 and 5.
+on each power net, courtyard gaps ≥ 1.9 mm and the redrawn schematic. All review items for this board are closed
+(review file retired 7 Dec, in git history).
 
 ![Board render](docs/render/Pico_Alvik_Adapter_render_top.png)
 

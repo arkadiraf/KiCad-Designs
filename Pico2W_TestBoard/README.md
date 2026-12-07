@@ -128,7 +128,7 @@ Identical to the FC (`Drone_1S_Pico2W/tools/fc_design.py`) wherever the FC uses 
 
 ## Design review of 30 Nov 2026: what applies here
 
-From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision numbers from its section 5):
+Decision numbers from the 30 Nov review (its file was retired on 7 Dec and is in git history; the open items are kept here):
 
 | Review item | This board |
 |---|---|
@@ -145,6 +145,7 @@ From [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md) (decision 
 | 28 ESC pad order (verified on the frame, ESC below) | the ESC sits on top here, seat mirrored: **re-check + S - - on the real ESC before soldering** |
 | PRPC header drawing (section 11) | ESC seat holes 1.0 mm / pads 1.7 mm = the recommended layout; the + post carries the ESC current soldered at both ends (< 1 mOhm) |
 | Clean-up (dangling vias) | checked after routing (DRC) |
+| 31 parts packed too tightly | charger block spread (1 Dec); **open:** the other blocks listed by `tools/layout_check.py` before the next re-route |
 
 ## Status (2 Dec 2026): routed, fabrication outputs ready
 

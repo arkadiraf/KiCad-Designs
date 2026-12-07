@@ -137,7 +137,6 @@ Regenerate under KiCad 10 python: `python3 tools/gen_schematic.py`, then the net
 
 Renders with all parts: [top](docs/render/PicoBalancer_render_top.png), [bottom](docs/render/PicoBalancer_render_bottom.png),
 [iso top](docs/render/PicoBalancer_render_iso_top.png), [iso bottom](docs/render/PicoBalancer_render_iso_bottom.png).
-Placement review pictures: `docs/placement/`.
 
 * **Positions:** `PLACEMENT` in `tools/design.py`. The charger, boost and Pico-switch blocks reuse the drone frame's
   datasheet layouts (BQ25606 Fig. 12-2, TPS61235P Fig. 39), mirrored onto the top side. USB-C at the top centre, the
@@ -146,7 +145,7 @@ Placement review pictures: `docs/placement/`.
   MLCCs >= 3 mm from the board edge (placement guideline 20a; the holders and wire pads are exempt); nothing in the
   Pico W antenna keep-out.
 * **MP6550 drivers** at 0 deg (nSLEEP_HB / VISEN facing up), caps by pin per the datasheet pin table, groups 2 mm in from
-  the edges; OUT1 / OUT2 have crossing-free paths to the wire pads (`docs/placement/pb_motor_paths.png`).
+  the edges; OUT1 / OUT2 have crossing-free paths to the wire pads.
 * **BNO086 crystal guard** (`design.XTAL_GUARD`): top GND pour, no tracks on the bottom, a GND via fence on three sides
   (open toward the BNO086), DRC rule `PicoBalancer.kicad_dru` (only XIN / XOUT / GND tracks inside).
 * **IMU pull-ups R1-R7 sit near the socketed Pico.** Solder them before plugging in the module.
@@ -173,8 +172,7 @@ Placement review pictures: `docs/placement/`.
 ## Routing (stage 3, redone 5-6 Dec 2026)
 
 Two layers, 1.6 mm, all parts on top. **DRC (KiCad 10): 0 errors, 0 unconnected items**; schematic parity: names only
-(the "/" sheet prefix, no-connect pins, the mounting holes). Copper as filled: [full board](docs/routing/pb_routed_full.png);
-per block in `docs/routing/` (pb_route_1 ... 8).
+(the "/" sheet prefix, no-connect pins, the mounting holes). Copper as filled: [layer sheet](docs/PicoBalancer_layers.png).
 
 Hand-routed in `tools/routes.py`, block by block, each after its datasheet layout; local copper areas (`Z()`) for the
 power nodes; GND pours on both layers, tied together by **GND stitching vias** (`gen_pcb.stitch_vias`, 0.6 / 0.3 mm on
@@ -243,6 +241,18 @@ Notes:
   * TP1 / TP2 have mismatched "exclude from BOM" flags.
   * None of this changes the copper. Don't run "Update PCB from schematic" on this generated board.
 * **Before ordering:** check the holder and USB-C footprints in a 1:1 printout of the top PDF, and look at OSH Park's preview after uploading (the J5 slots must show).
+
+## Open items (bring-up and firmware)
+
+From the 30 Nov design review (retired 7 Dec, in git history; all its design to-dos are done):
+
+* **RP2350-E9:** drive MOTOR_EN and BOOST_EN as outputs (low = off), never as inputs with IE set; read
+  CHIP_ID.REVISION at boot (A2 = affected). Bring-up: measure both through a watchdog reset with the motors enabled; an
+  A2 part that holds them high gets 4.7 k soldered over R10 / R11 (100 k).
+* **CHG_STAT (GP4):** enable the internal pull-up in firmware (the LED's high level alone is marginal).
+* **Motor stall:** detect it on M1 / M2_ISENSE (VISEN 0.43 V/A) and cut the drive in software.
+* **3 A boost option:** R12 41.2k raises the boost limit to 3.0 A (the copper is sized for it); the 1812L260 fuses
+  (2.6 A hold at 25 C) are then marginal for a sustained 3 A load, so check them before fitting it.
 
 ## Regenerate
 

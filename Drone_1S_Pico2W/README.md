@@ -21,9 +21,7 @@ The design intent comes from
 ## Status: V01, all three boards routed (30 Nov 2026)
 
 All three boards routed with fab outputs (re-exported 6 Dec). Frame: 4 layers, DRC 0 with the J10 rule exception.
-Design review of 30 Nov (KiCad 10.0.8 checks, footprints against datasheets, system connections):
-[../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md); the drone items are summarised in
-"Design review (30 Nov 2026)" below.
+Design review of 30 Nov: outcome and the remaining open items in "Design review (30 Nov 2026)" below.
 
 **Design document (PDF, 30 Nov 2026):** [docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf](docs/Toothpick_Drone_Hardware_Design_1S_Pico2W.pdf),
 exported from the shared design doc. It has the design status, renders, the parts list and the to-do list.
@@ -476,37 +474,26 @@ router output (`frame_routes.json`) is retired. Step pictures: `Frame/docs/routi
 
 Frame fab outputs for OSH Park 4-layer: `fabrication/frame/` (6 Dec, with the J10 rule exception).
 
-## Design review (30 Nov 2026)
+## Design review (30 Nov 2026): outcome and open items
 
-Full report: [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md). Re-run the checks with
-`bash ../tools/kicad10_checks.sh` (after `sudo bash ../tools/setup_kicad10.sh` in the cloud container).
+The 30 Nov review (KiCad 10.0.8 checks, every footprint against its datasheet, system connections) found no wrong pin
+assignments or connections; all its design to-dos were closed by 6 Dec and the review file was retired (7 Dec, in git
+history). Re-run the checks with `bash ../tools/kicad10_checks.sh` (after `sudo bash ../tools/setup_kicad10.sh`).
 
-* **Connectivity:** FC 141, frame 247 and Qwiic deck 27 pads all carry the schematic's net. FC ↔ frame: all 20 pins
-  line up and agree (J2.7 MOTOR_PG open on the frame by design); FC ↔ deck: pin lines coincide, 3V3 / SDA / SCL / GND agree.
-* **Footprints matching the datasheets:** TPS61235P (RWL0009A incl. the SW tab), TPS22998 (RYZ0010A), BMI088
-  (Bosch Fig. 11, clockwise pin order), BMP390 (Fig. 26), Pico 2 W (Fig. 5; TP2 = D− on the pin 21-40 side, confirmed
-  on the photo), Sullins NPPN101BFLD (dwg 10489 layout D), CUS-12TB on the PCM12 pattern.
-* **To do, FC barometer (2 Dec):** switch the BMP390 to the **BMP581** (Pico2W_TestBoard already uses it: same
-  LGA-10 pinout and package, < 0.1 Pa RMS noise vs 0.9 Pa). FC design file + footprint
-  `KD_Sensors:Bosch_LGA-10_2x2mm_P0.5mm_BMP581`, BOM Digi-Key 828-BMP581CT-ND, firmware BMP5 driver (I2C 0x47 / 0x46,
-  chip ID 0x50). Review item 32 in [../DESIGN_REVIEW_2026-11-30.md](../DESIGN_REVIEW_2026-11-30.md).
-* **Decisions open** (copper / BOM, not changed):
-  1. **RP2350-E9:** the 100 k pull-downs on ON1-4 (R11-R14) and BOOST_EN (R19) may not hold the lines low against a
-     latched Pico 2 W pad (the erratum asks for ≤ 8.2 k). Confirm for the RP2350 stepping bought; if it applies, fit
-     4.7-8.2 k on the same pads (silk values change).
-  2. **J10 hole clearance** (above): approved; rule exception added 6 Dec.
-  3. **FC P1 / P2 Samtec TMM SM:** generic KiCad footprint; the foot span (4.83 mm) is 0.07 mm longer per side than the
-     pads (4.70 mm). Get Samtec's `TMM-1XX-XX-X-S-SM` land pattern and lengthen the pads if needed.
-  4. **Charge current:** 2.82 A (R3 240 Ω) into the one 18650. Check the cell's charge rating, or use 470 Ω (1.44 A).
-* **Decisions (user, 30 Nov):** 1 = errata: test on the real system (watchdog reset with motors enabled, measure ON1-4 /
-  BOOST_EN; above 0.4 V → hand-solder 2.2 k over the 100 k pull-downs); 2 = J10 land pattern approved (rule exception,
-  then frame fab outputs); 3 = keep 2.82 A (Molicel cells); 4 = Samtec TMM land pattern: to do. Details: review report
-  section 5.
-* **Frame decisions (30 Nov):** 23 = add a F.Cu GND island with 25-35 vias at the cell − tab (today 4 vias carry the
-  motor return; no parts move), 24 = keep J8 but prefer soldering the Pi's power wires straight to its pads (PH is rated
-  2 A, the boost limit is 2.44 A), 26 = remove the dangling DSHOT2 via with 23.
-* **Clean-up:** FC: four dangling vias at the BMI088 escapes (IMU_INT_GYR, SPI0_MISO, IMU_CS_ACC, IMU_INT_ACC) and a
-  1.24 mm I2C_SCL stub (accepted warnings, see "FC routing").
+* **Closed:** BMP390 -> BMP581 on the FC (design file, footprint, BOM 828-BMP581CT-ND); second 100 nF at the BMI088
+  VDDIO; FC power-pin silk and TOP / BOTTOM labels; J10 land pattern approved with a DRC rule exception
+  (`Frame/Drone_1S_Frame.kicad_dru`); charge current kept at 2.82 A (Molicel P28A: 2.8 A standard, 6 A max); Samtec
+  TMM pads approved (part drawing rev CM, caliper check); cell - tab: 24 in-pad GND vias on 4.2 x 10 mm pads; dangling
+  vias and stubs removed; Qwiic deck silk (J3 pin names, TOP / BOTTOM), layout check and schematic; all three
+  schematics redrawn in the SparkFun style.
+* **Open, firmware:** RP2350-E9 - drive ON1-4 and BOOST_EN as outputs (low = off), never as inputs with IE set, and
+  read CHIP_ID.REVISION at boot (A2 = affected); BMP581 driver (I2C 0x47, chip ID 0x50; INT unused: INT_CONFIG
+  push-pull or leave the pin as is).
+* **Open, on the built boards:** measure ON1-4 / BOOST_EN through a watchdog reset with the motors enabled (an A2 part
+  that holds them high: hand-solder 4.7 k over the 100 k pull-downs); test the DYS XSD7A fit and pad order on the
+  frame; inspect the FC P1 / P2 joints.
+* **Open, documents:** Samtec TMM-1XX-XX-X-S-SM recommended land pattern and a JST PH drawing with readable text
+  (both decisions stand on other evidence).
 
 ## Renders (5 Dec 2026)
 

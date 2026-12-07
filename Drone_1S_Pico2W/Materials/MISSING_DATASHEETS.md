@@ -35,7 +35,7 @@ IO max 3.63 V, pull-up 1.71-3.63 V with 300-1500 Ohm (at >= 2.75 V), **overdrive
 and the test board; reading the deck ID would need a <= 1.5 k pull-up to 3V3 and an overdrive-speed 1-Wire driver
 (PIO). Also received: Bitcraze Breakout deck datasheet (all 20 expansion pin names).
 
-1 Dec (user upload; results in ../../DESIGN_REVIEW_2026-11-30.md section 11): GCT USB4105 drawing rev B4 (J10 = GCT
+1 Dec (user upload; results summarised in ../README.md, "Design review"): GCT USB4105 drawing rev B4 (J10 = GCT
 layout), Molicel INR18650-P28A (2.8 A standard / 6.0 A max charge), RP2350 and RP2040 datasheet excerpts
 (`../../Libraries/sources/rp_excerpts/`: GPIO functions, pad reset values, RP2350-E9), Samtec MMS/TMM product spec (no
 footprint), Samsung CL31B226KPHNNN (≈ 45 µF effective at 5.1 V for 3 parts), TDK MLZ1608, Sullins PRPC drawing 11635, Samtec TMM-1XX-XX-XX-X-SM part drawing rev CM (pads approved by the user's caliper check), JST B2B-PH-K-S drawing (2 A). DYS XSD7A ESC: no drawing; pads and seat spacing verified by the user visually and with a caliper (approved, test on the fabricated frame).
