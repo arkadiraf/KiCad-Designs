@@ -150,10 +150,32 @@ if _LDO_MID:
     T("3V3", W3, (-16.47, 8.6), (-17.6, 8.6), (-17.6, 7.3), layer="F");       V("3V3", -17.6, 7.3)
 else:
     T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                   V("3V3", -16.47, 7.3)
-# 1.8 V LDO U6: VIN pin 1 + EN pin 3 (round the GND pin 2) + C16; via into the In2 strip (mid: its -x branch at y 5.0)
-TL("3V3", W3, (-22.14, 10.45), (-23.45, 10.45), (-23.45, 7.2))
-TL("3V3", W3, (-22.14, 8.55), (-23.45, 8.55))
-TL("3V3", W3, (-24.6, 8.72), (-24.6, 7.2), (-23.45, 7.2));                    V("3V3", -23.45 + _lx, 7.2 + _ly)
+# 1.8 V LDO U6 (routing step 2, decoupling, 7 Dec): drawn round the U6 centre, so it follows LDO=mid / rear.
+# Pins 1 VIN (-1.1375, -0.95), 2 GND (-1.1375, 0), 3 EN (-1.1375, +0.95), 5 VOUT (+1.1375, -0.95); C16 / C17 3.6 mm
+# either side (pad 1 at -0.775, GND pad 2 at +0.775).
+#   3V3: In2 strip -> via under C16 -> C16 pad 1 -> VIN (the rail lands on the cap, ROUTING 14b);
+#   EN tied to VIN under the body (between the pad rows, 0.38 mm to each; uA: signal width, ROUTING 1.1);
+#   GND: VIN-side pin 2 and C16 pad 2 to one via between C16 and U6 (no fan-out spot there: both courtyards);
+#   1V8: VOUT -> C17 pad 1 -> C11 pad 1 (PMW3901 VDD cap) in one straight line.
+U6C = (-21.0 + _lx, 9.5 + _ly)
+
+
+def Tu(net, w, *pts, layer="B"):
+    T(net, w, *[(x + U6C[0], y + U6C[1]) for x, y in pts], layer=layer)
+
+
+def Vu(net, x, y):
+    V(net, x + U6C[0], y + U6C[1])
+
+
+Tu("3V3", W3, (-3.6, -2.0), (-3.6, -0.95), (-1.1375, -0.95));                Vu("3V3", -3.6, -2.0)
+Tu("3V3", 0.2, (-1.1375, 0.95), (0.0, 0.95), (0.0, -0.95), (-1.1375, -0.95))
+Tu("GND", W3, (-1.1375, 0.0), (-2.46, 0.0))
+Tu("GND", W3, (-3.6, 0.775), (-2.46, 0.0));                                   Vu("GND", -2.46, 0.0)
+Tu("1V8", W3, (1.1375, -0.95), (3.6, -0.95))
+if _LDO_MID:
+    T("1V8", W3, (U6C[0] + 3.6, U6C[1] - 0.95), (-6.275, U6C[1] - 0.95))       # C17 -> C11 (pad 1, y 6.525 +- 0.45)
+SERVED = {("U6", "2"), ("C16", "2"), ("C1", "2")}    # GND pads with a hand via: no plane fan-out stub
 # flow camera VDDIO pin 3 + C13 + C12 (pin 2 1V8 leaves below this bar, to C11)
 T("3V3", W3, (-0.65, 2.65), (-0.65, 5.4), (-3.78, 5.4), (-3.78, 6.35))
 T("3V3", W3, (-1.28, 5.4), (-1.28, 6.53));                                    V("3V3", -2.5, 5.4)
@@ -168,3 +190,25 @@ T("3V3", W3, (6.72, -6.12), (6.72, -4.8), (11.45, -4.8), (11.45, -5.95))
 T("3V3", W3, (8.97, -6.12), (8.97, -4.8));                                    V("3V3", 10.6, -4.8)
 # L1 (3V3 pad on its outer end): under C4 on B to a via clear of the Pico pad row
 T("3V3", W3, (-10.4, -7.04), (-10.4, -8.5), (-14.8, -8.5), (-14.8, -6.6));    V("3V3", -14.8, -6.6)
+
+
+# ------------------------------------------------------------------ decoupling caps (routing step 2, 7 Dec) ---------
+# ROUTING_GUIDELINES 1.4: each cap to its IC pin on the IC's layer (B), the cap's GND pad to its own via (plane fan-out,
+# In1 GND). Already above: C1 (BMI088 VDD), C3 (BMP581 VDD), C5 / C6 / C7 / C9 / C10 (ToF 3V3), C12 / C13 (camera VDDIO),
+# C16 / C17 (LDO).
+# PMW3901 VDD pin 2 (1V8) <- C11: out of the pad row toward the caps, under the 3V3 bar (y 5.4) on y 4.6, up into C11
+T("1V8", 0.25, (-1.3, 2.65), (-1.3, 4.6), (-6.275, 4.6), (-6.275, 6.525))
+# PMW3901 VREG pin 4 -> C15 -> C14 (the regulator's own output: the pin feeds the caps)
+T("FLOW_VREG", W3, (0.0, 2.65), (0.0, 4.0), (0.975, 4.975), (0.975, 6.525), (3.225, 6.525))
+# TMF8829 VDDD pin 14 (1V8, left column) -> C8 (top row, outermost): out left past the column, diagonal, up the gap
+T("1V8", 0.25, (7.81, 1.05), (6.7, 1.05), (5.475, 2.275), (5.475, 6.525))
+# BMP581 VDDIO pin 1 -> C18: from the pin 1 / 10 junction at (-19.0, -1.0) down the +x side, as C3 goes up
+T("3V3_SENS", 0.25, (-19.0, -1.0), (-19.0, -4.1), (-20.225, -4.1))
+# 3V3_SENS bar on the C4 / L1 / C2 row (pads 1 all on y -5.47): C4 bulk - L1 out - C2
+T("3V3_SENS", W3, (-12.6, -5.47), (-8.2, -5.47))
+# BMI088 VDDIO pin 11 -> C2: pin 11's escape via (-6.7, -0.5) is on the signal side, boxed by the SPI escapes on B, so
+# In2 (GND pour there; 3V3 strip is elsewhere) down past the MOSI via to a via above C2 (an exception to "no via between
+# pin and cap", ROUTING 14a: C2 sits below the IMU, the signal row is between)
+T("3V3_SENS", 0.25, (-6.7, -0.5), (-7.6, -1.4), (-7.6, -3.6), (-8.2, -4.2), (-8.2, -4.3), layer="I")
+V("3V3_SENS", -8.2, -4.3)
+T("3V3_SENS", 0.25, (-8.2, -4.3), (-8.2, -5.47))

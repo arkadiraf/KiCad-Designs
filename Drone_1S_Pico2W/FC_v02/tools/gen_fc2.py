@@ -421,7 +421,7 @@ def electrical(board):
     nets = D.build_nets()
     G.assign_nets(board, nets)
     import routes_fc2 as R
-    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
+    lay = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu, "I": pcbnew.In2_Cu}
     for net, layer, w, pts in R.TRACKS:
         for a, b in zip(pts, pts[1:]):
             t = pcbnew.PCB_TRACK(board)
@@ -434,6 +434,7 @@ def electrical(board):
     v3_strip(board)                           # 3V3 trunk on In2 (drawn with the hand copper)
     # plane nets: a via beside every SMD pad (Bosch pads already escaped by hand are skipped)
     skip = {(r, p) for r in ("U2", "U3") for n_, conns in nets.items() for (rr, p) in conns if rr == r}
+    skip |= getattr(R, "SERVED", set())               # GND pads already given a hand via
     nv, failed = G.plane_fanout(board, nets=PLANES, skip=skip, keepout=courtyards(board))
     print(f"  plane fan-out: {nv} vias, failed {failed}")
     if "inc" in sys.argv:                     # incremental: the stored routes become fixed copper, route the misses

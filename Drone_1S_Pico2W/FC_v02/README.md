@@ -132,5 +132,15 @@ no series termination at these speeds.
       `U5 PMW3901` (no 1.0 mm spot for `/PAW3903`). R7 + R8 now a pair in the bottom resistor row (pads 11 / 12).
       Capacitor / L1 values (agreed exception for this design, 7 Dec): 0.5 mm text, 0.15 stroke, vertical on the
       part's left like the resistors (rule 27), so they fit the 1.0 mm cap-row gaps. 47 labels placed cleanly. Pictures: `docs/silk_bottom.png`, `docs/silk_top.png`.
-- [ ] Re-route (U6 / C16 GND and the camera centre pad by hand: no automatic fan-out spot).
+- [ ] Re-route (user 7 Dec): 4 layers, In1 solid GND plane; F / In2 / B routed, each with a GND pour (In2 also carries
+      the 3V3 strip). Order per ROUTING_GUIDELINES.
+  - [x] **Step 2, decoupling caps** (`routes_fc2.py`, hand copper on B): C8 -> TMF8829 VDDD (pin 14), C11 -> PMW3901 VDD
+        (pin 2, under the 3V3 bar), PMW3901 VREG pin 4 -> C15 -> C14, C18 -> BMP581 VDDIO (from the pin 1 / 10 junction,
+        as C3), C4 - L1 - C2 bar (3V3_SENS), C2 -> BMI088 VDDIO pin 11 (via + In2 + via: the SPI escapes box pin 11 in on
+        B; the one exception to 'no via between pin and cap'); LDO: 3V3 via -> C16 -> VIN, EN tied to VIN under the body,
+        GND pin 2 + C16 pad 2 to one hand via (the fan-out had no spot), VOUT -> C17 -> C11. Already there: C1, C3, C5 /
+        C6 / C7 / C9 / C10, C12 / C13. Cap GND pads: plane fan-out vias to In1. DRC 0, vias under parts 0.
+        Picture: `docs/routing_decoupling.png` (bottom view, B blue, In2 orange).
+  - [ ] Camera centre pad (U5.29) GND by hand (no fan-out spot); power paths (1V8 C11 -> C8, 3V3_SENS to U2 / U3);
+        fast lines (SPI0 / SPI1, DShot); the rest.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
