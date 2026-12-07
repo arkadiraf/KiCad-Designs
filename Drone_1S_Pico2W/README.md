@@ -495,6 +495,22 @@ history). Re-run the checks with `bash ../tools/kicad10_checks.sh` (after `sudo 
 * **Open, documents:** Samtec TMM-1XX-XX-X-S-SM recommended land pattern and a JST PH drawing with readable text
   (both decisions stand on other evidence).
 
+## Frame dimensions with 2512 props (7 Dec 2026)
+
+![Frame dimensions](Frame/docs/Drone_1S_Frame_dimensions.png)
+
+| Dimension | Value |
+|---|---|
+| Motor to motor, adjacent (square side) | **99.0 mm** (140 / sqrt 2) |
+| Motor to motor, diagonal (wheelbase) | **140 mm** |
+| Frame PCB outline | 117 x 117 mm |
+| Outer, with 2512 props (63.5 mm), side to side | **162.5 mm** (99.0 + 63.5) |
+| Prop tip to tip across the diagonal | 203.5 mm (140 + 63.5) |
+| Gap between neighbouring prop tips | 35.5 mm (99.0 - 63.5) |
+
+Drawn from the frame's Edge.Cuts and holes by `tools/show_frame_dimensions.py` (outline exported to
+`build/frame_outline.json` with KiCad 10's pcbnew).
+
 ## Renders (5 Dec 2026)
 
 `kicad-cli pcb render` (high quality) with the stock KiCad 3D models and simple box models for the parts without one
