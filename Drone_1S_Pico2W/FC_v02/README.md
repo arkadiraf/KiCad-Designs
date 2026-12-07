@@ -15,7 +15,10 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 | Sensor power | From the **Pico 2 W 3V3(OUT)** + one **1.8 V LDO** (TMF8829 VDDD and PMW3901 VDD) |
 | Stack-up | **4 layers: F / In2 / B = 3 routing layers, In1 = the one solid GND plane** (GND pour round the tracks on the routing layers); no 3V3 plane: the **3V3 trunk is a 2.0-2.4 mm 3V3 copper strip on In2** (over the In2 GND pour; a crossing via cuts ~1.1 mm, >= 0.9 mm stays for 0.3 A), one via per load and 0.3 mm drops on B (`docs/3v3_trunk.png`) |
 | Project | New folder `FC_v02/`, SparkFun-style schematic generator (as `Pico2W_TestBoard`) |
-| Everything else | As v01: Pico 2 W castellated on top, BMI088 (+ BMP581 since 4 Dec) on SPI0, board-to-board J1 / J2 to the frame, DShot series resistors, BOOTSEL, SWD |
+| Frame header (7 Dec) | The 4 Dec remap (`../tools/design.py` `B2B_J1` / `B2B_J2`, imported by `fc2_design.py`): J1 = GND GND DSHOT1 ON1 BOOST_EN PI_INT UART0_TX UART0_RX ON4 DSHOT4, J2 = GND GND DSHOT2 ON2 VSYS VSYS (spare) CHG_PG ON3 DSHOT3. **Frame-side GPIOs identical to FC v01** (one frame firmware for both; `fc2_design.py` asserts it). PI_INT as v01: 1k series R13, 10k pull-up R12 |
+| Pico mounting (7 Dec) | **Edge-only footprint as v01** (`RPi_Pico_2_W_SMD_Castellated_EdgeOnly`): hand-soldered by the castellated edge, no pads under the module; **SW1 BOOTSEL removed** (BOOTSEL / SWD on the module's own button and pads) |
+| GPIO budget (7 Dec) | 13 frame + 15 sensor lines = 28 > 26: **one SENS_EN (GP8)** enables the TMF8829 (EN) and the PMW3901 (NRESET) together (100k pull-down R7: off until firmware starts them); **TMF8829 INT** and **BMI088 INT1 (accel)** are not wired to the Pico (polled over SPI; R8 keeps the ToF INT pulled up); BMP581 INT open as before |
+| Everything else | As v01: Pico 2 W castellated on top, BMI088 (+ BMP581 since 4 Dec) on SPI0, board-to-board J1 / J2 to the frame, DShot series resistors |
 
 ## TMF8829 facts used (DS001140 v2-00, `../Materials/TMF8829_amsOSRAM_datasheet_DS001140_v2-00.pdf`)
 
@@ -43,22 +46,32 @@ side facing the ground, and drops the Crazyflie Flow deck headers.
 
 The RT6154 is a buck-boost, so 3V3 holds down to a nearly empty 1S cell: better than an LDO from VSYS.
 
-## Pin plan (draft, Pico 2 W GPIOs)
+## Pin map (7 Dec 2026, all 26 GPIOs used)
 
-| GPIO | v01 | v02 |
-|---|---|---|
-| GP10 / 11 / 12 | SPI1 to the Flow deck | **SPI1 SCK / MOSI / MISO: PMW3901 (mode 3, <= 2 MHz) + TMF8829 (mode 0, <= 20 MHz)**: the driver sets mode and speed per chip-select |
-| GP26 | FLOW_CS (deck IO_3) | **FLOW_CS** (PMW3901 NCS) |
-| GP9 | spare | **TOF_CS** (TMF8829 CSN) |
-| GP0 | spare | **TOF_EN** (shutdown / hard reset; pull-down keeps it off until firmware starts it) |
-| GP1 | MOTOR_PG (spare input, frame has no PG) | **TOF_INT** (open drain, 10 k pull-up; J2.7 no longer wired to the Pico) |
-| J2.7 / J2.9 / J2.10 | MOTOR_PG / USB_DP / USB_DM (USB from TP2 / TP3 under the Pico) | **GND / UART0_TX / UART0_RX** to the Pi Zero via the frame J7 (user 4 Dec: hand-solder only the castellated edge, no pad under the module). **UART0 GPIOs to assign** (GP0 / GP1, with the ToF EN / INT moves: next step) |
-| GP20 | I2C0 SDA: BMP390 + deck VL53L1X | **spare** (open; the only free GPIO) |
-| GP21 | I2C0 SCL | **BARO_CS** (BMP581 CSB on SPI0, 10 k pull-up R1) |
-| others | unchanged | unchanged (SPI0 BMI088, DShot, ON1-4, BOOST_EN, CHG_PG) |
+| GPIO | Net | To | GPIO | Net | To |
+|---|---|---|---|---|---|
+| GP0 | UART0_TX | J1.7 -> Pi RXD | GP14 | ON2 | J2.4 |
+| GP1 | UART0_RX | J1.8 <- Pi TXD | GP15 | DSHOT2 | R4 100R -> J2.3 |
+| GP2 | DSHOT3 | R5 100R -> J2.10 | GP16 | DSHOT1 | R3 100R -> J1.3 |
+| GP3 | IMU_INT_GYR | BMI088 INT3 | GP17 | ON1 | J1.4 |
+| GP4 | SPI0_MISO | BMI088, BMP581 | GP18 | BOOST_EN | J1.5 |
+| GP5 | IMU_CS_ACC | BMI088 CSB1 | GP19 | PI_INT | R13 1k -> J1.6, R12 10k pull-up |
+| GP6 / 7 | SPI0_SCK / MOSI | BMI088, BMP581 | GP20 | TOF_CS | TMF8829 CSN, R9 pull-up (was GP9: right above the ToF) |
+| GP8 | **SENS_EN** | TMF8829 EN + PMW3901 NRESET, R7 100k pull-down | GP21 | BARO_CS | BMP581 CSB, R1 pull-up |
+| GP9 | ON3 | J2.9 | GP22 | ON4 | J1.9 |
+| GP10-12 | SPI1 SCK / MOSI / MISO | TMF8829, PMW3901 | GP26 | FLOW_CS | PMW3901 NCS, R11 pull-up |
+| GP13 | CHG_PG | J2.8 (Pico internal pull-up) | GP27 | DSHOT4 | R6 100R -> J1.10 |
+| | | | GP28 | IMU_CS_GYR | BMI088 CSB2 |
 
-No GPIO is left for the PMW3901 MOTION / NRESET: NRESET gets a pull-up (as on the Flow deck, where RESET and MOTION
-are not fitted), MOTION stays open and the firmware polls the motion burst over SPI.
+Frame lines (UART0, PI_INT, DSHOT1-4, ON1-4, BOOST_EN, CHG_PG) are on exactly the FC v01 GPIOs.
+
+Not on a GPIO (polled over SPI): TMF8829 INT (INT_STATUS 0xE1; reset with the RESET register 0xF7, standby with
+pon = 0), BMI088 INT1 (the gyro INT3 paces the loop, the accelerometer is read on the same tick), BMP581 INT,
+PMW3901 MOTION (motion burst).
+
+**SENS_EN and power sequencing.** The TLV70218 EN stays on 3V3 (1V8 always on): DS001140 7.2.1 asks, when the host
+drives EN, for EN = 1 only after all supplies are up, so 1V8 must not start with SENS_EN. The PMW3901 NRESET is
+active low, so SENS_EN low holds it in reset; its 10k pull-up (old R10) is gone (it would fight R7).
 
 ## Bus clocks (checked 4 Dec 2026 against the datasheets in `../Materials`)
 
@@ -107,4 +120,7 @@ no series termination at these speeds.
       datasheet (v1.0, 5 Jul 2022) when it is in `../Materials`: fSCLK, supplies, footprint.
 - [ ] Bottom-side layout: both optical parts need a clear view of the ground, away from the frame's motors and the
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
+- [ ] **PCB to follow the 7 Dec schematic** (`gen_fc2.py` / the committed `.kicad_pcb` are still the 4 Dec netlist):
+      edge-only Pico footprint, SW1 and R10 removed, R12 / R13 (PI_INT) added near GP19 / J1.6, R7 to SENS_EN at GP8,
+      R9 to GP20, then re-route.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
