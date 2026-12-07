@@ -176,5 +176,19 @@ no series termination at these speeds.
         errors, 0 warnings** (silk text minimum 0.5 mm for this board, user 7 Dec: the agreed cap values). The committed
         `.kicad_pro` is now the generated one (it was a stub: KiCad would have checked against default rules).
         Pictures: `docs/routing_layers.png` (all four layers), `docs/routing_bottom_silk.png`.
-  - [ ] Silk re-run against the copper (labels now over vias / tracks: U5 name, BOTTOM, R7 / R8 values).
+  - [x] Silk against the copper: approved as is by the user (7 Dec), no re-run.
+  - [x] **Routing review** (`tools/routing_review.py`, against `docs/routing_guidelines/ROUTING_GUIDELINES.md`):
+    - SPI stubs (rule 2): branched, not daisy-chained. Longest stub 20 mm (SPI0_MOSI to U3). At 2 ns edges a stub
+      matters from about 50 mm, so this is acceptable.
+    - Return path (rule 14): length not over GND on the reference layer: SPI0_MOSI 7.9 mm, SPI0_MISO 12.3,
+      SPI1_MOSI 11.4 (In2 over B gaps), SPI1_MISO 6.0, IMU_CS_ACC 8.2. DSHOT1 runs 5.5 mm on B straight over the
+      In2 BOOST_EN track.
+    - GND vias (rule 14): 11 of 21 fast-line vias have no GND via within 1.5 mm (worst 2.8 mm, SPI0_SCK at -9.3,-3.0).
+    - 3W (rule 15): SPI0_MISO / SPI0_SCK run 4.9 mm side by side on F with a 0.50 mm gap. The other hits are 1 mm
+      escapes.
+    - Rule 18 (3V3_SENS >= 2 mm from clocks / DShot): BMP SCK stub 0.92 mm (pins 0.25, unavoidable), DSHOT3_MCU 1.78.
+      Everything else >= 4.7 mm.
+    - In2 / B tracks crossing 3V3_SENS on the adjacent layer: IMU_CS_ACC 0.8, IMU_CS_GYR 0.2, SPI0_MISO 1.8,
+      SPI0_MOSI 0.9 mm.
+    - Power widths OK. In1 has no tracks.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
