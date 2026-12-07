@@ -191,4 +191,19 @@ no series termination at these speeds.
     - In2 / B tracks crossing 3V3_SENS on the adjacent layer: IMU_CS_ACC 0.8, IMU_CS_GYR 0.2, SPI0_MISO 1.8,
       SPI0_MOSI 0.9 mm.
     - Power widths OK. In1 has no tracks.
+  - [x] **OSH Park 4-layer check** (`tools/fab_check.py`; limits 5 / 5 mil trace / space, 10 mil drill, 4 mil ring,
+        15 mil copper to edge, 1 oz outer / 0.5 oz inner, 1.6 mm). 0 failures:
+    - Tracks are at least 0.20 mm, and the clearance rule is 0.15 mm with 0 DRC violations.
+    - All 185 vias are 0.6 / 0.3 mm (ring 0.15). PTH holes are 0.9 mm (ring 0.225). NPTH: 4 x 2.2 mm M2 holes.
+    - Nearest copper to the outline is 0.400 mm (GND pour). The Pico pads are 0.57 mm in.
+    - Mask web at least 0.20 mm (U5). Pad mask expansion 0 (0.05 on 28 pads).
+    - Inner 0.5 oz copper: the In2 VSYS track (0.6 mm) carries 0.5 A at a 10 C rise, against 0.3 A needed;
+      3V3 0.30 A against 0.25 A.
+    - 8 GND vias sit in U1 GND castellation pads. They are open (not tented), so a little solder wicks in when the
+      Pico is hand-soldered.
+    - Warning: the rule-27 silk boxes are 0.10 mm wide and the J1 / J2 outlines 0.12 mm, under OSH Park's ~5 mil
+      (0.127 mm) line. They may print thin or broken; the text (0.15 mm stroke) is fine. Widening the boxes to 0.13 mm
+      eats into the 1.0 mm cap-row gaps.
+    - The .kicad_pcb has no stack-up defined. OSH Park's stack-up is fixed (prepreg 0.17 mm, core 1.2 mm), so the
+      file doesn't need one.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
