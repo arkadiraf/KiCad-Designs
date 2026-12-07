@@ -67,7 +67,8 @@ def Vc(net, x, y, d=0.6, drill=0.3):
 
 # ------------------------------------------------------------------ U2 BMI088 --------------------------------------
 # signal row (y -1.263) -> staggered vias: row A y -2.6 (x -2.3, -0.5, 1.3), row B y -3.7 (x -1.4, 0.4)
-Ti("SPI0_MOSI", W, (-1.5, -1.263), (-1.5, -1.8), (-2.3, -2.6));              Vi("SPI0_MOSI", -2.3, -2.6)
+# MOSI turns 45 deg right after the pad, parallel to the MISO bend (review 7 Dec: 0.29 -> 0.5 mm, rule 15)
+Ti("SPI0_MOSI", W, (-1.5, -1.263), (-1.5, -1.5), (-2.3, -2.3), (-2.3, -2.6)); Vi("SPI0_MOSI", -2.3, -2.6)
 Ti("SPI0_MISO", W, (-1.0, -1.263), (-1.0, -2.0), (-1.4, -2.4), (-1.4, -3.7)); Vi("SPI0_MISO", -1.4, -3.7)
 Ti("SPI0_MISO", W, (1.5, -1.263), (1.5, -0.55), (-1.0, -0.55), (-1.0, -1.263))   # SDO1 (15) + SDO2 (10), under the body
 Ti("3V3_SENS", W, (-0.5, -1.263), (-0.5, -2.6));                              Vi("3V3_SENS", -0.5, -2.6)
@@ -284,3 +285,18 @@ T("VSYS", 0.6, (1.0, -15.0), (1.0, -13.6), (-12.6, -13.6), (-13.8, -12.4), (-25.
 T("VSYS", 0.6, (-1.0, -15.0), (-1.0, -13.6), layer="I")
 V("VSYS", -24.09, 7.2)
 T("VSYS", 0.6, (-24.09, 7.2), (-24.09, 8.6), layer="F")
+
+
+# ------------------------------------------------------------------ routing review fixes (7 Dec) ---------------------
+# Rule 14: a GND via next to the fast-line vias that had none within ~1.5 mm (positions searched for the nearest free
+# spot: 0.2 mm from every other copper item on F / In2 / B, off courtyards, the Pico test pads and the In2 3V3 strips).
+# Not improvable without moving copper (In1 plane is solid under them): SPI0_MISO (-18.2,-4.6) / (-11.5,-6.5) 2.1 / 2.6,
+# SPI1_MOSI (7.8,-7.7) 2.4, (1.3,-3.75) 1.8 mm.
+for _n, _x, _y in (("SPI0_SCK", -9.0, -3.8),       # via (-9.3,-3.0): 2.76 -> 0.85 mm
+                   ("SPI0_MOSI", -8.3, -3.0),      # via (-6.7,-2.3): 2.53 -> 1.75 mm
+                   ("SPI0_MOSI", -18.3, 0.4),      # via (-18.3,-0.5): 1.63 -> 0.90 mm
+                   ("SPI0_MISO", -21.8, -3.0),     # via (-20.2,-2.4): 2.21 -> 1.71 mm
+                   ("SPI1_MISO", 0.0, -5.25),      # via (0.0,-3.75): 1.95 -> 1.50 mm
+                   ("SPI1_MISO", 6.05, -0.45),     # via (6.95,0.35): 1.68 -> 1.20 mm
+                   ("DSHOT4_MCU", -8.2, 12.0)):    # via (-7.4,11.7): 1.65 -> 0.85 mm
+    V("GND", _x, _y)

@@ -184,13 +184,26 @@ no series termination at these speeds.
       SPI1_MOSI 11.4 (In2 over B gaps), SPI1_MISO 6.0, IMU_CS_ACC 8.2. DSHOT1 runs 5.5 mm on B straight over the
       In2 BOOST_EN track.
     - GND vias (rule 14): 11 of 21 fast-line vias have no GND via within 1.5 mm (worst 2.8 mm, SPI0_SCK at -9.3,-3.0).
-    - 3W (rule 15): SPI0_MISO / SPI0_SCK run 4.9 mm side by side on F with a 0.50 mm gap. The other hits are 1 mm
-      escapes.
+    - 3W (rule 15): only pin escapes come closer than 0.6 mm. The worst is SPI0_MISO / SPI0_MOSI, 3.0 mm in total
+      with a 0.30 mm gap, at the BMP581 and BMI088 0.5 mm-pitch pins. The first version of the check reported a
+      4.9 mm SPI0_MISO / SPI0_SCK run on F; that was a measuring error (it printed the segment length, not the
+      parallel run).
     - Rule 18 (3V3_SENS >= 2 mm from clocks / DShot): BMP SCK stub 0.92 mm (pins 0.25, unavoidable), DSHOT3_MCU 1.78.
       Everything else >= 4.7 mm.
     - In2 / B tracks crossing 3V3_SENS on the adjacent layer: IMU_CS_ACC 0.8, IMU_CS_GYR 0.2, SPI0_MISO 1.8,
       SPI0_MOSI 0.9 mm.
     - Power widths OK. In1 has no tracks.
+  - [x] **Review fixes** (user 7 Dec; DRC 0 errors, 0 unconnected; silk unchanged):
+    - GND vias: 7 added next to signal vias (`routes_fc2.py`). Signal vias without a GND via within 1.5 mm went from
+      11 to 7. The remaining 7 are at 1.5-2.6 mm, with no free spot nearer; the solid In1 plane is under all of them.
+    - DSHOT1: the In2 BOOST_EN track moved from y 13.2 to y 13.8 (`routes_fc2_ctrl.json`). It no longer runs under
+      DSHOT1 (5.5 mm stacked before, now one 0.6 mm crossing), so DSHOT1 has GND pour under it on In2.
+    - DSHOT3_MCU: the via moved 0.4 mm into the U1.4 pad (`routes_fc2_dshot.json`). It is now 2.18 mm from
+      3V3_SENS (was 1.78; the rule asks for 2 mm).
+    - SPI0_MOSI at the BMI088: the escape turns 45 deg right after the pad, parallel to MISO (gap 0.29 -> 0.5 mm).
+    - Left as is: SPI lines on In2 over gaps in the B pour (SPI0_MISO 12.3 mm, SPI1_MOSI 11.4, SPI0_MOSI 8.2,
+      IMU_CS_ACC 8.2 mm). Fixing those means rerouting the SPI step.
+    - Left as is: the BMP SCK stub 0.92 mm from 3V3_SENS (pins 0.25 mm apart).
   - [x] **OSH Park 4-layer check** (`tools/fab_check.py`; limits 5 / 5 mil trace / space, 10 mil drill, 4 mil ring,
         15 mil copper to edge, 1 oz outer / 0.5 oz inner, 1.6 mm). 0 failures:
     - Tracks are at least 0.20 mm, and the clearance rule is 0.15 mm with 0 DRC violations.

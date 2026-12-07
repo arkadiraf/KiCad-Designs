@@ -222,21 +222,30 @@ for s in far:
 print("\n== 3W spacing between different fast lines on the same layer (rule 15: >= 3 x 0.2 = 0.6 mm edge-to-edge)")
 segs = [(t.GetNetname(), L[t.GetLayer()], (P(t.GetStart()), P(t.GetEnd())), TOMM(t.GetWidth()), TOMM(t.GetLength()))
         for n in FAST for t in by_net[n]]
-close = {}
-for i in range(len(segs)):
-    for j in range(i + 1, len(segs)):
-        a, c = segs[i], segs[j]
-        if a[0] == c[0] or a[1] != c[1]:
-            continue
-        g = seg_seg(a[2], c[2]) - a[3] / 2 - c[3] / 2
-        if g < 0.6:
-            k = tuple(sorted((a[0], c[0])))
-            if min(a[4], c[4]) > close.get(k, (0, ""))[0]:
-                close[k] = (min(a[4], c[4]), f"{a[1]} ({a[2][0][0]:.1f}, {a[2][0][1]:.1f})-({a[2][1][0]:.1f}, {a[2][1][1]:.1f}), gap {g:.2f}")
+close = defaultdict(lambda: [0.0, 9.9, ""])          # pair -> [length closer than 3W, min gap, where]
+for a in segs:                                         # sample net a's segments every 0.05 mm; each sample counted once
+    (x1, y1), (x2, y2) = a[2]
+    near = [c for c in segs if a[0] < c[0] and a[1] == c[1] and seg_seg(a[2], c[2]) - a[3] / 2 - c[3] / 2 < 0.6]
+    if not near:
+        continue
+    n = max(1, int(math.hypot(x2 - x1, y2 - y1) / 0.05))
+    for s_ in range(n):
+        t0 = (s_ + 0.5) / n
+        px, py = x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0
+        best = {}
+        for c in near:
+            g = seg_seg(((px, py), (px, py)), c[2]) - a[3] / 2 - c[3] / 2
+            best[c[0]] = min(best.get(c[0], 9.9), g)
+        for cn, g in best.items():
+            if g < 0.6:
+                k = (a[0], cn)
+                close[k][0] += math.hypot(x2 - x1, y2 - y1) / n
+                if g < close[k][1]:
+                    close[k][1:] = [g, f"{a[1]} at ({px:.1f}, {py:.1f})"]
 pairs = sorted(close.items(), key=lambda kv: -kv[1][0])
-print(f"  {len(pairs)} net pairs closer than 3W somewhere (longest parallel candidate segment shown)")
-for (p_, q_), (ln, where) in pairs[:12]:
-    print(f"    {p_} / {q_}: segment {ln:.1f} mm, {where}")
+print(f"  {len(pairs)} net pairs closer than 3W somewhere (length run closer than 3W, smallest gap)")
+for (p_, q_), (ln, g, where) in pairs[:12]:
+    print(f"    {p_} / {q_}: {ln:.1f} mm, min gap {g:.2f} {where}" + ("  <--" if ln > 2.0 else ""))
 
 # ---- 6. 3V3_SENS against SCK / DShot (rule 18) -----------------------------------------------------------------
 print("\n== 3V3_SENS distance from SPI clocks and DShot (rule 18: >= 2 mm; In2 / B count as adjacent)")
