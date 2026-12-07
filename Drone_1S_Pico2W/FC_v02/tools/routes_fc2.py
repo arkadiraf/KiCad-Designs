@@ -17,6 +17,8 @@ U2 BMI088 (rotated 180): signal row at y = -1.263 (x -1.5 .. 1.5 = pins 9..15), 
 rows, under the body) two short bars tie the GND pins and the two SDO pins, with a tented GND via between them.
 U3 BMP581: 2 x 2 mm, pads at +-0.5 / +-0.763 around (-6, 0).
 """
+import os
+
 TRACKS, VIAS = [], []
 W = 0.2          # escape width
 
@@ -73,7 +75,7 @@ Ti("IMU_INT_GYR", W, (0.0, -1.263), (0.0, -2.0), (0.4, -2.4), (0.4, -3.7));    V
 Ti("IMU_CS_ACC", W, (1.0, -1.263), (1.0, -1.8), (1.3, -2.1), (1.3, -2.6));     Vi("IMU_CS_ACC", 1.3, -2.6)
 # end pins
 Ti("SPI0_SCK", W, (-2.012, 0.0), (-3.0, 0.0));                                 Vi("SPI0_SCK", -3.0, 0.0)
-Ti("IMU_INT_ACC", W, (2.012, 0.0), (2.5, 0.0), (2.9, -0.4), (2.9, -0.95));     Vi("IMU_INT_ACC", 2.9, -0.95)
+# INT1 (pin 16, +2.012 / 0): open since 7 Dec (accel data ready polled, no GPIO left), no escape
 # supply / GND row (y +1.263): GND pins 2, 4, 6, 7 -> bar under the body -> tented via
 for x in (1.0, 0.0, -1.0, -1.5):
     Ti("GND", W, (x, 1.263), (x, 0.55))
@@ -133,12 +135,25 @@ for _sx in (1, -1):
 # only cuts a ~1.1 mm hole and >= 0.9 mm stays (0.3 A needs ~0.3 mm on 0.5 oz inner copper). Each load: one via into
 # the strip, short 0.3 mm drops on B to its pins and caps.
 W3 = 0.3
-# Pico 2 W 3V3(OUT) pad 36 (top) -> via just inside the castellated pad row
-T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                       V("3V3", -16.47, 7.3)
-# 1.8 V LDO U6: VIN pin 1 + EN pin 3 (round the GND pin 2) + C16
-T("3V3", W3, (-22.14, 10.45), (-23.45, 10.45), (-23.45, 7.2))
-T("3V3", W3, (-22.14, 8.55), (-23.45, 8.55))
-T("3V3", W3, (-24.6, 8.72), (-24.6, 7.2), (-23.45, 7.2));                     V("3V3", -23.45, 7.2)
+# 1.8 V LDO row position: rear corner (default) or LDO=mid (gen_fc2._LDO: on the top cap row, C17 1 mm behind C11)
+_LDO_MID = os.environ.get("LDO", "rear") == "mid"
+_lx, _ly = (8.575, -2.2) if _LDO_MID else (0.0, 0.0)          # shift from the rear row (U6 at (-21, 9.5))
+
+
+def TL(net, w, *pts):
+    T(net, w, *[(x + _lx, y + _ly) for x, y in pts])
+
+
+# Pico 2 W 3V3(OUT) pad 36 (top) -> via just inside the castellated pad row (LDO=mid: 1.1 mm rearward, off C16's
+# courtyard; F under the Pico, where the edge-only footprint has no copper)
+if _LDO_MID:
+    T("3V3", W3, (-16.47, 8.6), (-17.6, 8.6), (-17.6, 7.3), layer="F");       V("3V3", -17.6, 7.3)
+else:
+    T("3V3", W3, (-16.47, 8.6), (-16.47, 7.3), layer="F");                   V("3V3", -16.47, 7.3)
+# 1.8 V LDO U6: VIN pin 1 + EN pin 3 (round the GND pin 2) + C16; via into the In2 strip (mid: its -x branch at y 5.0)
+TL("3V3", W3, (-22.14, 10.45), (-23.45, 10.45), (-23.45, 7.2))
+TL("3V3", W3, (-22.14, 8.55), (-23.45, 8.55))
+TL("3V3", W3, (-24.6, 8.72), (-24.6, 7.2), (-23.45, 7.2));                    V("3V3", -23.45 + _lx, 7.2 + _ly)
 # flow camera VDDIO pin 3 + C13 + C12 (pin 2 1V8 leaves below this bar, to C11)
 T("3V3", W3, (-0.65, 2.65), (-0.65, 5.4), (-3.78, 5.4), (-3.78, 6.35))
 T("3V3", W3, (-1.28, 5.4), (-1.28, 6.53));                                    V("3V3", -2.5, 5.4)

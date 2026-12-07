@@ -56,7 +56,24 @@ _s = 1 if IMU_ROT == 90 else -1                      # IMU cluster drawn for rot
 # Resistors (user 3 Dec): each on its net at the Pico pin it serves, 1 mm from the caps, 2 mm from the sensors:
 # a row on y 11.6 under the Pico's +y pads past the top cap row, the ToF ones under the -y pads (y -11.6).
 _RY, _RY2 = 11.6, -11.6
+
+
+def PAD_X(k):
+    """scad x of Pico pad k (Pico centred at FC pico_c, pads 1 / 40 at the rear, 2.54 mm pitch)."""
+    x0 = FC["pico_c"][0]
+    return round(x0 - 24.13 + 2.54 * (k - 1), 2) if k <= 20 else round(x0 + 24.13 - 2.54 * (k - 21), 2)
+
+
+def ROW_X(k, mid):
+    """PAD_X(k) for a run of resistors on neighbouring pads, spread to a 2.56 mm pitch round pad `mid`: the 0603
+    courtyard is 1.55 mm wide, so the Pico's 2.54 mm pitch would leave 0.99 mm (user: 1.0 mm between parts)."""
+    return round(PAD_X(k) + 0.01 * (k - mid) * (1 if k <= 20 else -1) * 2, 3)
+
+
 _RT, _RB = 7.3, -6.9         # bottom row 0.15 lower: the 0805 C10 keeps 2 mm too, row stays aligned       # caps 2 mm from the sensors (user 3 Dec): ToF courtyard 3.1 + 2.0 + 1.55      # (user: more space) rows 0.5 mm further out, ToF 3.4 mm and camera 4 mm from the IMU      # top row on y 7.3 with the flow camera row (user 3 Dec)
+LDO = os.environ.get("LDO", "rear")
+# C17 courtyard (0.775 half-width) 1.0 mm behind C11's (x -7.05): centre x = -7.05 - 1.0 - 0.775 - 3.6
+_LDO = (BMP_C[0], 9.5) if LDO == "rear" else (round(_px - 6.275 - 0.775 - 1.0 - 0.775 - 3.6, 3), _RT)
 BOTTOM = [
     # --- IMU behind the flow camera, turned so its signal row (escape vias) faces the camera's NC side ---
     ("U2", "KD_Sensors", "Bosch_LGA-16_3x4.5mm_P0.5mm", IMU_C, IMU_ROT),
@@ -70,12 +87,9 @@ BOTTOM = [
     ("C8", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 3.375, _RT), 90),           # VDDD 1V8 (pin 14)
     ("C6", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 1.125, _RT), 90),           # VDDV (pin 16)
     ("C5", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 1.125, _RT), 90),           # VDDC (pin 1)
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (-26.2, _RY2), 270),             # TOF_EN pull-down at Pico GP0 (pad 1)
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (-23.6, _RY2), 90),             # TOF_INT pull-up at Pico GP1 (pad 2)
     ("C9", "Capacitor_SMD", "C_0603_1608Metric", (_tx - 2.125, _RB), 270),          # VIO (pin 9)
     ("C7", "Capacitor_SMD", "C_0603_1608Metric", (_tx + 0.125, _RB), 270),          # VDD (pin 8)
     ("C10", "Capacitor_SMD", "C_0805_2012Metric", (_tx + 2.6, _RB), 270),          # 3V3 bulk
-    ("R9", "Resistor_SMD", "R_0603_1608Metric", (1.31, _RY2), 90),               # TOF_CS pull-up at Pico GP9 (pad 12)
     # --- flow camera in the middle: supply pins +y (caps in the top row), SPI pins -y ---
     ("U5", "KD_Sensors", "PixArt_COB-28_6x6mm_P0.65mm_PMW3901MB", PMW_C, ROT_PMW),
     # top row in pin order (VDD x -1.3, VDDIO -0.65, VREG 0): C11, C12, C13, C15, C14, all on y 7.3 (the 0805 C12 sets
@@ -85,22 +99,37 @@ BOTTOM = [
     ("C13", "Capacitor_SMD", "C_0603_1608Metric", (_px - 1.275, _py + 7.3), 90),    # VDDIO 100n (pin 3)
     ("C15", "Capacitor_SMD", "C_0603_1608Metric", (_px + 0.975, _py + 7.3), 90),    # VREG 100n (pin 4)
     ("C14", "Capacitor_SMD", "C_0603_1608Metric", (_px + 3.225, _py + 7.3), 90),     # VREG 4.7u
-    ("R10", "Resistor_SMD", "R_0603_1608Metric", (_px + 1.95, _RY), 270),          # NRESET pull-up: straight up from pin 7 (C15 | C14)
-    ("R11", "Resistor_SMD", "R_0603_1608Metric", (-3.77, _RY), 270),              # FLOW_CS pull-up at Pico GP26 (pad 31)
     # 1.8 V LDO at the rear above the barometer (user 3 Dec: swapped with SW1), caps in its row
-    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (BMP_C[0], 9.5), 0),
-    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] - 3.6, 9.5), 90),
-    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0] + 3.6, 9.5), 90),
+    # LDO=mid (option, 7 Dec): the same row moved forward onto the top cap row (y 7.3), output cap C17 1 mm behind C11
+    # (PMW3901 VDD), between the barometer and the flow camera: 1V8 runs from there to C11 and the ToF VDDD (C8)
+    ("U6", "Package_TO_SOT_SMD", "SOT-23-5", (_LDO[0], _LDO[1]), 0),
+    ("C16", "Capacitor_SMD", "C_0603_1608Metric", (_LDO[0] - 3.6, _LDO[1]), 90),
+    ("C17", "Capacitor_SMD", "C_0603_1608Metric", (_LDO[0] + 3.6, _LDO[1]), 90),
     # --- BMP581 behind the IMU (user 3 Dec), C3 above (VDD), C18 below (VDDIO); BARO_CS pull-up at the Pico pin ---
     ("U3", "KD_Sensors", "Bosch_LGA-10_2x2mm_P0.5mm_BMP581", BMP_C, 0),
     ("C3", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] + 4.1), 180),          # VDD (pin 10), +y side
     ("C18", "Capacitor_SMD", "C_0603_1608Metric", (BMP_C[0], BMP_C[1] - 4.1), 180), # VDDIO (pin 1), -y side; turned by the air-wire check (C4 moved)
-    ("R1", "Resistor_SMD", "R_0603_1608Metric", (6.35, _RY), 270),               # BARO_CS pull-up at Pico GP21 (pad 27)
-    # --- v01 positions: DShot series resistors under GP19..GP16 ---
-    ("R3", "Resistor_SMD", "R_0603_1608Metric", (11.47, _RY), 90),
-    ("R4", "Resistor_SMD", "R_0603_1608Metric", (14.05, _RY), 90),
-    ("R5", "Resistor_SMD", "R_0603_1608Metric", (19.07, _RY), 90),
-    ("R6", "Resistor_SMD", "R_0603_1608Metric", (21.65, _RY), 90),
+    # --- resistors (7 Dec schematic): each at the Pico pad of its GPIO, in the two rows under the pad rows
+    # (y +-11.6, 2.54 mm pitch = 1.08 mm courtyard gaps), turned along the row; x = the pad's x ---
+    # +y row (pads 21-40): pad 21 at x 21.63, pad k at 21.63 - 2.54 (k - 21)
+    ("R3", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(21), _RY), 90),            # DSHOT1 series, GP16 (pad 21)
+    # PI_INT: pull-up R12 at GP19 (pad 25), 1k series R13 at pad 30 (RUN, no resistor), right under J1.6 (x -1):
+    # PI_INT_MCU runs along the row, PI_INT is a short drop to J1.6 (pad 24 would put R12 0.5 mm from the J1 bump edge)
+    ("R12", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(25, 26), _RY), 270),      # PI_INT pull-up, GP19 (pad 25)
+    ("R9", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(26, 26), _RY), 270),       # TOF_CS pull-up, GP20 (pad 26)
+    ("R1", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(27, 26), _RY), 270),       # BARO_CS pull-up, GP21 (pad 27)
+    ("R13", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(30, 31), _RY), 90),       # PI_INT 1k series -> J1.6
+    ("R11", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(31, 31), _RY), 270),      # FLOW_CS pull-up, GP26 (pad 31)
+    ("R6", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(32, 31), _RY), 90),        # DSHOT4 series, GP27 (pad 32)
+    # -y row (pads 1-20): pad 1 at x -26.63, pad k at -26.63 + 2.54 (k - 1)
+    ("R5", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(4), -9.7), 270),          # DSHOT3 series, GP2 (pad 4); 1.9 mm
+                                                                                  # in from the row: 0.6 mm from the rear ear's edge at y -11.6
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(11), _RY2), 270),          # SENS_EN pull-down, GP8 (pad 11)
+    ("R4", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(20), _RY2), 270),          # DSHOT2 series, GP15 (pad 20)
+    # TOF_INT pull-up (not a Pico line any more: polled). Front of U4 (INT pad 4 is mid front column) leaves no room for
+    # 2 mm to the ToF before the notch, the top row ends at C14; so behind C9 in the bottom row: 1.0 mm from C9, 2.15 mm
+    # from U4, 0.2 mm below the row for 2.07 mm to the flow camera U5
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx - 4.675, _RB - 0.2), 90),
 ]
 
 
@@ -147,7 +176,7 @@ def build():
         board.Add(fp)
     # U1 Pico 2 W on top, micro-USB to the rear, antenna over the notch (v01)
     pcx, pcy = FC["pico_c"]
-    u1 = G.load_fp("KD_Modules", "RPi_Pico_2_W_SMD_Castellated")
+    u1 = G.load_fp("KD_Modules", "RPi_Pico_2_W_SMD_Castellated_EdgeOnly")   # edge-only, as v01 (user 7 Dec)
     u1.SetReference("U1")
     u1.SetValue("Pico 2 W")
     u1.SetPosition(VS(pcx, pcy))
@@ -163,11 +192,7 @@ def build():
         fp.Reference().SetLayer(pcbnew.F_Fab)
     for ref, lib, fpn, xy, rot in BOTTOM:
         place_bottom(board, ref, lib, fpn, xy, rot)
-    # SW1 BOOTSEL at the rear edge, bottom (v01); J9 SWD removed (the Pico 2 W's own SWD pads, user 3 Dec)
-    ref, lib, fpn, _val, xy, rot = FC["bootsel"]
-    xy = (xy[0] - 0.8, -7.0)                          # rear corner (-y; swapped with the LDO, user 3 Dec), up to the Pico pad row: its
-                                                  # locating-boss NPTH goes through the board (user 3 Dec)
-    place_bottom(board, ref, lib, fpn, xy, rot)
+    # SW1 BOOTSEL removed (user 7 Dec, as v01): BOOTSEL / SWD on the Pico's own button and pads; its rear -y corner is free
     add_models(board)
     silk(board)
     electrical(board)

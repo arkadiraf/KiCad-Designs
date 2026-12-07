@@ -120,7 +120,10 @@ no series termination at these speeds.
       datasheet (v1.0, 5 Jul 2022) when it is in `../Materials`: fSCLK, supplies, footprint.
 - [ ] Bottom-side layout: both optical parts need a clear view of the ground, away from the frame's motors and the
       FC stack spacers; the TMF8829 needs the ams OSRAM optical design guide (no cover glass on the drone).
-- [ ] **PCB to follow the 7 Dec schematic** (`gen_fc2.py` / the committed `.kicad_pcb` are still the 4 Dec netlist):
-      edge-only Pico footprint, SW1 and R10 removed, R12 / R13 (PI_INT) added near GP19 / J1.6, R7 to SENS_EN at GP8,
-      R9 to GP20, then re-route.
+- [x] **Placement follows the 7 Dec schematic** (7 Dec): edge-only Pico, SW1 / R10 gone, every resistor at the Pico pad
+      of its GPIO in the rows under the pad rows (2.56 mm pitch: 1.0 mm courtyard gaps), R13 under J1.6, R5 1.9 mm in
+      from the rear ear, R8 behind C9 (2 mm from U4 / U5); `layout_check.py`: flip180 none, 0 gaps < 0.5 mm, nothing
+      within 2 mm of a sensor, 0 vias under parts; DRC 0. Picture: `docs/resistor_layout_ldo_options.png`.
+- [ ] **LDO position** (user to decide): A rear corner (default) or B `LDO=mid` (row on the top cap row next to C11:
+      1V8 33.9 -> 25.1 mm air wire). Then re-route.
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
