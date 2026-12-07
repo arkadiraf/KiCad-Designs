@@ -27,7 +27,7 @@ BUILD = os.path.join(os.path.dirname(HERE), "build")
 
 G = 0.2            # grid pitch, mm (fine-pitch pins are escaped by hand in routes.py)
 CLR = 0.2          # copper clearance, mm
-EDGE = 0.4         # copper to board edge, mm
+EDGE = 0.5         # copper to board edge, mm (project rule 0.4 + 0.1 margin; FC v02, 7 Dec)
 VIA_COST = 2.0
 TURN_COST = 0.2
 DIAG = 0.05
