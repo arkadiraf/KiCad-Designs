@@ -201,7 +201,11 @@ def build():
 # ---- silkscreen (PLACEMENT_GUIDELINES section 5, as FC v01: user 7 Dec; replaces the 4 Dec "Compact" table) ----------
 # One size per category (height, stroke mm, rule 31), never shrunk; a label that does not fit is reported for review.
 SILK = {"value": (0.7, 0.15), "pin": (0.7, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
-        "block": (1.2, 0.2), "board": (3.0, 0.5)}
+        "block": (1.2, 0.2), "board": (3.0, 0.5),
+        # agreed for this board (user 7 Dec): capacitor (and L1, in the C2 / C4 row) values smaller, so they keep the
+        # rule-27 spot like the resistors (vertical part: vertical value on its left) in the 0.7 mm-gap cap rows:
+        # 1.0 mm between silk boxes - 0.1 + 0.1 clearance = 0.8 mm >= 1.2 x 0.5 + 0.15 stroke (fab minimum stroke kept)
+        "cap": (0.5, 0.15)}
 SILK_BOX = (0.05, 0.1)          # silk box round the pads: offset from the pad edges, line (rule 27)
 BOARD_TITLE = f"DRONE 1S FC V{D.REVISION.replace('.', '') if hasattr(D, 'REVISION') else '02'}"
 IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901", "U6": "U6 TLV70218"}   # U5: "/PAW3903" dropped, 1.0 mm (rule 31) leaves no spot for the long name (user 7 Dec: guideline sizes)
@@ -257,13 +261,11 @@ def silk(board):
             prefer[r] = (("right" if fp.IsFlipped() else "left"), 90, SILK["value"][0]) if vert else ("up", 0, SILK["value"][0])
     # bottom: the free band along the -y edge (y -9 .. -13.1) is ~22 mm long either side of R9; the full bold title
     # needs ~28 mm at the board size, so it falls back to the short form at the same size (sizes are never shrunk)
-    # tight cap rows (0.7 mm gaps leave no room for a vertical value between two caps): every value of the row
-    # horizontal on the row's outer side, one line per row (agreed exception to rule 27, user 4 Dec review)
-    for refs, side in ((("C11", "C12", "C13", "C15", "C14", "C8", "C6", "C5", "C16", "C17"), "up"),
-                       (("C9", "C7", "C10", "C2", "L1", "C4"), "down")):
-        for r in refs:
-            prefer[r] = (side, 0, SILK["value"][0])
-    prefer["C8"] = ("down", 0, SILK["value"][0])   # 1.0 mm values: "1u" above would touch C14's "4.7u"; below, between U5 and U4
+    # capacitors and L1: the same rule-27 spot at the smaller "cap" size (user 7 Dec; replaces the 4 Dec horizontal
+    # row exception)
+    for r, (side, ang, _sz) in list(prefer.items()):
+        if r[0] == "C" or r == "L1":
+            prefer[r] = (side, ang, SILK["cap"][0])
     # U4: its name below its bottom cap row (nearest free spot was beside the flow camera, ambiguous)
     bb = [board.FindFootprintByReference(r).GetBoundingBox(False, False) for r in ("U4", "C9", "C7", "C10")]
     anchor["U4"] = (pcbnew.ToMM(min(b.GetLeft() for b in bb)), pcbnew.ToMM(min(b.GetTop() for b in bb)),
@@ -305,6 +307,8 @@ def silk(board):
             return "block"
         if txt in ("GND", "VSYS"):
             return "pin"
+        if t.GetTextSize().y < mm(0.6):
+            return "cap"
         if txt in IC_NAMES.values():
             return "ic"
         if txt in ("J1 FRAME J5", "J2 FRAME J6"):

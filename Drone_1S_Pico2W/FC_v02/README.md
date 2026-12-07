@@ -130,6 +130,7 @@ no series termination at these speeds.
       bold, board title 3.0 bold; the 4 Dec "Compact" table is gone), GND / VSYS at the J1 / J2 power pins, TOP / FRONT >
       on the top, BOTTOM / < FRONT and the title `FC V02` (vertical, rear strip) on the bottom; U5 name shortened to
       `U5 PMW3901` (no 1.0 mm spot for `/PAW3903`). R7 + R8 now a pair in the bottom resistor row (pads 11 / 12).
-      47 labels placed cleanly. Pictures: `docs/silk_bottom.png`, `docs/silk_top.png`.
+      Capacitor / L1 values (agreed exception for this design, 7 Dec): 0.5 mm text, 0.15 stroke, vertical on the
+      part's left like the resistors (rule 27), so they fit the 1.0 mm cap-row gaps. 47 labels placed cleanly. Pictures: `docs/silk_bottom.png`, `docs/silk_top.png`.
 - [ ] Re-route (U6 / C16 GND and the camera centre pad by hand: no automatic fan-out spot).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).
