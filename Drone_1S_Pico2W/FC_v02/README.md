@@ -126,5 +126,10 @@ no series termination at these speeds.
       **LDO option B** (user 7 Dec): U6 row on the top cap row, C17 1 mm from C11 (1V8 air wire 33.9 -> 25.1 mm;
       `LDO=rear` rebuilds the old corner position). `layout_check.py`: flip180 none, 0 gaps < 0.5 mm, nothing within
       2 mm of a sensor, 0 vias under parts; DRC 0. Picture: `docs/placement_resistors_ldo.png`.
+- [x] **Silkscreen as FC v01** (user 7 Dec): rule-31 sizes (values / pin names 0.7, IC / connector names 1.0, notes 1.2
+      bold, board title 3.0 bold; the 4 Dec "Compact" table is gone), GND / VSYS at the J1 / J2 power pins, TOP / FRONT >
+      on the top, BOTTOM / < FRONT and the title `FC V02` (vertical, rear strip) on the bottom; U5 name shortened to
+      `U5 PMW3901` (no 1.0 mm spot for `/PAW3903`). R7 + R8 now a pair in the bottom resistor row (pads 11 / 12).
+      47 labels placed cleanly. Pictures: `docs/silk_bottom.png`, `docs/silk_top.png`.
 - [ ] Re-route (U6 / C16 GND and the camera centre pad by hand: no automatic fan-out spot).
 - [ ] 1.8 V LDO part choice (from 3V3, < 150 mA).

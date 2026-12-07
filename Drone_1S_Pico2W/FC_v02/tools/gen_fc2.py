@@ -124,14 +124,11 @@ BOTTOM = [
     # -y row (pads 1-20): pad 1 at x -26.63, pad k at -26.63 + 2.54 (k - 1)
     ("R5", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(4), -9.7), 270),          # DSHOT3 series, GP2 (pad 4); 1.9 mm
                                                                                   # in from the row: 0.6 mm from the rear ear's edge at y -11.6
+    # R7 + R8 a pair in the bottom row like the top row's groups (user 7 Dec); R8 at pad 12 (no Pico line: polled INT)
+    # leaves the band under the ToF's bottom cap row to the U4 name
+    ("R7", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(11, 11.5), _RY2), 270),    # SENS_EN pull-down, GP8 (pad 11)
+    ("R8", "Resistor_SMD", "R_0603_1608Metric", (ROW_X(12, 11.5), _RY2), 90),     # TOF_INT pull-up
     ("R4", "Resistor_SMD", "R_0603_1608Metric", (PAD_X(20), _RY2), 270),          # DSHOT2 series, GP15 (pad 20)
-    # TOF_INT pull-up (not a Pico line any more: polled). Front of U4 (INT pad 4 is mid front column) leaves no room for
-    # 2 mm to the ToF before the notch, the top row ends at C14; so behind C9 in the bottom row: 1.0 mm from C9, 2.15 mm
-    # from U4, 0.2 mm below the row for 2.07 mm to the flow camera U5
-    ("R8", "Resistor_SMD", "R_0603_1608Metric", (_tx - 4.675, _RB - 0.2), 90),
-    # SENS_EN pull-down in R8's row (user 7 Dec), 1.0 mm behind it: between Pico GP8 (pad 11, x -1.23), the camera's
-    # NRESET and the ToF EN; 2.07 mm from U5 like R8
-    ("R7", "Resistor_SMD", "R_0603_1608Metric", (_tx - 4.675 - 2.55, _RB - 0.2), 270),
 ]
 
 
@@ -201,13 +198,13 @@ def build():
     return G.finish(board, PCB, D.PROJECT)
 
 
-# ---- silkscreen (PLACEMENT_GUIDELINES section 5; user 4 Dec: smaller text on this board, "Compact" table) ------------
-# One size per category (height, stroke mm), never shrunk; a label that does not fit is reported for review.
-SILK = {"value": (0.6, 0.12), "pin": (0.6, 0.12), "ic": (0.8, 0.13), "connector": (0.8, 0.13),
-        "block": (1.0, 0.15), "board": (2.0, 0.3)}
+# ---- silkscreen (PLACEMENT_GUIDELINES section 5, as FC v01: user 7 Dec; replaces the 4 Dec "Compact" table) ----------
+# One size per category (height, stroke mm, rule 31), never shrunk; a label that does not fit is reported for review.
+SILK = {"value": (0.7, 0.15), "pin": (0.7, 0.15), "ic": (1.0, 0.15), "connector": (1.0, 0.15),
+        "block": (1.2, 0.2), "board": (3.0, 0.5)}
 SILK_BOX = (0.05, 0.1)          # silk box round the pads: offset from the pad edges, line (rule 27)
 BOARD_TITLE = f"DRONE 1S FC V{D.REVISION.replace('.', '') if hasattr(D, 'REVISION') else '02'}"
-IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901/PAW3903", "U6": "U6 TLV70218"}
+IC_NAMES = {"U2": "U2 BMI088", "U3": "U3 BMP581", "U4": "U4 TMF8829", "U5": "U5 PMW3901", "U6": "U6 TLV70218"}   # U5: "/PAW3903" dropped, 1.0 mm (rule 31) leaves no spot for the long name (user 7 Dec: guideline sizes)
 
 
 def _boxed(fp):
@@ -247,7 +244,7 @@ def silk_boxes(board):
 def silk(board):
     """Hand-assembly silkscreen: values beside their silk boxes, IC names, BOOT, connector names, board title and the
     front arrow; reference designators on Fab at the same spots (assembly PDFs)."""
-    labels = {"U1": "", "H1": "", "H2": "", "H3": "", "H4": "", "SW1": "BOOT", "J1": "J1 FRAME J5", "J2": "J2 FRAME J6"}
+    labels = {"U1": "", "H1": "", "H2": "", "H3": "", "H4": "", "J1": "J1 FRAME J5", "J2": "J2 FRAME J6"}
     labels.update(IC_NAMES)
     anchor = silk_boxes(board)
     prefer = {}
@@ -266,31 +263,51 @@ def silk(board):
                        (("C9", "C7", "C10", "C2", "L1", "C4"), "down")):
         for r in refs:
             prefer[r] = (side, 0, SILK["value"][0])
+    prefer["C8"] = ("down", 0, SILK["value"][0])   # 1.0 mm values: "1u" above would touch C14's "4.7u"; below, between U5 and U4
     # U4: its name below its bottom cap row (nearest free spot was beside the flow camera, ambiguous)
     bb = [board.FindFootprintByReference(r).GetBoundingBox(False, False) for r in ("U4", "C9", "C7", "C10")]
     anchor["U4"] = (pcbnew.ToMM(min(b.GetLeft() for b in bb)), pcbnew.ToMM(min(b.GetTop() for b in bb)),
-                    pcbnew.ToMM(max(b.GetRight() for b in bb)), pcbnew.ToMM(max(b.GetBottom() for b in bb)) + 0.4)
+                    pcbnew.ToMM(max(b.GetRight() for b in bb)), pcbnew.ToMM(max(b.GetBottom() for b in bb)) + 1.25)   # under the row's values
     prefer["U4"] = ("down", 0, SILK["ic"][0])
-    fixed = [((BOARD_TITLE, BOARD_TITLE.replace("DRONE ", "")), "B", [-11.0, 11.5, -10.0], [-11.3, -11.3, -11.3],
-              SILK["board"][0], True, 0),
-             ("< FRONT", "B", [18.5, 18.5, 18.5], [-9.0, 8.7, -11.5], SILK["block"][0], True, 0),   # front = +x (left seen from below)
-             (BOARD_TITLE, "F", [0.0, 0.0], [-12.4, 12.4], SILK["ic"][0], True, 0)]    # top: strip by J1 / J2
+    # U3: below C18 (the rear strip beside it carries the board title); U5: below the camera
+    bb = [board.FindFootprintByReference(r).GetBoundingBox(False, False) for r in ("U3", "C18", "C3")]
+    anchor["U3"] = (pcbnew.ToMM(min(b.GetLeft() for b in bb)), pcbnew.ToMM(min(b.GetTop() for b in bb)),
+                    pcbnew.ToMM(max(b.GetRight() for b in bb)), pcbnew.ToMM(max(b.GetBottom() for b in bb)))
+    prefer["U3"] = ("down", 0, SILK["ic"][0])
+    prefer["U5"] = ("down", 0, SILK["ic"][0])
+    # as FC v01 (gen_pcb.FC_SILK, review decisions 18 / 19): power pins named at J1 / J2 on the top, FRONT arrow and
+    # TOP / BOTTOM on both sides, the board title on the bottom only (the top has no 3.0 mm spot beside J1 / J2 names);
+    # (text, side, scad x candidates, y candidates, size, bold, angle): nearest free spot, placed after the values
+    pin = SILK["pin"][0]
+    pad_labels = [("J1", 1, "GND", "F", pin), ("J1", 2, "GND", "F", pin), ("J2", 1, "GND", "F", pin),
+                  ("J2", 2, "GND", "F", pin), ("J2", 5, "VSYS", "F", pin)]      # J2.5 + J2.6 = VSYS: one name
+    blk, brd = SILK["block"][0], SILK["board"][0]
+    late = [("FRONT >", "F", [18.5, 18.5, 22.0, 22.0], [-12.6, 12.6, -13.5, 13.5], blk, True, 0),
+            ("TOP", "F", [-15.0, 15.0, -15.0, 15.0, -12.0, 12.0, -21.0, 21.0, -24.0],
+             [12.9, 12.9, -12.9, -12.9, 13.6, 13.6, 12.6, 12.6, 0.0], blk, True, 0),
+            # rear strip behind the barometer (the old LDO / SW1 corners are free): title vertical, as v01
+            ((BOARD_TITLE.replace("DRONE ", ""), "FC V02"), "B", [-25.6, -25.6, -25.6, -25.4], [3.0, 2.0, 4.0, 3.0], brd, True, 90),
+            ("< FRONT", "B", [17.5, 17.5, 16.0, 13.0, 13.0], [-10.0, 10.0, 0.0, -9.5, 9.5], blk, True, 0),
+            # BOTTOM horizontal in the freed rear -y corner (old SW1), beside R5 (v01 had it vertical: no spot here)
+            ("BOTTOM", "B", [-24.0, -23.5, -24.0], [-8.5, -8.5, -9.0], blk, True, 0)]
     record = {}
-    failed = G.silk_pass(board, G.fc_outline_pts(), labels=labels, dnp=getattr(D, "DNP", ()), fixed=fixed,
-                         prefer=prefer, anchor=anchor, record=record, ink_box=True,
+    failed = G.silk_pass(board, G.fc_outline_pts(), labels=labels, dnp=getattr(D, "DNP", ()), pad_labels=pad_labels,
+                         late=late, prefer=prefer, anchor=anchor, record=record, ink_box=True,
                          horizontal=set(IC_NAMES) | {"J1", "J2"},
                          fixed_sizes={k: SILK[k][0] for k in ("value", "ic", "connector", "pin")},
                          no_pin1={"SW1", "U1"} | {fp.GetReference() for fp in board.GetFootprints()
                                                   if len(list(fp.Pads())) == 2})
     # strokes per category (silk_pass draws max(0.15, 0.15 x h)); bold titles keep their category stroke too
     def cat(t, txt):
-        if txt in (BOARD_TITLE, BOARD_TITLE.replace("DRONE ", "")):
-            return "board" if t.GetTextSize().y > mm(1.5) else "ic"
-        if txt == "< FRONT":
+        if txt in (BOARD_TITLE, BOARD_TITLE.replace("DRONE ", ""), "FC V02"):
+            return "board"
+        if txt in ("< FRONT", "FRONT >", "TOP", "BOTTOM"):   # board notes (block-title size)
             return "block"
+        if txt in ("GND", "VSYS"):
+            return "pin"
         if txt in IC_NAMES.values():
             return "ic"
-        if txt in ("BOOT", "J1 FRAME J5", "J2 FRAME J6"):
+        if txt in ("J1 FRAME J5", "J2 FRAME J6"):
             return "connector"
         return "value"
     sizes = {}
