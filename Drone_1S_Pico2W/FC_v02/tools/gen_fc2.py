@@ -160,6 +160,11 @@ def place_bottom(board, ref, lib, fpn, xy, rot):
 def build():
     os.makedirs(BUILD, exist_ok=True)
     G.write_project(os.path.join(PRJ, f"{D.PROJECT}.kicad_pro"), tuple(sorted(D.POWER_NETS - {"GND"})))
+    _pro = os.path.join(PRJ, f"{D.PROJECT}.kicad_pro")      # this board (user 7 Dec): silk text minimum 0.5 mm, for
+    import json                                           # the agreed 0.5 mm capacitor values (SILK["cap"])
+    _js = json.load(open(_pro))
+    _js["board"]["design_settings"]["rules"]["min_text_height"] = SILK["cap"][0]
+    json.dump(_js, open(_pro, "w"), indent=2)
     board = G.new_board(PCB, "1S Pico 2 W drone - flight controller v02", FC["thickness"],
                         "Pico 2 W + BMI088 + BMP581 + TMF8829 ToF + PMW3901 flow; v01 outline and J1 / J2", layers=4)
     tb = board.GetTitleBlock()
