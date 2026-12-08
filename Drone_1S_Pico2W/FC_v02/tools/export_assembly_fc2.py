@@ -41,14 +41,16 @@ MPN = {
                        f"LCSC C43496881: {LCSC_PMW} . Lens LN03-ZSZ: confirm it ships with the COB, else MISSING source; "
                        "alternative PAW3903E1-TXQT + L214-ZSZ (EPS Global; 5-piece sample kit with lenses)"),
     "TLV70218DBV": ("Texas Instruments", "TLV70218DBVR", "296-37704-1-ND",
-                    "cut tape (Digi--Reel 296-37704-6-ND); 26 weeks standard lead time (digikey.co.il, user 8 Dec)"),
+                    "cut tape (Digi-Reel 296-37704-6-ND); 26 weeks standard lead time (digikey.co.il, user 8 Dec)"),
     "Wurth 62001011121": ("Wurth Elektronik", "62001011121", "732-62001011121-ND", "as FC v01"),
     "1uH": ("TDK", "MLZ1608N1R0LT000", "445-6753-1-ND", "as FC v01"),
     "100nF 16V": ("Murata", "GRM188R71C104KA01D", "490-1532-1-ND", "100 nF 16 V X7R, as the test board (PN to confirm)"),
     "4.7uF 10V": ("Murata", "GRM188R61A475KAAJD", "490-14373-1-ND", "as FC v01 / test board (PN to confirm)"),
     "1uF 10V X7R": ("Taiyo Yuden", "UMK107AB7105KA-T", "587-3247-1-ND", "1 uF 50 V X7R 0603, as the test board (user 2 Dec)"),
     "1uF 10V": ("Taiyo Yuden", "UMK107AB7105KA-T", "587-3247-1-ND", "1 uF 50 V X7R 0603, as the test board (user 2 Dec)"),
-    "2.2uF 10V X7R": ("Murata", "GRM188R71A225KE15D (suggested)", "MISSING", "not in any design yet: pick a 2.2 uF >= 10 V X7R 0603"),
+    "2.2uF 10V X7R": ("Murata", "GRM188Z71E225KE43D", "490-GRM188Z71E225KE43DCT-ND",
+                      "2.2 uF 25 V X7R 0603, cut tape (Digi-Reel 490-GRM188Z71E225KE43DDKR-ND); 17 weeks standard lead time "
+                      "(digikey.co.il, user 8 Dec)"),
     "10uF 10V": ("Murata", "GRM21BR61E106KA73L", "490-5523-1-ND", "10 uF 25 V X5R 0805, as the frame (user, Nov 2026)"),
     "10k": ("Yageo", "RC0603FR-0710KL", "311-10.0KHRCT-ND", "as the test board (PN by pattern)"),
     "100": ("Yageo", "RC0603FR-07100RL", "311-100HRCT-ND", "as the test board (PN by pattern)"),

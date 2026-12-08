@@ -32,16 +32,17 @@ Layer sheet and 3D renders: `../../FC_v02/docs/Drone_1S_FC_v02_layers.png`, `../
 Most lines reuse a Digi-Key number from FC v01, the frame or the test board. The resistor, 100 nF and 4.7 uF numbers
 were noted there as "by pattern" or "to confirm".
 
-**Missing, look these up before ordering:**
+**Missing (the only lines without a Digi-Key number):**
 
 | Part | Status |
 |---|---|
 | U5 PMW3901MB-TXQT | Not at Digi-Key. Order from **LCSC C43496881**: https://www.lcsc.com/product-detail/C43496881.html |
 | U5 lens LN03-ZSZ | Confirm with LCSC that it ships with the sensor, otherwise there is no source yet. Fallback: PAW3903E1-TXQT + L214-ZSZ (EPS Global sells a 5-piece sample kit with lenses; the board takes it with pin 20 to GND). |
-| C9 2.2 uF >= 10 V X7R 0603 | No Digi-Key number in any design yet (suggested Murata GRM188R71A225KE15D) |
 
 **Found since:** U6 TLV70218DBVR is Digi-Key **296-37704-1-ND** (cut tape; Digi-Reel 296-37704-6-ND). The standard
-lead time is 26 weeks, so check stock before ordering (digikey.co.il, user 8 Dec).
+lead time is 26 weeks, so check stock before ordering (digikey.co.il, user 8 Dec). C9 2.2 uF is Murata **GRM188Z71E225KE43D**
+(25 V X7R 0603), Digi-Key **490-GRM188Z71E225KE43DCT-ND** (cut tape; Digi-Reel 490-GRM188Z71E225KE43DDKR-ND), 17 weeks
+standard lead time (user 8 Dec).
 
 **Substitutions to match the other designs:**
 
