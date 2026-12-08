@@ -40,7 +40,8 @@ MPN = {
     "PMW3901MB-TXQT": ("PixArt", "PMW3901MB-TXQT", "not at Digi-Key",
                        f"LCSC C43496881: {LCSC_PMW} . Lens LN03-ZSZ: confirm it ships with the COB, else MISSING source; "
                        "alternative PAW3903E1-TXQT + L214-ZSZ (EPS Global; 5-piece sample kit with lenses)"),
-    "TLV70218DBV": ("Texas Instruments", "TLV70218DBVR", "MISSING", "not in any design yet"),
+    "TLV70218DBV": ("Texas Instruments", "TLV70218DBVR", "296-37704-1-ND",
+                    "cut tape (Digi--Reel 296-37704-6-ND); 26 weeks standard lead time (digikey.co.il, user 8 Dec)"),
     "Wurth 62001011121": ("Wurth Elektronik", "62001011121", "732-62001011121-ND", "as FC v01"),
     "1uH": ("TDK", "MLZ1608N1R0LT000", "445-6753-1-ND", "as FC v01"),
     "100nF 16V": ("Murata", "GRM188R71C104KA01D", "490-1532-1-ND", "100 nF 16 V X7R, as the test board (PN to confirm)"),

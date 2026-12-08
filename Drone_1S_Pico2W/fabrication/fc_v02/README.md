@@ -38,8 +38,10 @@ were noted there as "by pattern" or "to confirm".
 |---|---|
 | U5 PMW3901MB-TXQT | Not at Digi-Key. Order from **LCSC C43496881**: https://www.lcsc.com/product-detail/C43496881.html |
 | U5 lens LN03-ZSZ | Confirm with LCSC that it ships with the sensor, otherwise there is no source yet. Fallback: PAW3903E1-TXQT + L214-ZSZ (EPS Global sells a 5-piece sample kit with lenses; the board takes it with pin 20 to GND). |
-| U6 TLV70218DBVR | No Digi-Key number in any design yet |
 | C9 2.2 uF >= 10 V X7R 0603 | No Digi-Key number in any design yet (suggested Murata GRM188R71A225KE15D) |
+
+**Found since:** U6 TLV70218DBVR is Digi-Key **296-37704-1-ND** (cut tape; Digi-Reel 296-37704-6-ND). The standard
+lead time is 26 weeks, so check stock before ordering (digikey.co.il, user 8 Dec).
 
 **Substitutions to match the other designs:**
 
